@@ -452,6 +452,7 @@ class FileManagerProgram {
         const extension = this.getFileExtension(filename).toLowerCase();
 
         switch (extension) {
+            case '.enote':
             case '.txt':
             case '.html':
             case '.rtf':
@@ -1104,6 +1105,7 @@ class FileManagerProgram {
                         }
                         break;
                     case '.txt': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'notepad'; break;
+                    case '.enote': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'notepad'; break;
                     case '.html': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'notepad'; break;
                     case '.elxa': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'elxacode'; break;
                     case '.png': case '.jpg': case '.jpeg': case '.gif':

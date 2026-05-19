@@ -120,6 +120,8 @@ class NotepadProgram {
                         '<div class="np-menu-sep"></div>' +
                         '<div class="np-menu-item" data-action="save">' + ElxaIcons.renderAction('save') + ' Save<span class="np-shortcut">Ctrl+S</span></div>' +
                         '<div class="np-menu-item" data-action="saveas">' + ElxaIcons.renderAction('save') + ' Save As\u2026</div>' +
+                        '<div class="np-menu-sep"></div>' +
+                        '<div class="np-menu-item" data-action="export"><span class="mdi mdi-export"></span> Export\u2026</div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="np-menu" data-menu="edit"><span class="np-menu-label">Edit</span>' +
@@ -511,6 +513,7 @@ class NotepadProgram {
             case 'open':          this._showOpenDialog(wid); break;
             case 'save':          this._save(wid); break;
             case 'saveas':        this._showSaveAsDialog(wid); break;
+            case 'export':        this._showExportDialog(wid); break;
             case 'undo':          document.execCommand('undo'); break;
             case 'redo':          document.execCommand('redo'); break;
             case 'find':          this._toggleFind(wid); break;
@@ -648,6 +651,21 @@ class NotepadProgram {
         if (!editor) return;
         const doc = this._doc(wid);
 
+        // Try .enote JSON wrapper first
+        if (content.trimStart().startsWith('{')) {
+            try {
+                const parsed = JSON.parse(content);
+                if (parsed.v && parsed.content !== undefined) {
+                    editor.innerHTML = parsed.content;
+                    doc.hasFormatting = true;
+                    this._updateStatusBar(wid);
+                    return;
+                }
+            } catch (e) {
+                // Not JSON — fall through to legacy handling
+            }
+        }
+
         if (this._hasRichFormatting(content)) {
             editor.innerHTML = content;
             doc.hasFormatting = true;
@@ -777,7 +795,7 @@ class NotepadProgram {
     _showOpenDialog(wid) {
         const files = this.fileSystem.listContents(['root', 'Documents']);
         const textFiles = files.filter(f =>
-            f.name.endsWith('.txt') || f.name.endsWith('.html') || f.name.endsWith('.rtf')
+            f.name.endsWith('.enote') || f.name.endsWith('.txt') || f.name.endsWith('.html') || f.name.endsWith('.rtf')
         );
 
         if (textFiles.length === 0) {
@@ -863,15 +881,20 @@ class NotepadProgram {
         let content;
         let finalName = filename;
 
-        // Check if content has rich formatting
-        if (this._hasRichFormatting(editor.innerHTML)) {
-            // Save as HTML content but keep whatever extension the user chose
-            content = editor.innerHTML;
-        } else {
+        // Add default extension if none provided
+        if (!finalName.includes('.')) {
+            finalName += '.enote';
+        }
+
+        if (finalName.endsWith('.enote')) {
+            // Native format: JSON wrapper around HTML content
+            content = JSON.stringify({ v: 1, content: editor.innerHTML });
+        } else if (finalName.endsWith('.txt')) {
+            // Plain text — strip all formatting
             content = editor.innerText || '';
-            if (!finalName.includes('.')) {
-                finalName += '.txt';
-            }
+        } else {
+            // .html / .rtf / other — save raw HTML
+            content = editor.innerHTML;
         }
 
         const existing = this.fileSystem.getFile(path, finalName);
@@ -897,7 +920,7 @@ class NotepadProgram {
         if (!doc) return;
         const editor = this._editor(wid);
         const hasFormat = this._hasRichFormatting(editor.innerHTML);
-        const defaultName = doc.filename || 'Untitled.txt';
+        const defaultName = doc.filename || 'Untitled.enote';
         const locationName = doc.path[doc.path.length - 1] || 'Documents';
 
         const dlg = document.createElement('div');
@@ -956,5 +979,195 @@ class NotepadProgram {
         const m = rgb.match(/\d+/g);
         if (!m) return '#000000';
         return '#' + ((1 << 24) + (parseInt(m[0]) << 16) + (parseInt(m[1]) << 8) + parseInt(m[2])).toString(16).slice(1);
+    }
+
+    // ===========================
+    // EXPORT
+    // ===========================
+
+    _showExportDialog(wid) {
+        const doc = this._doc(wid);
+        if (!doc) return;
+        const baseName = (doc.filename || 'Untitled').replace(/\.[^.]+$/, '');
+
+        const dlg = document.createElement('div');
+        dlg.className = 'np-dialog-overlay';
+        dlg.innerHTML =
+            '<div class="np-dialog">' +
+                '<div class="np-dlg-titlebar">' +
+                    '<span><span class="mdi mdi-export"></span> Export Document</span>' +
+                    '<span class="np-dlg-close">\u2715</span>' +
+                '</div>' +
+                '<div class="np-dlg-body">' +
+                    '<div class="np-dlg-form">' +
+                        '<label class="np-dlg-label">Filename:</label>' +
+                        '<input type="text" class="np-dlg-input np-export-name" value="' + baseName + '">' +
+                        '<label class="np-dlg-label" style="margin-top:8px">Format:</label>' +
+                        '<div class="np-export-formats">' +
+                            '<label class="np-export-opt"><input type="radio" name="np-exp-fmt-' + wid + '" value="html" checked> <span class="mdi mdi-language-html5"></span> HTML <span class="np-dlg-hint" style="display:inline;margin:0">(.html) \u2014 preserves all formatting</span></label>' +
+                            '<label class="np-export-opt"><input type="radio" name="np-exp-fmt-' + wid + '" value="md"> <span class="mdi mdi-language-markdown"></span> Markdown <span class="np-dlg-hint" style="display:inline;margin:0">(.md) \u2014 bold, italic, lists</span></label>' +
+                            '<label class="np-export-opt"><input type="radio" name="np-exp-fmt-' + wid + '" value="pdf"> <span class="mdi mdi-file-pdf-box"></span> PDF <span class="np-dlg-hint" style="display:inline;margin:0">(.pdf) \u2014 opens print dialog</span></label>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="np-dlg-buttons">' +
+                        '<button class="np-dlg-btn np-dlg-primary np-export-btn"><span class="mdi mdi-export"></span> Export</button>' +
+                        '<button class="np-dlg-btn np-dlg-cancel">Cancel</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
+        document.body.appendChild(dlg);
+
+        const nameInput = dlg.querySelector('.np-export-name');
+        nameInput.focus();
+        nameInput.select();
+
+        const doExport = () => {
+            const name = nameInput.value.trim();
+            if (!name) { ElxaUI.showMessage('Please enter a filename', 'warning'); return; }
+            const fmt = dlg.querySelector('input[name="np-exp-fmt-' + wid + '"]:checked').value;
+            dlg.remove();
+
+            switch (fmt) {
+                case 'html': this._exportHTML(wid, name); break;
+                case 'md':   this._exportMarkdown(wid, name); break;
+                case 'pdf':  this._exportPDF(wid, name); break;
+            }
+        };
+
+        dlg.querySelector('.np-export-btn').addEventListener('click', doExport);
+        nameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') doExport(); });
+        dlg.querySelector('.np-dlg-cancel').addEventListener('click', () => dlg.remove());
+        dlg.querySelector('.np-dlg-close').addEventListener('click', () => dlg.remove());
+    }
+
+    _triggerDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    // ---- HTML export ----
+    _exportHTML(wid, name) {
+        const editor = this._editor(wid);
+        if (!editor) return;
+
+        const html = '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
+            '<meta charset="UTF-8">\n' +
+            '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+            '<title>' + name + '</title>\n' +
+            '<style>\n' +
+            '  body { font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5; max-width: 800px; margin: 2em auto; padding: 0 1em; color: #222; }\n' +
+            '  ul, ol { padding-left: 2em; }\n' +
+            '</style>\n' +
+            '</head>\n<body>\n' +
+            editor.innerHTML +
+            '\n</body>\n</html>';
+
+        this._triggerDownload(name + '.html', html, 'text/html');
+        ElxaUI.showMessage('Exported ' + name + '.html', 'success');
+    }
+
+    // ---- Markdown export ----
+    _exportMarkdown(wid, name) {
+        const editor = this._editor(wid);
+        if (!editor) return;
+
+        const md = this._htmlToMarkdown(editor.innerHTML);
+        this._triggerDownload(name + '.md', md, 'text/markdown');
+        ElxaUI.showMessage('Exported ' + name + '.md', 'success');
+    }
+
+    _htmlToMarkdown(html) {
+        // Work on a temporary element so we can walk the DOM
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        return this._nodeToMd(tmp).replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    _nodeToMd(node) {
+        let result = '';
+
+        for (const child of node.childNodes) {
+            if (child.nodeType === Node.TEXT_NODE) {
+                result += child.textContent;
+                continue;
+            }
+            if (child.nodeType !== Node.ELEMENT_NODE) continue;
+
+            const tag = child.tagName.toLowerCase();
+            const inner = this._nodeToMd(child);
+
+            switch (tag) {
+                case 'b': case 'strong':
+                    result += '**' + inner + '**'; break;
+                case 'i': case 'em':
+                    result += '*' + inner + '*'; break;
+                case 's': case 'strike': case 'del':
+                    result += '~~' + inner + '~~'; break;
+                case 'u':
+                    // No native MD underline \u2014 keep text
+                    result += inner; break;
+                case 'br':
+                    result += '\n'; break;
+                case 'div': case 'p':
+                    result += '\n' + inner + '\n'; break;
+                case 'ul':
+                    result += '\n' + this._listToMd(child, false) + '\n'; break;
+                case 'ol':
+                    result += '\n' + this._listToMd(child, true) + '\n'; break;
+                case 'li':
+                    result += inner; break;
+                case 'font': case 'span':
+                    // Strip styling, keep text
+                    result += inner; break;
+                default:
+                    result += inner;
+            }
+        }
+        return result;
+    }
+
+    _listToMd(listEl, ordered) {
+        let items = [];
+        let idx = 1;
+        for (const li of listEl.children) {
+            if (li.tagName.toLowerCase() !== 'li') continue;
+            const text = this._nodeToMd(li).trim();
+            items.push(ordered ? (idx++ + '. ' + text) : ('- ' + text));
+        }
+        return items.join('\n');
+    }
+
+    // ---- PDF export (print dialog) ----
+    _exportPDF(wid, name) {
+        const editor = this._editor(wid);
+        if (!editor) return;
+
+        const printHtml = '<!DOCTYPE html><html><head>' +
+            '<title>' + name + '</title>' +
+            '<style>' +
+            'body { font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; margin: 0; padding: 2em; color: #000; }' +
+            'ul, ol { padding-left: 2em; }' +
+            '@media print { body { margin: 0; padding: 0; } }' +
+            '</style>' +
+            '</head><body>' +
+            editor.innerHTML +
+            '</body></html>';
+
+        const printWin = window.open('', '_blank', 'width=800,height=600');
+        if (!printWin) {
+            ElxaUI.showMessage('Pop-up blocked \u2014 please allow pop-ups and try again', 'error');
+            return;
+        }
+        printWin.document.write(printHtml);
+        printWin.document.close();
+        printWin.focus();
+        // Small delay for content to render before print dialog
+        setTimeout(() => printWin.print(), 300);
     }
 }

@@ -235,6 +235,21 @@ class SnakeTunesProgram {
     }
 
     // =========================================================
+    //  ALBUM ART HELPER
+    //  Renders the placeholder (color + icon), then overlays
+    //  cover.png if it exists. onerror hides it on missing file.
+    // =========================================================
+    _albumArtEl(album, cssClass) {
+        var coverPath = './assets/music/' + album.folder + '/cover.png';
+        return '<div class="' + cssClass + '" style="background:' + album.heroColor + ';position:relative;overflow:hidden">' +
+            this._mdi(album.icon.replace('mdi-', '')) +
+            '<img src="' + coverPath + '" ' +
+            'onerror="this.style.display=\'none\'" ' +
+            'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit">' +
+            '</div>';
+    }
+
+    // =========================================================
     //  RENDER — Main Router
     // =========================================================
     _render() {
@@ -406,7 +421,7 @@ class SnakeTunesProgram {
             var album = SNAKETUNES_CATALOG[i];
             var fullyOwned = this._isAlbumFullyOwned(album.id);
             html += '<div class="snaketunes-store-card" data-action="open-album" data-album="' + album.id + '" data-target="store-detail">';
-            html += '<div class="snaketunes-album-art" style="background:' + album.heroColor + '">' + this._mdi(album.icon.replace('mdi-', '')) + '</div>';
+            html += this._albumArtEl(album, 'snaketunes-album-art');
             html += '<div class="snaketunes-album-card-info">';
             html += '<div><div class="snaketunes-album-card-title">' + this._escHtml(album.title) + '</div>';
             html += '<div class="snaketunes-album-card-artist">' + this._escHtml(album.artist) + '</div></div>';
@@ -436,7 +451,7 @@ class SnakeTunesProgram {
 
         // Album header
         html += '<div class="snaketunes-album-header">';
-        html += '<div class="snaketunes-album-header-art" style="background:' + album.heroColor + '">' + this._mdi(album.icon.replace('mdi-', '')) + '</div>';
+        html += this._albumArtEl(album, 'snaketunes-album-header-art');
         html += '<div class="snaketunes-album-header-info">';
         html += '<div class="album-type">Album</div>';
         html += '<div class="album-title">' + this._escHtml(album.title) + '</div>';
@@ -475,7 +490,12 @@ class SnakeTunesProgram {
             if (!owned && !isLibrary) {
                 html += '<div class="snaketunes-track-buy"><button class="snaketunes-btn snaketunes-btn-buy" data-action="buy-song" data-album="' + albumId + '" data-idx="' + track.idx + '">' + this._snakes(SNAKETUNES_SONG_PRICE) + '</button></div>';
             } else if (owned) {
-                html += '<div class="snaketunes-track-duration">' + this._mdi('check') + '</div>';
+                html += '<div class="snaketunes-track-actions">';
+                html += '<span class="snaketunes-track-check">' + this._mdi('check') + '</span>';
+                if (this._playlists.length > 0) {
+                    html += '<button class="snaketunes-add-pl-btn" data-action="add-song-to-playlist" data-album="' + albumId + '" data-idx="' + track.idx + '" title="Add to playlist">' + this._mdi('playlist-plus') + '</button>';
+                }
+                html += '</div>';
             }
 
             html += '</div>';
@@ -529,7 +549,7 @@ class SnakeTunesProgram {
     // =========================================================
     _albumCard(album, target) {
         return '<div class="snaketunes-album-card" data-action="open-album" data-album="' + album.id + '" data-target="' + target + '">' +
-            '<div class="snaketunes-album-art" style="background:' + album.heroColor + '">' + this._mdi(album.icon.replace('mdi-', '')) + '</div>' +
+            this._albumArtEl(album, 'snaketunes-album-art') +
             '<div class="snaketunes-album-card-info">' +
             '<div class="snaketunes-album-card-title">' + this._escHtml(album.title) + '</div>' +
             '<div class="snaketunes-album-card-artist">' + this._escHtml(album.artist) + '</div>' +
@@ -548,7 +568,7 @@ class SnakeTunesProgram {
         // Track info
         html += '<div class="snaketunes-np-info">';
         if (album) {
-            html += '<div class="snaketunes-np-art" style="background:' + album.heroColor + '">' + this._mdi(album.icon.replace('mdi-', '')) + '</div>';
+            html += this._albumArtEl(album, 'snaketunes-np-art');
             html += '<div class="snaketunes-np-text">';
             html += '<div class="snaketunes-np-title">' + this._escHtml(ct.title) + '</div>';
             html += '<div class="snaketunes-np-artist">' + this._escHtml(album.artist) + '</div>';
@@ -671,6 +691,10 @@ class SnakeTunesProgram {
 
                 case 'remove-from-playlist':
                     self._removeFromPlaylist(target.getAttribute('data-playlist'), parseInt(target.getAttribute('data-index')));
+                    break;
+
+                case 'add-song-to-playlist':
+                    self._addSongToPlaylistPrompt(target.getAttribute('data-album'), parseInt(target.getAttribute('data-idx')));
                     break;
 
                 case 'add-album-to-playlist':
@@ -1191,30 +1215,120 @@ class SnakeTunesProgram {
         this._renderMain();
     }
 
+    // Add a single song — if 1 playlist, add directly; if multiple, show picker
+    _addSongToPlaylistPrompt(albumId, trackIdx) {
+        if (this._playlists.length === 0) {
+            this._showToast('Create a playlist first!', 'error');
+            return;
+        }
+        if (this._playlists.length === 1) {
+            this._doAddSongToPlaylist(this._playlists[0], albumId, trackIdx);
+            return;
+        }
+        this._showPlaylistPicker(albumId, trackIdx);
+    }
+
+    // Do the actual add (single song) — shared by direct add and picker
+    _doAddSongToPlaylist(pl, albumId, trackIdx) {
+        var exists = pl.songs.some(function(x) {
+            return x.albumId === albumId && x.trackIdx === trackIdx;
+        });
+        if (exists) {
+            this._showToast('Already in \'' + pl.name + '\'', 'info');
+            return;
+        }
+        pl.songs.push({ albumId: albumId, trackIdx: trackIdx });
+        this._saveUserData();
+        this._showToast('Added to \'' + pl.name + '\'', 'success');
+    }
+
+    // Show a mini picker modal overlay inside the app window
+    _showPlaylistPicker(albumId, trackIdx, allSongs) {
+        var self = this;
+        var appEl = document.getElementById(this._windowId + '-app');
+        if (!appEl) return;
+
+        // Remove any existing picker
+        var old = appEl.querySelector('.snaketunes-pl-overlay');
+        if (old) old.remove();
+
+        var isAll = !!allSongs;
+        var title = isAll ? 'Add Album to Playlist' : 'Add to Playlist';
+
+        var overlay = document.createElement('div');
+        overlay.className = 'snaketunes-pl-overlay';
+        overlay.innerHTML =
+            '<div class="snaketunes-pl-picker">' +
+            '<div class="snaketunes-pl-picker-title">' + this._mdi('playlist-plus') + ' ' + title + '</div>' +
+            '<div class="snaketunes-pl-picker-list">' +
+            this._playlists.map(function(pl) {
+                return '<button class="snaketunes-pl-pick-item" data-plid="' + pl.id + '">' +
+                    self._mdi('playlist-music') + '<span>' + self._escHtml(pl.name) + '</span>' +
+                '</button>';
+            }).join('') +
+            '</div>' +
+            '<button class="snaketunes-btn snaketunes-btn-secondary snaketunes-pl-cancel">Cancel</button>' +
+            '</div>';
+
+        overlay.addEventListener('click', function(e) {
+            var item = e.target.closest('[data-plid]');
+            if (item) {
+                var plId = item.getAttribute('data-plid');
+                var pl = self._playlists.find(function(p) { return p.id === plId; });
+                if (pl) {
+                    if (isAll) {
+                        var added = 0;
+                        for (var i = 0; i < allSongs.length; i++) {
+                            var s = allSongs[i];
+                            var exists = pl.songs.some(function(x) {
+                                return x.albumId === s.albumId && x.trackIdx === s.trackIdx;
+                            });
+                            if (!exists) { pl.songs.push(s); added++; }
+                        }
+                        self._saveUserData();
+                        self._showToast('Added ' + added + ' songs to \'' + pl.name + '\'', 'success');
+                    } else {
+                        self._doAddSongToPlaylist(pl, albumId, trackIdx);
+                    }
+                }
+                overlay.remove();
+                return;
+            }
+            if (e.target.classList.contains('snaketunes-pl-cancel') || e.target === overlay) {
+                overlay.remove();
+            }
+        });
+
+        appEl.appendChild(overlay);
+    }
+
+    // Album-level "Add All" — picks playlist then bulk adds owned songs
     _addAlbumToPlaylistPrompt(albumId) {
         if (this._playlists.length === 0) {
             this._showToast('Create a playlist first!', 'error');
             return;
         }
+        var ownedSongs = this._getOwnedSongsForAlbum(albumId).map(function(s) {
+            return { albumId: s.metadata.albumId, trackIdx: s.metadata.trackIdx };
+        });
+        if (ownedSongs.length === 0) return;
 
-        // Simple: add all owned songs from this album to first playlist
-        // TODO: show playlist picker dialog
-        var pl = this._playlists[0];
-        var ownedSongs = this._getOwnedSongsForAlbum(albumId);
-        var added = 0;
-        for (var i = 0; i < ownedSongs.length; i++) {
-            var s = ownedSongs[i];
-            // Avoid duplicates
-            var exists = pl.songs.some(function(x) {
-                return x.albumId === s.metadata.albumId && x.trackIdx === s.metadata.trackIdx;
-            });
-            if (!exists) {
-                pl.songs.push({ albumId: s.metadata.albumId, trackIdx: s.metadata.trackIdx });
-                added++;
+        if (this._playlists.length === 1) {
+            var pl = this._playlists[0];
+            var added = 0;
+            for (var i = 0; i < ownedSongs.length; i++) {
+                var s = ownedSongs[i];
+                var exists = pl.songs.some(function(x) {
+                    return x.albumId === s.albumId && x.trackIdx === s.trackIdx;
+                });
+                if (!exists) { pl.songs.push(s); added++; }
             }
+            this._saveUserData();
+            this._showToast('Added ' + added + ' songs to \'' + pl.name + '\'', 'success');
+            return;
         }
-        this._saveUserData();
-        this._showToast('Added ' + added + ' songs to ' + pl.name, 'success');
+
+        this._showPlaylistPicker(null, null, ownedSongs);
     }
 
     // =========================================================

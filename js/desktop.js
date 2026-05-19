@@ -95,12 +95,13 @@ class Desktop {
 
         // Desktop context menu - only for actual desktop areas
         document.addEventListener('contextmenu', (e) => {
-            const isDesktopArea = e.target.id === 'desktop' || e.target.id === 'wallpaper' || 
-                                  e.target.closest('#desktop') && !e.target.closest('.desktop-icon');
-            const isInApp = e.target.closest('#emailInterface, .elxamail-container, .browser-window, .window-content');
-            
+            const isDesktopArea = e.target.id === 'desktop' || e.target.id === 'wallpaper' ||
+                                  (e.target.closest('#desktop') && !e.target.closest('.desktop-icon') && !e.target.closest('.window'));
+            const isInApp = e.target.closest('#emailInterface, .elxamail-container, .browser-window, .window-content, .window');
+
             if (isDesktopArea && !isInApp) {
                 e.preventDefault();
+                this.showDesktopContextMenu(e);
             }
         });
 
@@ -374,13 +375,34 @@ class Desktop {
         const isFile = icon.dataset.filepath;
         
         if (isInstalled) {
+            // Look up the program source to decide the management action
+            const programId = icon.dataset.program;
+            const programInfo = elxaOS.installerService?.installedPrograms?.get(programId);
+            const source = programInfo?.source;
+
+            let manageAction, manageLabel, manageIconHtml;
+            if (source === 'sssteam') {
+                manageAction = 'manage-sssteam';
+                manageLabel = 'Manage in Sssteam';
+                manageIconHtml = '<span class="mdi mdi-gamepad-variant elxa-icon-ui"></span>';
+            } else if (source === 'elxastore') {
+                manageAction = 'manage-appstore';
+                manageLabel = 'Manage in App Store';
+                manageIconHtml = '<span class="mdi mdi-storefront elxa-icon-ui"></span>';
+            } else {
+                // Fallback for legacy installs without a source tag
+                manageAction = 'uninstall';
+                manageLabel = 'Uninstall';
+                manageIconHtml = ElxaIcons.renderAction('uninstall');
+            }
+
             menu.innerHTML = `
                 <div class="context-item" data-action="open">
                     ${ElxaIcons.renderAction('launch')} Open
                 </div>
                 <div class="context-separator"></div>
-                <div class="context-item" data-action="uninstall">
-                    ${ElxaIcons.renderAction('uninstall')} Uninstall
+                <div class="context-item" data-action="${manageAction}">
+                    ${manageIconHtml} ${manageLabel}
                 </div>
             `;
         } else if (isFile) {
@@ -460,6 +482,14 @@ class Desktop {
                     });
                 }
                 break;
+
+            case 'manage-sssteam':
+                elxaOS.programs.browser.launch('sssteam.ex');
+                break;
+
+            case 'manage-appstore':
+                elxaOS.programs.browser.launch('elxastore.ex');
+                break;
             
             case 'delete':
                 if (icon.dataset.filepath) {
@@ -487,6 +517,81 @@ class Desktop {
             case 'reset-positions':
                 ElxaUI.showConfirmDialog({
                     title: `${ElxaIcons.renderAction('restore')} Reset Positions`,
+                    message: 'Reset all desktop icons to default positions?',
+                    confirmText: 'Reset',
+                    cancelText: 'Cancel',
+                    confirmIcon: ElxaIcons.renderAction('restore')
+                }).then(confirmed => {
+                    if (confirmed) {
+                        this.resetIconPositions();
+                    }
+                });
+                break;
+        }
+    }
+
+    showDesktopContextMenu(e) {
+        this.hideContextMenu();
+
+        const menu = document.createElement('div');
+        menu.className = 'context-menu';
+        menu.id = 'desktop-context-menu';
+
+        menu.innerHTML =
+            '<div class="context-item" data-action="personalize">' +
+                '<span class="mdi mdi-palette elxa-icon-ui"></span> Personalize' +
+            '</div>' +
+            '<div class="context-item" data-action="widgets">' +
+                '<span class="mdi mdi-widgets elxa-icon-ui"></span> Widgets' +
+            '</div>' +
+            '<div class="context-separator"></div>' +
+            '<div class="context-item" data-action="reset-positions">' +
+                ElxaIcons.renderAction('restore') + ' Arrange Icons' +
+            '</div>';
+
+        menu.style.left = e.pageX + 'px';
+        menu.style.top = e.pageY + 'px';
+
+        menu.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const item = ev.target.closest('.context-item');
+            if (item) {
+                this.handleDesktopContextAction(item.dataset.action);
+                this.hideContextMenu();
+            }
+        });
+
+        menu.addEventListener('contextmenu', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+        });
+
+        document.body.appendChild(menu);
+
+        const rect = menu.getBoundingClientRect();
+        if (rect.right > window.innerWidth) {
+            menu.style.left = (e.pageX - rect.width) + 'px';
+        }
+        if (rect.bottom > window.innerHeight) {
+            menu.style.top = (e.pageY - rect.height) + 'px';
+        }
+    }
+
+    handleDesktopContextAction(action) {
+        switch (action) {
+            case 'personalize':
+                if (elxaOS && elxaOS.programs && elxaOS.programs.settings) {
+                    elxaOS.programs.settings.launch();
+                }
+                break;
+            case 'widgets':
+                if (elxaOS && elxaOS.widgetService) {
+                    elxaOS.widgetService.showWidgetPicker();
+                }
+                break;
+            case 'reset-positions':
+                ElxaUI.showConfirmDialog({
+                    title: ElxaIcons.renderAction('restore') + ' Arrange Icons',
                     message: 'Reset all desktop icons to default positions?',
                     confirmText: 'Reset',
                     cancelText: 'Cancel',

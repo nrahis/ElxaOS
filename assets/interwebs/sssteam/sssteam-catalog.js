@@ -37,6 +37,7 @@ window.SSSTEAM_CATALOG = [
             icon: '🐍',
             version: '2.0',
             author: 'ElxaOS Games Studio',
+            source: 'sssteam',
             gameData: { type: 'snake_game', speed: 150, boardSize: 20, difficulty: 'normal' }
         }
     },
@@ -74,6 +75,7 @@ window.SSSTEAM_CATALOG = [
             icon: '🎯',
             version: '1.0',
             author: 'ElxaOS Games',
+            source: 'sssteam',
             gameData: { type: 'target_game', difficulty: 'normal' }
         }
     },
@@ -115,6 +117,7 @@ window.SSSTEAM_CATALOG = [
         installerData: {
             id: 'mail_room_mayhem',
             name: 'Mail Room Mayhem',
+            source: 'sssteam',
             description: 'ElxaCorp\'s Fast-Paced Sorting Challenge - Sort Snakesian mail with keyboard-optimized controls!',
             icon: '<img src="./assets/games/mail-room-mayhem/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
             version: '1.0',
@@ -168,6 +171,7 @@ window.SSSTEAM_CATALOG = [
         installerData: {
             id: 'sussy_cat_adventure',
             name: 'Sussy Cat Adventure',
+            source: 'sssteam',
             description: 'A Cozy Stealth Game for Kids - Help Pushing Cat collect items while avoiding detection!',
             icon: '<img src="./assets/games/sussycat/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
             version: '1.2',
@@ -214,6 +218,7 @@ window.SSSTEAM_CATALOG = [
         installerData: {
             id: 'snake_deluxe',
             name: 'Snake Deluxe Executive Training Suite',
+            source: 'sssteam',
             description: 'Premium corporate leadership training disguised as the world\'s most sophisticated snake game.',
             icon: '🏢',
             version: '3.0',
@@ -266,6 +271,7 @@ window.SSSTEAM_CATALOG = [
             id: 'chess',
             name: 'Chess',
             description: 'Classic chess with beginner-friendly features',
+            source: 'sssteam',
             icon: '♟️',
             version: '1.0',
             author: 'ElxaCorp Games Division',
@@ -319,6 +325,7 @@ window.SSSTEAM_CATALOG = [
         installerData: {
             id: 'quacker_pond',
             name: 'Quacker Pond',
+            source: 'sssteam',
             description: 'Duck management sim — hatch, breed, collect!',
             icon: '<img src="./assets/games/quackers/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
             version: '1.0',
@@ -367,6 +374,7 @@ window.SSSTEAM_CATALOG.push({
     installerData: {
         id: 'scale_sweeper',
         name: 'Scale Sweeper',
+        source: 'sssteam',
         description: 'Find the Sussy Snakes! Classic puzzle gameplay.',
         icon: '<img src="./assets/games/scale-sweeper/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
         version: '1.0',
@@ -416,6 +424,7 @@ window.SSSTEAM_CATALOG.push({
     installerData: {
         id: 'paddle_panic',
         name: 'Paddle Panic',
+        source: 'sssteam',
         description: 'A very serious table tennis simulator.',
         icon: '<img src="./assets/games/paddle-panic/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
         version: '1.0',

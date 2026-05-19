@@ -4,6 +4,129 @@
 # When it's time to publish, pick the user-facing highlights
 # and write them up in updates.txt for the boot popup.
 
+## Session 61 — Desktop Widgets System
+
+### Widget Service (NEW)
+- **Created `js/services/widget-service.js`** — Full desktop widget system. WidgetService class manages a registry of widget types, active widget instances, positions, and persistence. Widgets render on the desktop surface (z-index 5: above wallpaper, below icons and windows). Draggable via header handle. Right-click context menu per widget with Remove, resize (Small/Medium/Large), and widget-type-specific options. Persisted to localStorage under `elxaOS-widgets`. Auto-removes widgets when their associated app is uninstalled. Includes a Widget Picker window (launched from desktop context menu) showing available widgets with size options. Widget types can define render(), onMount(), onRefresh(), and contextMenuItems for full customization.
+
+### Calendar Widget (NEW — first widget!)
+- Built into widget-service.js as the first registered widget type. Requires ElxaCalendar to be installed. Three display styles switchable via right-click: **Agenda** (upcoming events with colored dots and time info), **Month** (mini month grid with event dots), **Mini** (compact month grid with today highlight). Reads events directly from registry `_stateCache.elxaCalendar`. Auto-refreshes every 60 seconds. Double-click opens ElxaCalendar app. Supports recurring events (weekly/monthly/annual).
+
+### Widget CSS (NEW)
+- **Created `css/system/widgets.css`** — Modern glassmorphic widget styling with backdrop-filter blur, rounded corners, subtle shadows. Translucent header bar with drag handle and hover-reveal close button. Three size classes (small: 170px, medium: 250px, large: 330px). Full calendar widget styling for all three views (agenda, month, mini). Widget Picker window styling with cards, size buttons, active badges. Dark theme overrides via `body.dark-theme`. Custom scrollbar for event lists.
+
+### Desktop Context Menu Fix
+- **Updated `js/services/theme-service.js`** — Fixed context menu to ONLY appear on actual desktop surface (wallpaper, empty desktop, widget container). No longer triggers on windows, program content, desktop icons, taskbar, or other UI elements. Added "Widgets" option to context menu between Personalize and Refresh Desktop.
+
+### ElxaCalendar Bug Fix
+- **Updated `js/programs/elxacalendar.js`** — Fixed `getUserState`/`setUserState` calls to use correct registry method names `getState`/`setState`. Calendar data was not persisting due to calling non-existent methods.
+
+### Wiring
+- **Updated `css/desktop.css`** — Added `widgets.css` import.
+- **Updated `index.html`** — Added `widget-service.js` script tag.
+- **Updated `js/elxaos.js`** — Added `widgetService` instantiation in constructor and `widgetService.init()` in `initialize()`.
+- **Updated `js/icon-config.js`** — Added `'widgets'` action icon (mdi-widgets).
+- **Updated `js/services/installer-service.js`** — Cleaned up duplicate `elxacalendar` case in SimpleGame switch.
+
+### User-Facing Highlights
+- Desktop widgets! Right-click the desktop → Widgets to add widgets to your desktop.
+- First widget: Calendar widget (requires ElxaCalendar from ElxaStore). Three styles: Agenda, Month, Mini.
+- Widgets are draggable, persist across sessions, and auto-remove when their app is uninstalled.
+- Right-click context menu now only appears on the desktop, not on open programs.
+- ElxaCalendar now properly saves your events.
+
+## Session 60 — SnakeTunes: Retro Pop Album
+
+### SnakeTunes Catalog — Retro Pop (NEW ALBUM)
+- **Updated `js/programs/snaketunes-catalog.js`** — Added album #13: **Retro Pop** (Various Artists). 69 tracks spanning classic pop hits from the 70s through early 2000s — ABBA, Backstreet Boys, Britney Spears, Michael Jackson, TLC, Goo Goo Dolls, and many more. Hot pink hero color (#c2185b), cassette icon. §14.99 album price. Cover art picked up automatically from `assets/music/Retro_Pop/cover.png`.
+
+## Session 59 — ElxaCalendar App
+
+### ElxaCalendar — Desktop Calendar App (NEW)
+- **Created `js/programs/elxacalendar.js`** — ElxaCalendarProgram class. Full-featured calendar app inspired by Notion Calendar / Google Calendar. Month, Week, and Day views. Click-to-create events with title, date, time, category, description, and all-day toggle. 6 kid-friendly color-coded categories (School, Fun, Family, Sports, Friends, Other). Mini-month navigator and category filter toggles in sidebar. Red "now" line indicator in Week/Day views for current time. Registry-backed persistence (events, filters, last view). Today button, prev/next navigation.
+- **Created `css/programs/elxacalendar.css`** — Clean modern calendar styling. Theme-aware via CSS variables + color-mix(). Today circle highlight, colored event pills (month view), positioned time blocks (week/day view), all-day events row, polished event creation/edit modal with category picker. Responsive within window.
+- **Updated `assets/interwebs/elxastore/appstore-catalog.js`** — Added ElxaCalendar to ELXASTORE_CATALOG (§3.99, Productivity, by ElxaCorp Software). Removed from COMING_SOON list.
+- **Updated `js/services/installer-service.js`** — Added 'elxacalendar' case to SimpleGame switch for app launching.
+- **Updated `index.html`** — Added elxacalendar.js script tag.
+- **Updated `css/desktop.css`** — Added elxacalendar.css import.
+
+### Clock System — Calendar Tab Removed
+- **Updated `js/programs/clock-system.js`** — Removed the Calendar tab and panel from the Time Center (redundant with ElxaCalendar app). Removed setupCalendarEvents() call and calendar case from initializePanel(). Removed calendar events from getNextCountdown() (countdown now uses alarms + special dates only). Updated Today dashboard events glance to show "Open ElxaCalendar" with click-to-launch (launches the app if installed, otherwise prompts to install from ElxaStore). Calendar-related methods left as dead code for now (safe, not called).
+
+### ElxaCalendar — v1.1 Improvements
+- **Updated `js/programs/elxacalendar.js`** — Added recurring events (weekly/monthly/annual) with virtual instance generation on matching dates. Recurring events show a ↻ autorenew badge on pills/blocks. Added past event graying — events whose end time has passed render at 45% opacity and desaturated, still visible and clickable but clearly "done". Auto-cleanup: non-recurring events older than 30 days are silently deleted on app launch. Added `_cleanupOldEvents()`, `_isEventPast()`, expanded `_getVisibleEventsForDate()` with recurrence matching logic.
+- **Updated `css/programs/elxacalendar.css`** — Added `.ecal-past` styles (opacity + desaturation with hover restore), `.ecal-rec-badge` styling for the autorenew icon, `.ecal-input-recurrence` select styling.
+- **Updated `assets/icons/custom-icons.svg`** — Added `icon-elxacalendar` SVG symbol (Tango-style calendar with blue header, binding rings, grid lines, date number, event pill).
+- **Updated `js/icon-config.js`** — Registered `elxacalendar` in customIcons and programs registries.
+
+## Paint Upgrades + Pixel Studio Fix — Session 61
+
+### Fixed: Pixel Studio Layer Visibility Bug
+- `js/programs/pixel-studio.js`: Renamed layer visibility button class from `hidden` to `ps-vis-off` to avoid collision with the global `.hidden { display: none !important }` utility class in desktop.css, which was completely removing the eye icon button when toggling a layer off.
+- `css/programs/pixel-studio.css`: Updated corresponding CSS selectors from `.ps-layer-vis.hidden` to `.ps-layer-vis.ps-vis-off`.
+
+### New: Paint — Export as PNG
+- `js/programs/paint.js`: Added Export menu item + dialog with filename input and scale selector (1x, 2x, 4x, 8x). Triggers a real browser download of the canvas as a scaled PNG file.
+
+### New: Paint — Set as Wallpaper
+- `js/programs/paint.js`: Added "Set as Wallpaper" menu item. Sets the current canvas as the desktop background with `background-size: cover`.
+
+---
+
+## Pixel Studio + ElxaStore Cleanup — Session 60
+
+### New: Pixel Studio — Pixel Art Editor (Phases 1-3)
+- `js/programs/pixel-studio.js` (NEW): PixelStudioProgram desktop app class. Full pixel art editor with:
+  - Canvas sizes 8×8 to 128×128 with auto-fit zoom
+  - Drawing tools: pencil, eraser, fill bucket (flood fill), line (Bresenham’s), rectangle, ellipse (midpoint algorithm), eyedropper
+  - Brush sizes 1-3px for pencil/eraser
+  - Shape tools with filled/outline toggle
+  - Up to 8 layers with visibility, opacity, reorder, merge, duplicate
+  - 11 premade palettes: PICO-8, GameBoy Classic, GameBoy Pocket, NES, Endesga 32, Endesga 64, Sweetie 16, Resurrect 64, Grayscale, 1-Bit, Apollo
+  - RGB sliders + hex input + recent colors (last 16)
+  - FG/BG color with swap (X key)
+  - Pixel grid overlay (toggleable, auto-hides at low zoom)
+  - Zoom (mouse wheel or +/- buttons) + pan (middle-click or alt+click)
+  - Tile preview mode — real-time 6×6 tiling preview panel
+  - Set as Wallpaper button — generates 16×16 tiled PNG and sets as desktop background
+  - Export as PNG at 1x/2x/4x/8x/16x scale
+  - Undo/redo stack (50 steps) with Ctrl+Z / Ctrl+Y
+  - Keyboard shortcuts for all tools (B/E/G/I/L/R/O/M/X)
+  - Right-click eyedropper sets background color
+  - Bresenham interpolation for smooth pencil/eraser drag (no gaps)
+  - Checkerboard transparency indicator
+  - Status bar: coordinates, canvas size, zoom %, active tool
+- `css/programs/pixel-studio.css` (NEW): Dark Aseprite-style UI. Tool sidebar, right panel (color + palette + layers), toolbar, tile preview floating panel, new/export dialogs.
+- `assets/interwebs/elxastore/appstore-catalog.js` (MODIFIED): Added Pixel Studio as second real catalog entry (§7.99, Creative). Removed from COMING_SOON. Also removed SnakeChat Desktop and CodeTangle from Coming Soon (won’t be built).
+- `js/services/installer-service.js` (MODIFIED): Added ‘pixel-studio’ case to SimpleGame switch.
+- `css/desktop.css` (MODIFIED): Added pixel-studio.css import.
+- `index.html` (MODIFIED): Added pixel-studio.js script tag.
+
+## ElxaStore App Ownership Fix — Session 59
+
+### Fixed: Apps now behave like Sssteam games (buy once, reinstall free)
+- `assets/interwebs/elxastore/appstore.js` — `buyApp()`: fixed `acquireGame()` (doesn't exist) → `addGameLicense()` (correct method). This was silently failing, so no license was ever recorded, causing users to have to repurchase after uninstalling.
+- `assets/interwebs/elxastore/appstore.js` — `renderLibrary()`: added "Owned — Not Installed" section with Install button, mirroring Sssteam library behavior. Empty state now says "No apps purchased yet" instead of "No apps installed yet".
+
+### Root cause
+`inventoryService.acquireGame()` doesn't exist. The correct method is `addGameLicense(gameId, { name, purchasePrice })`. The ElxaStore's try/catch silently swallowed the error, so no game license was ever stored in inventory. On uninstall, `isOwned()` fell back to `isInstalled()`, which returned false, so the store showed the Buy button instead of Install.
+
+### Changed: Desktop context menu for installed programs
+- `js/desktop.js` — `showContextMenu()`: replaced generic "Uninstall" with store-aware menu item
+  - Sssteam games (`source: 'sssteam'`): shows `mdi-gamepad-variant` "Manage in Sssteam"
+  - ElxaStore apps (`source: 'elxastore'`): shows `mdi-storefront` "Manage in App Store"
+  - Legacy installs (no source tag): falls back to old "Uninstall" behavior
+- `js/desktop.js` — `handleContextAction()`: added `manage-sssteam` and `manage-appstore` cases
+  - Both open the browser and navigate to the respective store URL
+- `js/services/installer-service.js` — `installProgram()`: now stores `source` field from installerData in programInfo
+- `assets/interwebs/sssteam/sssteam-catalog.js` — added `source: 'sssteam'` to all 9 game installerData entries
+- `assets/interwebs/elxastore/appstore-catalog.js` — added `source: 'elxastore'` to SnakeTunes installerData
+
+### Rationale
+Uninstalling from a desktop right-click was calling browser `confirm()` (native OS dialog). The fix routes
+through the store that owns the game — matching real Steam behavior. Each store already has its own
+professional uninstall dialog and progress animation.
+
 ## SnakeTunes Music Player — Session 58
 
 ### Added: SnakeTunes — Desktop Music Player (First ElxaStore App!)

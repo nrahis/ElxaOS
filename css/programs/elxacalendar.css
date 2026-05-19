@@ -1,0 +1,1066 @@
+/* =================================
+   ELXACALENDAR — Desktop Calendar App
+   ================================= */
+
+.ecal {
+    display: flex;
+    height: 100%;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    color: var(--windowText, #333);
+    background: var(--windowBg, #fff);
+    overflow: hidden;
+    --ecal-border: color-mix(in srgb, var(--windowText, #333) 12%, transparent);
+    --ecal-hover: color-mix(in srgb, var(--windowText, #333) 5%, transparent);
+    --ecal-muted: color-mix(in srgb, var(--windowText, #333) 40%, transparent);
+    --ecal-subtle: color-mix(in srgb, var(--windowText, #333) 7%, transparent);
+    --ecal-today: #4285f4;
+}
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+
+.ecal-sidebar {
+    width: 210px;
+    min-width: 210px;
+    border-right: 1px solid var(--ecal-border);
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 18px;
+    background: color-mix(in srgb, var(--windowBg, #fff) 94%, var(--windowText, #333) 6%);
+    overflow-y: auto;
+}
+
+/* New Event button */
+.ecal-new-event-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 20px;
+    background: var(--ecal-today);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.1s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.ecal-new-event-btn:hover {
+    box-shadow: 0 2px 8px rgba(66,133,244,0.35);
+    transform: translateY(-1px);
+}
+
+.ecal-new-event-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+}
+
+/* Mini month */
+.ecal-mini-month-container {
+    user-select: none;
+}
+
+.ecal-mini-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.ecal-mini-title {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ecal-mini-nav {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 50%;
+    color: var(--windowText, #333);
+    font-size: 14px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+}
+
+.ecal-mini-nav:hover {
+    background: var(--ecal-hover);
+}
+
+.ecal-mini-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 10px;
+    color: var(--ecal-muted);
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.ecal-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    gap: 1px;
+}
+
+.ecal-mini-day {
+    font-size: 11px;
+    padding: 3px 0;
+    border-radius: 50%;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    transition: background 0.1s;
+}
+
+.ecal-mini-day:hover {
+    background: var(--ecal-hover);
+}
+
+.ecal-mini-day.other {
+    color: var(--ecal-muted);
+}
+
+.ecal-mini-day.today {
+    background: var(--ecal-today);
+    color: #fff;
+    font-weight: 700;
+}
+
+.ecal-mini-day.has-events {
+    font-weight: 700;
+}
+
+/* Categories */
+.ecal-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--ecal-muted);
+    margin-bottom: 6px;
+}
+
+.ecal-categories-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.ecal-cat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.1s;
+}
+
+.ecal-cat-item:hover {
+    background: var(--ecal-hover);
+}
+
+.ecal-cat-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 2px solid currentColor;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.ecal-cat-checkbox:checked {
+    border-color: transparent;
+}
+
+.ecal-cat-checkbox:checked::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    left: 4px;
+    width: 4px;
+    height: 7px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.ecal-cat-icon {
+    font-size: 14px;
+}
+
+/* =========================================================
+   MAIN AREA
+   ========================================================= */
+
+.ecal-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Toolbar */
+.ecal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--ecal-border);
+    flex-shrink: 0;
+    gap: 12px;
+}
+
+.ecal-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ecal-btn {
+    background: none;
+    border: 1px solid var(--ecal-border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--windowText, #333);
+    transition: background 0.1s;
+    font-family: inherit;
+}
+
+.ecal-btn:hover {
+    background: var(--ecal-hover);
+}
+
+.ecal-today-btn {
+    font-weight: 600;
+}
+
+.ecal-nav-btn {
+    padding: 4px 6px;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+}
+
+.ecal-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.ecal-view-group {
+    display: flex;
+    border: 1px solid var(--ecal-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.ecal-view-btn {
+    background: none;
+    border: none;
+    border-right: 1px solid var(--ecal-border);
+    padding: 5px 14px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--windowText, #333);
+    transition: background 0.1s;
+    font-family: inherit;
+}
+
+.ecal-view-btn:last-child {
+    border-right: none;
+}
+
+.ecal-view-btn:hover {
+    background: var(--ecal-hover);
+}
+
+.ecal-view-btn.active {
+    background: var(--ecal-today);
+    color: #fff;
+    font-weight: 600;
+}
+
+/* View area */
+.ecal-view-area {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* =========================================================
+   MONTH VIEW
+   ========================================================= */
+
+.ecal-month {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ecal-month-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ecal-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--ecal-border);
+    flex-shrink: 0;
+}
+
+.ecal-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    flex: 1;
+    min-height: 0;
+}
+
+.ecal-month-day {
+    border-right: 1px solid var(--ecal-border);
+    border-bottom: 1px solid var(--ecal-border);
+    padding: 3px 4px;
+    min-height: 0;
+    overflow: hidden;
+    cursor: pointer;
+    transition: background 0.1s;
+    display: flex;
+    flex-direction: column;
+}
+
+.ecal-month-day:nth-child(7n) {
+    border-right: none;
+}
+
+.ecal-month-day:hover {
+    background: var(--ecal-hover);
+}
+
+.ecal-month-day.other-month {
+    background: var(--ecal-subtle);
+}
+
+.ecal-month-day.other-month .ecal-day-num {
+    color: var(--ecal-muted);
+}
+
+.ecal-day-num {
+    font-size: 12px;
+    margin-bottom: 2px;
+    line-height: 1;
+}
+
+.ecal-today-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ecal-today);
+    color: #fff;
+    font-weight: 700;
+    font-size: 11px;
+}
+
+/* Event pills (month view) */
+.ecal-event-pill {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 1px;
+    cursor: pointer;
+    line-height: 1.4;
+    flex-shrink: 0;
+}
+
+.ecal-event-pill:hover {
+    filter: brightness(1.15);
+}
+
+.ecal-more-events {
+    font-size: 10px;
+    color: var(--ecal-muted);
+    padding: 0 4px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.ecal-more-events:hover {
+    color: var(--ecal-today);
+}
+
+/* =========================================================
+   WEEK VIEW
+   ========================================================= */
+
+.ecal-week {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ecal-week-header {
+    display: grid;
+    grid-template-columns: 50px repeat(7, 1fr);
+    border-bottom: 1px solid var(--ecal-border);
+    flex-shrink: 0;
+}
+
+.ecal-week-header-gutter {
+    /* empty top-left corner */
+}
+
+.ecal-week-day-hdr {
+    text-align: center;
+    padding: 6px 0 4px;
+    border-left: 1px solid var(--ecal-border);
+}
+
+.ecal-week-day-hdr-name {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--ecal-muted);
+    letter-spacing: 0.3px;
+}
+
+.ecal-week-day-hdr-num {
+    font-size: 20px;
+    font-weight: 300;
+    line-height: 1.2;
+}
+
+.ecal-week-day-hdr.today .ecal-week-day-hdr-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--ecal-today);
+    color: #fff;
+    font-weight: 600;
+}
+
+.ecal-week-day-hdr.today .ecal-week-day-hdr-name {
+    color: var(--ecal-today);
+}
+
+/* All-day row */
+.ecal-week-allday {
+    display: grid;
+    grid-template-columns: 50px repeat(7, 1fr);
+    border-bottom: 1px solid var(--ecal-border);
+    min-height: 24px;
+    flex-shrink: 0;
+}
+
+.ecal-week-allday-gutter {
+    font-size: 9px;
+    color: var(--ecal-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ecal-week-allday-cell {
+    border-left: 1px solid var(--ecal-border);
+    padding: 2px 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+/* Time grid body */
+.ecal-week-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.ecal-week-grid {
+    display: flex;
+    position: relative;
+    min-height: 100%;
+}
+
+.ecal-week-times {
+    width: 50px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.ecal-time-label {
+    position: absolute;
+    right: 8px;
+    font-size: 10px;
+    color: var(--ecal-muted);
+    transform: translateY(-7px);
+    white-space: nowrap;
+}
+
+.ecal-week-cols {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    flex: 1;
+}
+
+.ecal-week-col {
+    position: relative;
+    border-left: 1px solid var(--ecal-border);
+}
+
+.ecal-week-col.today {
+    background: color-mix(in srgb, var(--ecal-today) 4%, transparent);
+}
+
+.ecal-hour-slot {
+    border-bottom: 1px solid var(--ecal-border);
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.ecal-hour-slot:hover {
+    background: var(--ecal-hover);
+}
+
+/* Timed events (week & day) */
+.ecal-timed-event {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    border-radius: 4px;
+    padding: 3px 5px;
+    color: #fff;
+    font-size: 11px;
+    overflow: hidden;
+    cursor: pointer;
+    z-index: 1;
+    border-left: 3px solid rgba(0,0,0,0.15);
+    transition: filter 0.1s, box-shadow 0.1s;
+    line-height: 1.3;
+}
+
+.ecal-timed-event:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    z-index: 2;
+}
+
+.ecal-timed-event-title {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ecal-timed-event-time {
+    font-size: 10px;
+    opacity: 0.85;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   DAY VIEW
+   ========================================================= */
+
+.ecal-day-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ecal-day-header-bar {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--ecal-border);
+    flex-shrink: 0;
+}
+
+.ecal-day-name {
+    font-size: 12px;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--ecal-muted);
+    letter-spacing: 0.3px;
+}
+
+.ecal-day-name.today {
+    color: var(--ecal-today);
+}
+
+.ecal-day-num-big {
+    font-size: 28px;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.ecal-day-num-big.today {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--ecal-today);
+    color: #fff;
+    font-weight: 600;
+    font-size: 20px;
+}
+
+.ecal-day-allday {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 16px;
+    border-bottom: 1px solid var(--ecal-border);
+    min-height: 28px;
+    flex-shrink: 0;
+}
+
+.ecal-day-allday-label {
+    font-size: 10px;
+    color: var(--ecal-muted);
+    min-width: 40px;
+    flex-shrink: 0;
+}
+
+.ecal-day-allday-events {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+/* Day time grid */
+.ecal-day-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.ecal-day-grid {
+    display: flex;
+    position: relative;
+}
+
+.ecal-day-times {
+    width: 56px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.ecal-day-content {
+    flex: 1;
+    position: relative;
+    border-left: 1px solid var(--ecal-border);
+}
+
+.ecal-day-hour-slot {
+    border-bottom: 1px solid var(--ecal-border);
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.ecal-day-hour-slot:hover {
+    background: var(--ecal-hover);
+}
+
+.ecal-day-event {
+    position: absolute;
+    left: 4px;
+    right: 12px;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #fff;
+    overflow: hidden;
+    cursor: pointer;
+    z-index: 1;
+    border-left: 4px solid rgba(0,0,0,0.15);
+    transition: filter 0.1s, box-shadow 0.1s;
+}
+
+.ecal-day-event:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 2;
+}
+
+.ecal-day-event-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.ecal-day-event-time {
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+.ecal-day-event-desc {
+    font-size: 11px;
+    opacity: 0.75;
+    margin-top: 3px;
+    line-height: 1.3;
+}
+
+/* Current time indicator */
+.ecal-now-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #ea4335;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.ecal-now-line::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ea4335;
+}
+
+/* =========================================================
+   EVENT MODAL
+   ========================================================= */
+
+.ecal-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.ecal-modal {
+    background: var(--windowBg, #fff);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    width: 400px;
+    max-height: 90%;
+    overflow-y: auto;
+    color: var(--windowText, #333);
+}
+
+.ecal-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 8px;
+}
+
+.ecal-modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.ecal-modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--ecal-muted);
+    padding: 4px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+}
+
+.ecal-modal-close:hover {
+    background: var(--ecal-hover);
+    color: var(--windowText, #333);
+}
+
+.ecal-modal-body {
+    padding: 8px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ecal-input-title {
+    font-size: 18px;
+    font-weight: 500;
+    border: none;
+    border-bottom: 2px solid var(--ecal-border);
+    padding: 6px 0;
+    outline: none;
+    background: transparent;
+    color: var(--windowText, #333);
+    font-family: inherit;
+    width: 100%;
+}
+
+.ecal-input-title:focus {
+    border-bottom-color: var(--ecal-today);
+}
+
+.ecal-input-title::placeholder {
+    color: var(--ecal-muted);
+}
+
+.ecal-modal-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ecal-modal-field > .mdi {
+    font-size: 18px;
+    color: var(--ecal-muted);
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.ecal-input {
+    font-size: 13px;
+    padding: 5px 8px;
+    border: 1px solid var(--ecal-border);
+    border-radius: 6px;
+    background: var(--inputBg, #fff);
+    color: var(--inputText, #333);
+    font-family: inherit;
+    outline: none;
+}
+
+.ecal-input:focus {
+    border-color: var(--ecal-today);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ecal-today) 20%, transparent);
+}
+
+.ecal-input-date {
+    flex: 1;
+}
+
+.ecal-input-desc {
+    width: 100%;
+    min-height: 60px;
+    resize: vertical;
+    font-size: 13px;
+    padding: 8px;
+    border: 1px solid var(--ecal-border);
+    border-radius: 6px;
+    background: var(--inputBg, #fff);
+    color: var(--inputText, #333);
+    font-family: inherit;
+    outline: none;
+    flex: 1;
+}
+
+.ecal-input-desc:focus {
+    border-color: var(--ecal-today);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ecal-today) 20%, transparent);
+}
+
+.ecal-input-desc::placeholder {
+    color: var(--ecal-muted);
+}
+
+.ecal-allday-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.ecal-time-fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 30px;
+}
+
+.ecal-time-to {
+    font-size: 12px;
+    color: var(--ecal-muted);
+}
+
+/* Category picker */
+.ecal-category-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex: 1;
+}
+
+.ecal-cat-option {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 12px;
+    border: 1.5px solid var(--ecal-border);
+    transition: all 0.15s;
+    user-select: none;
+}
+
+.ecal-cat-option input[type="radio"] {
+    display: none;
+}
+
+.ecal-cat-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ecal-cat-option.selected {
+    border-color: transparent;
+    color: #fff;
+    font-weight: 600;
+}
+
+.ecal-cat-option:hover:not(.selected) {
+    background: var(--ecal-hover);
+}
+
+/* Modal footer */
+.ecal-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px 16px;
+    gap: 8px;
+}
+
+.ecal-modal-footer-right {
+    display: flex;
+    gap: 8px;
+}
+
+.ecal-btn-primary {
+    background: var(--ecal-today);
+    color: #fff;
+    border-color: var(--ecal-today);
+    font-weight: 600;
+}
+
+.ecal-btn-primary:hover {
+    background: color-mix(in srgb, var(--ecal-today) 85%, #000);
+}
+
+.ecal-btn-delete {
+    color: #d93025;
+    border-color: transparent;
+}
+
+.ecal-btn-delete:hover {
+    background: color-mix(in srgb, #d93025 8%, transparent);
+}
+
+/* =========================================================
+   EMPTY STATE
+   ========================================================= */
+
+.ecal-empty-day {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: var(--ecal-muted);
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.ecal-empty-day .mdi {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 6px;
+    opacity: 0.4;
+}
+
+/* =========================================================
+   PAST EVENTS (grayed out)
+   ========================================================= */
+
+.ecal-event-pill.ecal-past,
+.ecal-timed-event.ecal-past,
+.ecal-day-event.ecal-past {
+    opacity: 0.45;
+    filter: saturate(0.3);
+}
+
+.ecal-event-pill.ecal-past:hover,
+.ecal-timed-event.ecal-past:hover,
+.ecal-day-event.ecal-past:hover {
+    opacity: 0.65;
+    filter: saturate(0.5);
+}
+
+/* =========================================================
+   RECURRENCE BADGE
+   ========================================================= */
+
+.ecal-rec-badge {
+    font-size: 10px;
+    margin-right: 2px;
+    vertical-align: middle;
+    opacity: 0.8;
+}
+
+.ecal-timed-event .ecal-rec-badge,
+.ecal-day-event .ecal-rec-badge {
+    font-size: 12px;
+}
+
+/* Recurrence select in modal */
+.ecal-input-recurrence {
+    flex: 1;
+}

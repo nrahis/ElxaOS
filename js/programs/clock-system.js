@@ -152,7 +152,6 @@ class ClockSystem {
                     <div class="clock-tab" data-tab="stopwatch">${ElxaIcons.renderAction('timer')} Stopwatch</div>
                     <div class="clock-tab" data-tab="timer">${ElxaIcons.renderAction('timer')} Timers</div>
                     <div class="clock-tab" data-tab="alarm">${ElxaIcons.renderAction('alarm-icon')} Alarms</div>
-                    <div class="clock-tab" data-tab="calendar">${ElxaIcons.renderAction('calendar')} Calendar</div>
                     <div class="clock-tab" data-tab="world">${ElxaIcons.renderAction('globe')} World</div>
                 </div>
 
@@ -266,52 +265,6 @@ class ClockSystem {
                         </div>
                     </div>
 
-                    <!-- Calendar Tab -->
-                    <div class="clock-panel" data-panel="calendar">
-                        <div class="upcoming-events" id="upcomingEvents">
-                            <h3>${ElxaIcons.renderAction('calendar')} Coming Up</h3>
-                            <div class="upcoming-events-list" id="upcomingEventsList"></div>
-                        </div>
-
-                        <div class="calendar-header">
-                            <button class="calendar-nav" id="prevMonth">${ElxaIcons.renderAction('chevron-left')}</button>
-                            <div class="calendar-title" id="calendarTitle">January 2024</div>
-                            <button class="calendar-nav" id="nextMonth">${ElxaIcons.renderAction('chevron-right')}</button>
-                        </div>
-
-                        <div class="calendar-grid" id="calendarGrid"></div>
-
-                        <div class="special-dates">
-                            <h3>${ElxaIcons.renderAction('star')} Special Dates</h3>
-                            <div class="special-date-list" id="specialDates"></div>
-                            <button class="add-special-date-btn" id="addSpecialDateBtn">${ElxaIcons.renderAction('plus')} Add Special Date</button>
-                            <div class="special-date-form hidden" id="specialDateForm">
-                                <input type="text" id="specialDateName" placeholder="Name (e.g., Mom's Birthday)" maxlength="30">
-                                <div class="special-date-form-row">
-                                    <select id="specialDateMonth">
-                                        <option value="1">January</option>
-                                        <option value="2">February</option>
-                                        <option value="3">March</option>
-                                        <option value="4">April</option>
-                                        <option value="5">May</option>
-                                        <option value="6">June</option>
-                                        <option value="7">July</option>
-                                        <option value="8">August</option>
-                                        <option value="9">September</option>
-                                        <option value="10">October</option>
-                                        <option value="11">November</option>
-                                        <option value="12">December</option>
-                                    </select>
-                                    <input type="number" id="specialDateDay" min="1" max="31" placeholder="Day">
-                                </div>
-                                <div class="special-date-form-buttons">
-                                    <button class="event-btn" id="specialDateCancel">Cancel</button>
-                                    <button class="event-btn primary" id="specialDateSave">${ElxaIcons.renderAction('check')} Save</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- World Clock Tab -->
                     <div class="clock-panel" data-panel="world">
                         <div class="world-clocks-grid" id="worldClocksGrid"></div>
@@ -383,7 +336,6 @@ class ClockSystem {
         this.setupMainClockEvents();
         this.setupTimerEvents();
         this.setupAlarmEvents();
-        this.setupCalendarEvents();
         this.setupWorldClockEvents();
     }
 
@@ -1673,18 +1625,24 @@ class ClockSystem {
             }
         }
 
-        // Today's events
+        // Today's events — point to ElxaCalendar
         const glanceEvents = this.clockWindow.querySelector('#glanceEvents .glance-text');
         if (glanceEvents) {
-            const now = new Date();
-            const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-            const todayEvents = this.calendarEvents[dateKey] || [];
-            if (todayEvents.length > 0) {
-                const names = todayEvents.slice(0, 2).map(e => e.title).join(', ');
-                const extra = todayEvents.length > 2 ? ` +${todayEvents.length - 2} more` : '';
-                glanceEvents.textContent = names + extra;
-            } else {
-                glanceEvents.textContent = 'Nothing scheduled';
+            glanceEvents.textContent = 'Open ElxaCalendar';
+            glanceEvents.style.cursor = 'pointer';
+            if (!glanceEvents._ecalWired) {
+                glanceEvents._ecalWired = true;
+                glanceEvents.addEventListener('click', () => {
+                    if (typeof elxaOS !== 'undefined' && elxaOS.installerService) {
+                        const installed = elxaOS.installerService.installedPrograms;
+                        const hasCal = installed && (installed instanceof Map ? installed.has('elxacalendar') : installed['elxacalendar']);
+                        if (hasCal) {
+                            elxaOS.installerService.launchInstalledProgram('elxacalendar');
+                        } else {
+                            ElxaUI.showMessage('Install ElxaCalendar from the ElxaStore!', 'info');
+                        }
+                    }
+                });
             }
         }
     }
@@ -1721,16 +1679,7 @@ class ClockSystem {
             candidates.push({ name: sd.name, date: target });
         });
 
-        // Calendar events in the future
-        Object.keys(this.calendarEvents).forEach(dateKey => {
-            const [y, m, d] = dateKey.split('-').map(Number);
-            const eventDate = new Date(y, m - 1, d);
-            if (eventDate > now) {
-                this.calendarEvents[dateKey].forEach(evt => {
-                    candidates.push({ name: evt.title, date: eventDate });
-                });
-            }
-        });
+        // Calendar events removed — use ElxaCalendar app
 
         // Enabled alarms (next occurrence today)
         this.alarms.filter(a => a.enabled).forEach(alarm => {
@@ -1776,9 +1725,6 @@ class ClockSystem {
             case 'stopwatch':
                 this.updateStopwatchDisplay();
                 this.updateLapDisplay();
-                break;
-            case 'calendar':
-                this.updateCalendarDisplay();
                 break;
             case 'world':
                 this.updateWorldClockDisplay();

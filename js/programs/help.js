@@ -16,18 +16,24 @@ class HelpProgram {
     // First-Launch Welcome Popup
     // =========================================================
     async _checkFirstLaunch() {
-        // Per-user check via registry so each new account gets the help offer
+        // Fast-path: localStorage check is synchronous and immune to registry
+        // timing issues — if we've ever shown the popup, this catches it.
+        if (localStorage.getItem('elxaOS-help-offered')) return;
+
+        // Per-user registry check (async — may not be ready yet)
         try {
             const seen = await elxaOS.registry.getState('helpOffered');
             if (seen) return;
-
             await elxaOS.registry.setState('helpOffered', true);
         } catch (e) {
-            // Fallback to localStorage if registry isn't ready
-            const seen = localStorage.getItem('elxaOS-help-offered');
-            if (seen) return;
-            localStorage.setItem('elxaOS-help-offered', 'true');
+            // Registry not ready — localStorage handles persistence below
         }
+
+        // Always stamp localStorage BEFORE showing the popup.
+        // This guarantees that even if the registry had a timing issue on a
+        // previous load (so setState was never called), the next refresh will
+        // still be caught by the fast-path check above.
+        localStorage.setItem('elxaOS-help-offered', 'true');
 
         // Short delay so the desktop has time to settle
         setTimeout(() => this._showWelcomePopup(), 1200);

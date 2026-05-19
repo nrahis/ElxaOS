@@ -172,7 +172,8 @@ The browser loads fake websites from `assets/interwebs/`. Each site is a self-co
 - **snake-e-corp.ex** — Corporate site for Snake-E Corp
 
 ## File Types
-- `.txt`, `.html`, `.rtf` → Opens in Notepad
+- `.enote` → Opens in Notepad (native format: JSON wrapper around HTML content)
+- `.txt`, `.html`, `.rtf` → Opens in Notepad (legacy/plain text)
 - `.elxa` → Opens in ElxaCode (custom toy language)
 - `.abby` → JSON installer package (games/programs)
 - `.png`, `.jpg`, `.gif` → Opens in Paint

@@ -788,7 +788,6 @@ window.ElxaMockPayment = class ElxaMockPayment {
                 
                 <div class="elxa-payment-success-message">
                     <p>🎮 Your purchase is complete!</p>
-                    <p>Head to your <strong>Library</strong> to install your new game.</p>
                 </div>
                 
                 <button class="elxa-payment-btn elxa-payment-btn-primary" onclick="elxaMockPayment.closePaymentDialog()">

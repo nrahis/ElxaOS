@@ -1,0 +1,739 @@
+/* ============================================
+   PIXEL STUDIO — Pixel Art Editor
+   ============================================ */
+
+/* ----- Layout ----- */
+.pixel-studio-app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #2b2b2b;
+    color: #d4d4d4;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 12px;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* ----- Top Toolbar ----- */
+.ps-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 6px;
+    background: #383838;
+    border-bottom: 1px solid #1a1a1a;
+    min-height: 30px;
+    flex-shrink: 0;
+}
+
+.ps-toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+}
+
+.ps-toolbar-group + .ps-toolbar-group {
+    border-left: 1px solid #555;
+    margin-left: 2px;
+    padding-left: 6px;
+}
+
+.ps-toolbar-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #ccc;
+    padding: 3px 6px;
+    cursor: pointer;
+    border-radius: 2px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+}
+
+.ps-toolbar-btn:hover {
+    background: #4a4a4a;
+    border-color: #666;
+}
+
+.ps-toolbar-btn.active {
+    background: #505050;
+    border-color: #888;
+}
+
+.ps-toolbar-btn .mdi {
+    font-size: 15px;
+}
+
+.ps-toolbar-select {
+    background: #333;
+    color: #ccc;
+    border: 1px solid #555;
+    padding: 2px 4px;
+    border-radius: 2px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.ps-toolbar-select:focus {
+    outline: 1px solid #7a7aff;
+}
+
+.ps-toolbar-label {
+    color: #999;
+    font-size: 10px;
+    margin-right: 2px;
+}
+
+/* ----- Main Body ----- */
+.ps-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* ----- Tool Sidebar (left) ----- */
+.ps-tool-sidebar {
+    width: 36px;
+    min-width: 36px;
+    background: #333;
+    border-right: 1px solid #1a1a1a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 0;
+    gap: 1px;
+}
+
+.ps-tool-btn {
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #bbb;
+    cursor: pointer;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    position: relative;
+}
+
+.ps-tool-btn:hover {
+    background: #4a4a4a;
+    color: #fff;
+}
+
+.ps-tool-btn.active {
+    background: #5a5aaa;
+    border-color: #7a7aff;
+    color: #fff;
+}
+
+.ps-tool-btn[title]::after {
+    content: attr(title);
+    position: absolute;
+    left: 36px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #1a1a1a;
+    color: #ddd;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 100;
+}
+
+.ps-tool-btn:hover[title]::after {
+    opacity: 1;
+}
+
+.ps-tool-divider {
+    width: 20px;
+    height: 1px;
+    background: #555;
+    margin: 3px 0;
+}
+
+/* ----- Canvas Area (center) ----- */
+.ps-canvas-area {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #1e1e1e;
+    cursor: crosshair;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ps-canvas-wrapper {
+    position: absolute;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+.ps-canvas-wrapper canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+}
+
+.ps-canvas-main {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.ps-canvas-grid {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+.ps-canvas-preview {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+/* checkerboard bg for transparency */
+.ps-canvas-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+/* ----- Right Panel ----- */
+.ps-right-panel {
+    width: 180px;
+    min-width: 180px;
+    background: #333;
+    border-left: 1px solid #1a1a1a;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.ps-panel-section {
+    border-bottom: 1px solid #1a1a1a;
+    padding: 6px;
+}
+
+.ps-panel-header {
+    font-size: 10px;
+    font-weight: 600;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* ----- Color Swatches ----- */
+.ps-color-current {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.ps-color-boxes {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.ps-color-fg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 28px;
+    height: 28px;
+    border: 2px solid #888;
+    border-radius: 2px;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.ps-color-bg {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 28px;
+    height: 28px;
+    border: 2px solid #666;
+    border-radius: 2px;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.ps-color-swap {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 16px;
+    height: 16px;
+    background: #555;
+    border: 1px solid #777;
+    border-radius: 2px;
+    color: #ccc;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    padding: 0;
+}
+
+.ps-color-swap:hover {
+    background: #666;
+}
+
+.ps-color-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+}
+
+.ps-hex-input {
+    width: 100%;
+    background: #2a2a2a;
+    border: 1px solid #555;
+    color: #ddd;
+    padding: 2px 4px;
+    font-size: 11px;
+    font-family: monospace;
+    border-radius: 2px;
+    box-sizing: border-box;
+}
+
+.ps-hex-input:focus {
+    outline: none;
+    border-color: #7a7aff;
+}
+
+.ps-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.ps-slider-row label {
+    color: #888;
+    font-size: 10px;
+    width: 10px;
+    flex-shrink: 0;
+}
+
+.ps-slider-row input[type="range"] {
+    flex: 1;
+    height: 10px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: #2a2a2a;
+    border-radius: 2px;
+    outline: none;
+}
+
+.ps-slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 14px;
+    background: #999;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.ps-slider-row input[type="range"]::-webkit-slider-thumb:hover {
+    background: #bbb;
+}
+
+.ps-slider-row .ps-slider-val {
+    color: #999;
+    font-size: 9px;
+    width: 22px;
+    text-align: right;
+    flex-shrink: 0;
+    font-family: monospace;
+}
+
+/* ----- Palette Grid ----- */
+.ps-palette-selector {
+    margin-bottom: 5px;
+}
+
+.ps-palette-selector select {
+    width: 100%;
+    background: #2a2a2a;
+    color: #ccc;
+    border: 1px solid #555;
+    padding: 2px 4px;
+    font-size: 10px;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.ps-palette-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+}
+
+.ps-palette-swatch {
+    width: 14px;
+    height: 14px;
+    border: 1px solid rgba(0,0,0,0.3);
+    cursor: pointer;
+    border-radius: 1px;
+    flex-shrink: 0;
+}
+
+.ps-palette-swatch:hover {
+    border-color: #fff;
+    transform: scale(1.2);
+    z-index: 2;
+    position: relative;
+}
+
+.ps-palette-swatch.selected {
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #000;
+}
+
+/* ----- Recent Colors ----- */
+.ps-recent-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    margin-top: 4px;
+}
+
+.ps-recent-swatch {
+    width: 12px;
+    height: 12px;
+    border: 1px solid rgba(0,0,0,0.3);
+    cursor: pointer;
+    border-radius: 1px;
+}
+
+.ps-recent-swatch:hover {
+    border-color: #fff;
+}
+
+/* ----- Layers Panel ----- */
+.ps-layers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.ps-layer-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 4px;
+    background: #3a3a3a;
+    border-radius: 2px;
+    cursor: pointer;
+    min-height: 24px;
+}
+
+.ps-layer-item.active {
+    background: #4a4a7a;
+    outline: 1px solid #7a7aff;
+}
+
+.ps-layer-item:hover:not(.active) {
+    background: #444;
+}
+
+.ps-layer-vis {
+    width: 18px;
+    height: 18px;
+    background: transparent;
+    border: none;
+    color: #aaa;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.ps-layer-vis:hover {
+    color: #fff;
+}
+
+.ps-layer-vis.ps-vis-off {
+    color: #777;
+}
+
+.ps-layer-vis.ps-vis-off:hover {
+    color: #ff8888;
+    background: rgba(255,255,255,0.08);
+}
+
+.ps-layer-item.layer-hidden {
+    opacity: 0.55;
+}
+
+.ps-layer-name {
+    flex: 1;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ps-layer-name-input {
+    flex: 1;
+    background: #2a2a2a;
+    border: 1px solid #7a7aff;
+    color: #ddd;
+    font-size: 11px;
+    padding: 1px 3px;
+    border-radius: 2px;
+    outline: none;
+}
+
+.ps-layer-opacity {
+    width: 30px;
+    font-size: 9px;
+    color: #888;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.ps-layer-actions {
+    display: flex;
+    gap: 1px;
+    margin-top: 4px;
+}
+
+.ps-layer-action-btn {
+    flex: 1;
+    background: #3a3a3a;
+    border: 1px solid #555;
+    color: #bbb;
+    padding: 2px 0;
+    cursor: pointer;
+    border-radius: 2px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ps-layer-action-btn:hover {
+    background: #4a4a4a;
+    color: #fff;
+}
+
+/* ----- Status Bar ----- */
+.ps-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 8px;
+    background: #2a2a2a;
+    border-top: 1px solid #1a1a1a;
+    font-size: 10px;
+    color: #888;
+    min-height: 20px;
+    flex-shrink: 0;
+}
+
+.ps-status-bar span {
+    white-space: nowrap;
+}
+
+/* ----- Tile Preview ----- */
+.ps-tile-panel {
+    position: absolute;
+    bottom: 30px;
+    right: 190px;
+    width: 260px;
+    height: 260px;
+    background: #2b2b2b;
+    border: 1px solid #555;
+    border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ps-tile-panel.visible {
+    display: flex;
+}
+
+.ps-tile-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+    background: #383838;
+    border-bottom: 1px solid #1a1a1a;
+    font-size: 11px;
+    color: #ccc;
+}
+
+.ps-tile-panel-header button {
+    background: transparent;
+    border: none;
+    color: #999;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0 2px;
+}
+
+.ps-tile-panel-header button:hover {
+    color: #fff;
+}
+
+.ps-tile-canvas-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #1a1a1a;
+}
+
+.ps-tile-canvas-wrap canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+/* ----- New Project Dialog ----- */
+.ps-new-dialog {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #3a3a3a;
+    border: 1px solid #666;
+    border-radius: 6px;
+    padding: 16px;
+    z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    min-width: 240px;
+}
+
+.ps-new-dialog h3 {
+    margin: 0 0 12px 0;
+    font-size: 13px;
+    color: #ddd;
+}
+
+.ps-new-dialog label {
+    display: block;
+    font-size: 11px;
+    color: #aaa;
+    margin-bottom: 3px;
+}
+
+.ps-new-dialog select,
+.ps-new-dialog input {
+    width: 100%;
+    background: #2a2a2a;
+    border: 1px solid #555;
+    color: #ddd;
+    padding: 4px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+
+.ps-new-dialog .ps-dialog-btns {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+.ps-new-dialog .ps-dialog-btn {
+    padding: 4px 14px;
+    border: 1px solid #666;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.ps-new-dialog .ps-btn-primary {
+    background: #5a5aaa;
+    color: #fff;
+    border-color: #7a7aff;
+}
+
+.ps-new-dialog .ps-btn-primary:hover {
+    background: #6a6acc;
+}
+
+.ps-new-dialog .ps-btn-cancel {
+    background: #444;
+    color: #ccc;
+}
+
+.ps-new-dialog .ps-btn-cancel:hover {
+    background: #555;
+}
+
+/* ----- Brush Size Indicator ----- */
+.ps-brush-indicator {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.ps-brush-size-btn {
+    width: 20px;
+    height: 20px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #aaa;
+    cursor: pointer;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.ps-brush-size-btn:hover {
+    background: #4a4a4a;
+}
+
+.ps-brush-size-btn.active {
+    background: #5a5aaa;
+    border-color: #7a7aff;
+    color: #fff;
+}
+
+.ps-brush-dot {
+    display: block;
+    background: currentColor;
+    border-radius: 50%;
+}

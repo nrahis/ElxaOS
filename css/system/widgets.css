@@ -1,0 +1,547 @@
+/* =================================
+   WIDGET SYSTEM
+   Desktop widgets (calendar, etc.)
+================================= */
+
+/* ----- Widget Container ----- */
+
+#desktop-widgets {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    pointer-events: none;  /* pass clicks through to desktop */
+}
+
+/* ----- Widget Base ----- */
+
+.desktop-widget {
+    position: absolute;
+    pointer-events: auto;
+    border-radius: 10px;
+    background: var(--widgetBg, rgba(255, 255, 255, 0.85));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--widgetBorder, rgba(255, 255, 255, 0.35));
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+    font-family: var(--fontFamily, 'Segoe UI', sans-serif);
+    color: var(--widgetText, #1a1a2e);
+}
+
+.desktop-widget:hover {
+    box-shadow: 0 6px 28px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.desktop-widget-dragging {
+    opacity: 0.88;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25) !important;
+    cursor: grabbing !important;
+}
+
+/* ----- Widget Sizes ----- */
+
+.desktop-widget-small {
+    width: 170px;
+    min-height: 140px;
+}
+
+.desktop-widget-medium {
+    width: 250px;
+    min-height: 220px;
+}
+
+.desktop-widget-large {
+    width: 330px;
+    min-height: 310px;
+}
+
+/* ----- Widget Header (drag bar + close) ----- */
+
+.desktop-widget-header {
+    display: flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 4px 0 6px;
+    cursor: grab;
+    user-select: none;
+    border-bottom: 1px solid var(--widgetHeaderBorder, rgba(0, 0, 0, 0.06));
+    background: var(--widgetHeaderBg, rgba(0, 0, 0, 0.03));
+}
+
+.desktop-widget-header:active {
+    cursor: grabbing;
+}
+
+.desktop-widget-drag {
+    display: flex;
+    align-items: center;
+    opacity: 0.35;
+    margin-right: 4px;
+}
+
+.desktop-widget-drag .mdi {
+    font-size: 14px;
+}
+
+.desktop-widget-title {
+    flex: 1;
+    font-size: 10px;
+    font-weight: 600;
+    opacity: 0.45;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.desktop-widget-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s;
+    cursor: pointer;
+}
+
+.desktop-widget:hover .desktop-widget-close {
+    opacity: 0.5;
+}
+
+.desktop-widget-close:hover {
+    opacity: 1 !important;
+    background: rgba(220, 50, 50, 0.15);
+    color: #c0392b;
+}
+
+.desktop-widget-close .mdi {
+    font-size: 12px;
+}
+
+/* ----- Widget Body ----- */
+
+.desktop-widget-body {
+    padding: 8px;
+    overflow: hidden;
+}
+
+.widget-error {
+    padding: 16px;
+    text-align: center;
+    color: #999;
+    font-size: 11px;
+}
+
+/* =========================================
+   CALENDAR WIDGET STYLES
+========================================= */
+
+/* --- Agenda View --- */
+
+.cal-widget-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cal-widget-today {
+    text-align: center;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid var(--widgetDivider, rgba(0, 0, 0, 0.06));
+}
+
+.cal-widget-today-day {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.5;
+}
+
+.cal-widget-today-date {
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 2px;
+    color: var(--widgetAccent, #4285f4);
+}
+
+.cal-widget-events {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.desktop-widget-large .cal-widget-events {
+    max-height: 260px;
+}
+
+.cal-widget-event {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    transition: background 0.15s;
+}
+
+.cal-widget-event:hover {
+    background: var(--widgetHover, rgba(0, 0, 0, 0.04));
+}
+
+.cal-widget-event-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+.cal-widget-event-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.cal-widget-event-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cal-widget-event-meta {
+    font-size: 10px;
+    opacity: 0.55;
+    margin-top: 1px;
+}
+
+.cal-widget-empty {
+    text-align: center;
+    padding: 16px 8px;
+    font-size: 11px;
+    opacity: 0.45;
+    font-style: italic;
+}
+
+/* --- Mini View --- */
+
+.cal-widget-mini {
+    text-align: center;
+}
+
+.cal-mini-header {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--widgetAccent, #4285f4);
+}
+
+.cal-mini-days {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    opacity: 0.4;
+    margin-bottom: 4px;
+    font-family: monospace;
+}
+
+.cal-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+}
+
+.cal-mini-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    width: 20px;
+    height: 20px;
+    margin: 0 auto;
+    border-radius: 50%;
+    position: relative;
+}
+
+.cal-mini-empty {
+    visibility: hidden;
+}
+
+.cal-mini-today {
+    background: var(--widgetAccent, #4285f4);
+    color: #fff;
+    font-weight: 700;
+}
+
+.cal-mini-has-events::after {
+    content: '';
+    position: absolute;
+    bottom: 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--widgetAccent, #4285f4);
+}
+
+.cal-mini-today.cal-mini-has-events::after {
+    background: #fff;
+}
+
+/* --- Month View --- */
+
+.cal-widget-month {
+    font-size: 11px;
+}
+
+.cal-month-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 6px;
+    color: var(--widgetAccent, #4285f4);
+}
+
+.cal-month-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 9px;
+    font-weight: 600;
+    opacity: 0.4;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+
+.cal-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+}
+
+.cal-month-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3px 0;
+    min-height: 30px;
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+
+.cal-month-cell:hover {
+    background: var(--widgetHover, rgba(0, 0, 0, 0.04));
+}
+
+.cal-month-empty {
+    visibility: hidden;
+}
+
+.cal-month-today .cal-month-day-num {
+    background: var(--widgetAccent, #4285f4);
+    color: #fff;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.cal-month-day-num {
+    font-size: 11px;
+    line-height: 1;
+}
+
+.cal-month-dots {
+    display: flex;
+    gap: 2px;
+    margin-top: 2px;
+}
+
+.cal-month-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+}
+
+/* =========================================
+   WIDGET PICKER WINDOW
+========================================= */
+
+.widget-picker {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    font-family: var(--fontFamily, 'Segoe UI', sans-serif);
+}
+
+.widget-picker-header {
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--menuBorderColor, #ddd);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.widget-picker-header .mdi {
+    font-size: 16px;
+}
+
+.widget-picker-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.widget-picker-card {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--menuBorderColor, rgba(0, 0, 0, 0.08));
+    margin-bottom: 8px;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.widget-picker-card:hover {
+    background: var(--menuHoverBg, rgba(0, 0, 0, 0.04));
+    border-color: var(--widgetAccent, #4285f4);
+}
+
+.widget-picker-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--widgetAccent, #4285f4);
+    flex-shrink: 0;
+}
+
+.widget-picker-card-icon .mdi {
+    font-size: 22px;
+    color: #fff !important;
+}
+
+.widget-picker-card-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.widget-picker-card-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.widget-picker-card-desc {
+    font-size: 10px;
+    opacity: 0.55;
+    margin-bottom: 8px;
+    line-height: 1.3;
+}
+
+.widget-picker-card-sizes {
+    display: flex;
+    gap: 6px;
+}
+
+.widget-picker-size-btn {
+    padding: 4px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    border: 1px solid var(--widgetAccent, #4285f4);
+    color: var(--widgetAccent, #4285f4);
+    background: transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.widget-picker-size-btn:hover {
+    background: var(--widgetAccent, #4285f4);
+    color: #fff;
+}
+
+.widget-picker-active-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--widgetAccent, #4285f4);
+    color: #fff;
+    vertical-align: middle;
+    margin-left: 4px;
+}
+
+.widget-picker-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+.widget-picker-empty .mdi {
+    font-size: 40px;
+    display: block;
+    margin-bottom: 12px;
+    opacity: 0.3;
+}
+
+.widget-picker-empty p {
+    margin: 4px 0;
+    font-size: 13px;
+}
+
+.widget-picker-empty-hint {
+    font-size: 11px !important;
+    opacity: 0.55;
+}
+
+/* =========================================
+   DARK THEME OVERRIDES
+========================================= */
+
+body.dark-theme .desktop-widget {
+    --widgetBg: rgba(30, 30, 40, 0.88);
+    --widgetBorder: rgba(255, 255, 255, 0.1);
+    --widgetText: #e0e0e0;
+    --widgetHeaderBg: rgba(255, 255, 255, 0.04);
+    --widgetHeaderBorder: rgba(255, 255, 255, 0.06);
+    --widgetDivider: rgba(255, 255, 255, 0.08);
+    --widgetHover: rgba(255, 255, 255, 0.06);
+}
+
+/* =========================================
+   SCROLLBAR STYLING (widget events list)
+========================================= */
+
+.cal-widget-events::-webkit-scrollbar {
+    width: 4px;
+}
+
+.cal-widget-events::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cal-widget-events::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 2px;
+}
+
+body.dark-theme .cal-widget-events::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+}

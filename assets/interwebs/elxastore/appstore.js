@@ -431,52 +431,86 @@
             if (!container) return;
 
             var catalog = this.getCatalog();
-            var installed = catalog.filter(function(a) { return store.isInstalled(a.id); });
+            var self = this;
+            var installed = catalog.filter(function(a) { return self.isInstalled(a.id); });
+            var ownedNotInstalled = catalog.filter(function(a) { return !self.isInstalled(a.id) && self.isOwned(a.id); });
 
             var html = '<div class="es-library-header">' + mdi('bookshelf') + ' My Apps</div>';
 
-            if (installed.length === 0) {
+            if (installed.length === 0 && ownedNotInstalled.length === 0) {
                 html += '<div class="es-empty">' +
                     mdi('package-variant') +
-                    '<div>No apps installed yet.</div>' +
+                    '<div>No apps purchased yet.</div>' +
                     '<div class="es-empty-sub">Browse the Store to find apps!</div>' +
                 '</div>';
             } else {
-                html += '<div class="es-library-list">';
-                for (var i = 0; i < installed.length; i++) {
-                    var app = installed[i];
-                    html += '<div class="es-library-item" data-id="' + app.id + '">' +
-                        '<div class="es-library-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' +
-                            '<span class="mdi ' + app.icon + '"></span>' +
-                        '</div>' +
-                        '<div class="es-library-info">' +
-                            '<div class="es-library-name">' + app.name + '</div>' +
-                            '<div class="es-library-meta">' + app.author + ' · v' + app.version + '</div>' +
-                        '</div>' +
-                        '<div class="es-library-actions">' +
-                            '<button class="es-btn es-btn-sm es-btn-uninstall" data-action="uninstall" data-app="' + app.id + '">' + mdi('delete') + '</button>' +
-                        '</div>' +
-                    '</div>';
+                // Installed apps
+                if (installed.length > 0) {
+                    html += '<div class="es-library-list">';
+                    for (var i = 0; i < installed.length; i++) {
+                        var app = installed[i];
+                        html += '<div class="es-library-item" data-id="' + app.id + '">' +
+                            '<div class="es-library-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' +
+                                '<span class="mdi ' + app.icon + '"></span>' +
+                            '</div>' +
+                            '<div class="es-library-info">' +
+                                '<div class="es-library-name">' + app.name + '</div>' +
+                                '<div class="es-library-meta">' + app.author + ' · v' + app.version + '</div>' +
+                            '</div>' +
+                            '<div class="es-library-actions">' +
+                                '<button class="es-btn es-btn-sm es-btn-uninstall" data-action="uninstall" data-app="' + app.id + '">' + mdi('delete') + '</button>' +
+                            '</div>' +
+                        '</div>';
+                    }
+                    html += '</div>';
                 }
-                html += '</div>';
+
+                // Owned but not installed
+                if (ownedNotInstalled.length > 0) {
+                    html += '<div class="es-section-header" style="margin-top:20px">' + mdi('download') + ' Owned — Not Installed</div>';
+                    html += '<div class="es-library-list">';
+                    for (var j = 0; j < ownedNotInstalled.length; j++) {
+                        var oapp = ownedNotInstalled[j];
+                        html += '<div class="es-library-item" style="opacity:0.75" data-id="' + oapp.id + '">' +
+                            '<div class="es-library-icon" style="background:' + (oapp.heroColor || '#1a73e8') + '">' +
+                                '<span class="mdi ' + oapp.icon + '"></span>' +
+                            '</div>' +
+                            '<div class="es-library-info">' +
+                                '<div class="es-library-name">' + oapp.name + '</div>' +
+                                '<div class="es-library-meta" style="color:var(--accent-color)">' + mdi('check-circle') + ' Owned</div>' +
+                            '</div>' +
+                            '<div class="es-library-actions">' +
+                                '<button class="es-btn es-btn-sm es-btn-install" data-action="install" data-app="' + oapp.id + '">' + mdi('download') + ' Install</button>' +
+                            '</div>' +
+                        '</div>';
+                    }
+                    html += '</div>';
+                }
             }
 
             container.innerHTML = html;
 
-            // Bind clicks
-            var self = this;
+            // Bind item clicks → detail view
             container.querySelectorAll('.es-library-item').forEach(function(item) {
                 item.addEventListener('click', function(e) {
                     if (e.target.closest('[data-action]')) return;
                     self.showDetail(this.dataset.id);
                 });
             });
+            // Bind uninstall buttons
             container.querySelectorAll('[data-action="uninstall"]').forEach(function(btn) {
                 btn.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    var appId = this.dataset.app;
-                    var app = self.getApp(appId);
+                    var app = self.getApp(this.dataset.app);
                     if (app) self.uninstallApp(app);
+                });
+            });
+            // Bind install buttons (reinstall after uninstall)
+            container.querySelectorAll('[data-action="install"]').forEach(function(btn) {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var app = self.getApp(this.dataset.app);
+                    if (app) self.installApp(app);
                 });
             });
         },
@@ -501,9 +535,16 @@
                 if (e.detail && e.detail.productName === app.name) {
                     document.removeEventListener('elxa-payment-complete', handler);
 
-                    // Record game license in inventory
+                    // Record license in inventory (persists through uninstall — like Sssteam)
                     if (self._inventoryReady()) {
-                        try { elxaOS.inventoryService.acquireGame(app.installerData.id, app.price); } catch (e) {}
+                        try {
+                            elxaOS.inventoryService.addGameLicense(app.installerData.id, {
+                                name: app.name,
+                                purchasePrice: app.price
+                            });
+                        } catch (e) {
+                            console.warn('[ElxaStore] Could not record app license:', e);
+                        }
                     }
                     self.renderWallet();
                     // Auto-install after purchase

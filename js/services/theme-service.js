@@ -932,8 +932,22 @@ class ThemeService {
         const desktop = document.getElementById('desktop');
         
         desktop.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            this.showContextMenu(e.clientX, e.clientY);
+            // Only show on actual desktop surface — not on windows, programs, icons, taskbar, etc.
+            const target = e.target;
+            const isDesktopSurface = target.id === 'desktop' || 
+                                     target.id === 'wallpaper' ||
+                                     target.id === 'desktop-widgets' ||
+                                     target.closest('#desktop-widgets:not(.desktop-widget)');
+            const isOnWidget = target.closest('.desktop-widget');
+            const isOnWindow = target.closest('.window, .window-content, .window-titlebar');
+            const isOnIcon = target.closest('.desktop-icon');
+            const isOnTaskbar = target.closest('.taskbar');
+            const isOnApp = target.closest('#emailInterface, .elxamail-container, .browser-window');
+            
+            if (isDesktopSurface && !isOnWidget && !isOnWindow && !isOnIcon && !isOnTaskbar && !isOnApp) {
+                e.preventDefault();
+                this.showContextMenu(e.clientX, e.clientY);
+            }
         });
 
         // Hide context menu on click elsewhere
@@ -955,6 +969,9 @@ class ThemeService {
             <div class="context-item" data-action="personalize">
                 ${ElxaIcons.renderAction('personalize')} Personalize
             </div>
+            <div class="context-item" data-action="widgets">
+                <span class="mdi mdi-widgets elxa-icon-ui"></span> Widgets
+            </div>
             <div class="context-separator"></div>
             <div class="context-item" data-action="refresh">
                 ${ElxaIcons.renderAction('refresh')} Refresh Desktop
@@ -967,6 +984,11 @@ class ThemeService {
             if (!item) return;
             const action = item.dataset.action;
             if (action === 'personalize') this.showThemeDialog();
+            if (action === 'widgets') {
+                if (typeof elxaOS !== 'undefined' && elxaOS.widgetService) {
+                    elxaOS.widgetService.showWidgetPicker();
+                }
+            }
             if (action === 'refresh') this.refreshDesktop();
             this.hideContextMenu();
         });

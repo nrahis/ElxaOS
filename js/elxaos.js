@@ -23,6 +23,7 @@ class ElxaOS {
         this.installerService = new InstallerService(this.eventBus, this.fileSystem, this.windowManager, this, this.registry);
         this.adService = AdService;
         AdService.init(this.eventBus);
+        this.widgetService = new WidgetService(this.eventBus);
         this.bondService = new BondService(this.eventBus, this.registry);
         this.bootSystem = new BootSystem();
         this.updatePopup = new UpdatePopup();
@@ -250,6 +251,9 @@ class ElxaOS {
 
         // Load installed programs after everything is set up
         this.installerService.init();
+
+        // Initialize widget service (after installer, so it can check app install status)
+        this.widgetService.init();
         
         // Start boot sequence
         console.log('🚀 Checking boot system:', this.bootSystem);

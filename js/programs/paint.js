@@ -13,18 +13,28 @@ class PaintProgram {
         // Add this property to track original file paths
         this.documentPaths = new Map();
         
-        // Enhanced drawing tools with better differentiation
+        // Drawing tools
         this.tools = {
             brush:      { name: 'Brush',      actionId: 'brush',      cursor: 'crosshair' },
             pencil:     { name: 'Pencil',     actionId: 'pencil',     cursor: 'crosshair' },
             eraser:     { name: 'Eraser',     actionId: 'eraser',     cursor: 'crosshair' },
+            spray:      { name: 'Spray',      actionId: 'spray',      cursor: 'crosshair' },
             bucket:     { name: 'Fill',       actionId: 'bucket',     cursor: 'crosshair' },
             eyedropper: { name: 'Eyedropper', actionId: 'eyedropper', cursor: 'crosshair' },
-            line:       { name: 'Line',       actionId: 'line',       cursor: 'crosshair' },
-            rectangle:  { name: 'Rectangle',  actionId: 'rectangle',  cursor: 'crosshair' },
-            circle:     { name: 'Circle',     actionId: 'circle',     cursor: 'crosshair' },
+            select:     { name: 'Select',     actionId: 'select',     cursor: 'default' },
+            shapes:     { name: 'Shapes',     actionId: 'shapes',     cursor: 'crosshair' },
             text:       { name: 'Text',       actionId: 'text-tool',  cursor: 'text' }
         };
+
+        // Shape sub-types (used when shapes tool is active)
+        this.shapeTypes = [
+            { id: 'line',         icon: 'mdi-vector-line',            label: 'Line' },
+            { id: 'rectangle',    icon: 'mdi-rectangle-outline',      label: 'Rectangle' },
+            { id: 'rounded-rect', icon: 'mdi-rounded-corner',         label: 'Rounded Rect' },
+            { id: 'circle',       icon: 'mdi-circle-outline',         label: 'Circle' },
+            { id: 'triangle',     icon: 'mdi-triangle-outline',       label: 'Triangle' },
+            { id: 'star',         icon: 'mdi-star-outline',           label: 'Star' },
+        ];
         
         // Quick color presets
         this.quickColors = [
@@ -44,6 +54,7 @@ class PaintProgram {
             color: '#000000',
             backgroundColor: '#ffffff',
             brushSize: 5,
+            activeShape: 'rectangle',
             shapeMode: 'outline', // 'outline' or 'fill'
             fontSize: 16,
             fontFamily: 'Arial',
@@ -75,7 +86,16 @@ class PaintProgram {
             startX: 0,
             startY: 0,
             tempCanvas: null,
-            textInput: null
+            textInput: null,
+            // Spray state
+            sprayInterval: null,
+            // Selection state
+            selection: null,        // {x, y, w, h}
+            selectionData: null,    // ImageData of lifted region
+            selMoving: false,
+            selMoveStart: null,     // {mx, my, sx, sy}
+            selAnimFrame: null,
+            selDashOffset: 0,
         };
         
         this.documents.set(documentId, document);
@@ -110,12 +130,14 @@ class PaintProgram {
                     <div class="menu-item" data-action="open">${ElxaIcons.renderAction('open')} Open</div>
                     <div class="menu-item" data-action="save">${ElxaIcons.renderAction('save')} Save</div>
                     <div class="menu-item" data-action="saveas">${ElxaIcons.renderAction('save')} Save As</div>
+                    <div class="menu-item" data-action="export"><span class="mdi mdi-export elxa-icon-action"></span> Export</div>
                     <div class="menu-separator">|</div>
                     <div class="menu-item" data-action="undo">${ElxaIcons.renderAction('undo')} Undo</div>
                     <div class="menu-item" data-action="redo">${ElxaIcons.renderAction('redo')} Redo</div>
                     <div class="menu-item" data-action="clear">${ElxaIcons.renderAction('clear')} Clear</div>
                     <div class="menu-separator">|</div>
                     <div class="menu-item" data-action="resize">${ElxaIcons.renderAction('resize')} Resize</div>
+                    <div class="menu-item" data-action="wallpaper"><span class="mdi mdi-wallpaper elxa-icon-action"></span> Set as Wallpaper</div>
                 </div>
                 
                 <!-- Compact Toolbar -->
@@ -141,23 +163,6 @@ class PaintProgram {
                         </div>
                     </div>
                     
-                    <div class="toolbar-section shape-mode">
-                        <label>Mode:</label>
-                        <button class="mode-btn outline-btn active" data-mode="outline">Outline</button>
-                        <button class="mode-btn fill-btn" data-mode="fill">Fill</button>
-                    </div>
-                    
-                    <div class="toolbar-section text-options">
-                        <label>Font:</label>
-                        <select class="font-select" style="font-size: 10px; padding: 2px;">
-                            <option value="Arial">Arial</option>
-                            <option value="Times New Roman">Times</option>
-                            <option value="Courier New">Courier</option>
-                            <option value="Helvetica">Helvetica</option>
-                        </select>
-                        <input type="number" class="font-size-input" min="8" max="72" value="${paintDoc.settings.fontSize}">
-                    </div>
-                    
                     <div class="toolbar-section paint-colors-section">
                         <div class="paint-current-colors-display">
                             <div class="paint-color-display-wrapper">
@@ -180,6 +185,35 @@ class PaintProgram {
                                       title="${color}"></div>`
                             ).join('')}
                         </div>
+                    </div>
+                </div>
+
+                <!-- Tool Options Bar (contextual, below toolbar) -->
+                <div class="paint-tool-options-bar" style="display:none;">
+                    <!-- Shape sub-picker -->
+                    <div class="tool-option-group shape-subpicker" style="display:none;">
+                        <span class="tool-option-label">Shape:</span>
+                        ${this.shapeTypes.map(s =>
+                            `<button class="shape-type-btn ${s.id === paintDoc.settings.activeShape ? 'active' : ''}"
+                                     data-shape="${s.id}" title="${s.label}">
+                                <span class="mdi ${s.icon}"></span>
+                             </button>`
+                        ).join('')}
+                        <span class="tool-option-sep">|</span>
+                        <span class="tool-option-label">Mode:</span>
+                        <button class="shape-mode-btn ${paintDoc.settings.shapeMode === 'outline' ? 'active' : ''}" data-mode="outline" title="Outline"><span class="mdi mdi-square-outline"></span></button>
+                        <button class="shape-mode-btn ${paintDoc.settings.shapeMode === 'fill' ? 'active' : ''}" data-mode="fill" title="Filled"><span class="mdi mdi-square"></span></button>
+                    </div>
+                    <!-- Text options -->
+                    <div class="tool-option-group text-subpicker" style="display:none;">
+                        <span class="tool-option-label">Font:</span>
+                        <select class="font-select" style="font-size: 10px; padding: 2px; background: var(--windowBg,white); color: var(--menuText,#333); border: 1px inset var(--windowBorder,#c0c0c0);">
+                            <option value="Arial">Arial</option>
+                            <option value="Times New Roman">Times</option>
+                            <option value="Courier New">Courier</option>
+                            <option value="Helvetica">Helvetica</option>
+                        </select>
+                        <input type="number" class="font-size-input" min="8" max="72" value="${paintDoc.settings.fontSize}" style="width:40px;padding:2px;font-size:10px;border:1px inset var(--windowBorder,#c0c0c0);background:var(--windowBg,white);color:var(--menuText,#333);">
                     </div>
                 </div>
                 
@@ -247,10 +281,19 @@ class PaintProgram {
             sizeDisplay.textContent = `${size}px`;
         });
         
-        // Shape mode buttons
-        container.querySelectorAll('.mode-btn').forEach(btn => {
+        // Shape sub-picker buttons
+        container.querySelectorAll('.shape-type-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                container.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                paintDoc.settings.activeShape = btn.dataset.shape;
+                container.querySelectorAll('.shape-type-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Shape mode buttons (outline/fill) in tool-options-bar
+        container.querySelectorAll('.shape-mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                container.querySelectorAll('.shape-mode-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 paintDoc.settings.shapeMode = btn.dataset.mode;
             });
@@ -394,6 +437,12 @@ class PaintProgram {
         if (paintDoc.textInput && tool !== 'text') {
             this.commitText(documentId);
         }
+
+        // Stamp any floating selection when leaving select tool
+        if (paintDoc.settings.tool === 'select' && tool !== 'select') {
+            if (paintDoc.selectionData) this.stampSelection(documentId);
+            else this.cancelSelection(documentId);
+        }
         
         paintDoc.settings.tool = tool;
         
@@ -420,21 +469,22 @@ class PaintProgram {
         const container = document.querySelector(`[data-document-id="${documentId}"]`);
         const paintDoc = this.documents.get(documentId);
         const tool = paintDoc.settings.tool;
-        
-        // Hide all option sections
-        const shapeMode = container.querySelector('.shape-mode');
-        const textOptions = container.querySelector('.text-options');
-        
-        shapeMode.classList.remove('visible');
-        textOptions.classList.remove('visible');
-        
-        // Show relevant options
-        if (['rectangle', 'circle'].includes(tool)) {
-            shapeMode.classList.add('visible');
-        }
-        
-        if (tool === 'text') {
-            textOptions.classList.add('visible');
+
+        const optionsBar = container.querySelector('.paint-tool-options-bar');
+        const shapePicker = container.querySelector('.shape-subpicker');
+        const textPicker = container.querySelector('.text-subpicker');
+
+        shapePicker.style.display = 'none';
+        textPicker.style.display = 'none';
+
+        if (tool === 'shapes') {
+            shapePicker.style.display = 'flex';
+            optionsBar.style.display = 'flex';
+        } else if (tool === 'text') {
+            textPicker.style.display = 'flex';
+            optionsBar.style.display = 'flex';
+        } else {
+            optionsBar.style.display = 'none';
         }
     }
 
@@ -503,12 +553,15 @@ class PaintProgram {
         const tool = paintDoc.settings.tool;
         
         if (tool === 'text') {
-            // Don't set isDrawing for text tool
             this.placeTextInput(paintDoc.startX, paintDoc.startY, documentId);
             return;
         }
+
+        if (tool === 'select') {
+            this.startSelection(paintDoc.startX, paintDoc.startY, documentId);
+            return;
+        }
         
-        // Set isDrawing for all other tools
         paintDoc.isDrawing = true;
         
         if (tool === 'brush' || tool === 'pencil') {
@@ -519,6 +572,13 @@ class PaintProgram {
             this.floodFill(paintDoc.startX, paintDoc.startY, documentId);
         } else if (tool === 'eyedropper') {
             this.pickColor(paintDoc.startX, paintDoc.startY, documentId);
+        } else if (tool === 'spray') {
+            this.sprayDot(paintDoc.startX, paintDoc.startY, documentId);
+            paintDoc.sprayInterval = setInterval(() => {
+                if (paintDoc.isDrawing) {
+                    this.sprayDot(paintDoc._sprayX, paintDoc._sprayY, documentId);
+                }
+            }, 30);
         }
         
         this.markUnsaved(documentId);
@@ -526,14 +586,20 @@ class PaintProgram {
 
     draw(e, documentId) {
         const paintDoc = this.documents.get(documentId);
-        if (!paintDoc.isDrawing) return;
-        
         const canvas = e.target;
         const rect = canvas.getBoundingClientRect();
         const currentX = e.clientX - rect.left;
         const currentY = e.clientY - rect.top;
-        
+
         const tool = paintDoc.settings.tool;
+
+        // Select: handle drag regardless of isDrawing flag
+        if (tool === 'select') {
+            this.updateSelection(currentX, currentY, documentId);
+            return;
+        }
+
+        if (!paintDoc.isDrawing) return;
         
         if (tool === 'brush' || tool === 'pencil') {
             this.drawLine(paintDoc.startX, paintDoc.startY, currentX, currentY, documentId);
@@ -543,20 +609,36 @@ class PaintProgram {
             this.eraseLine(paintDoc.startX, paintDoc.startY, currentX, currentY, documentId);
             paintDoc.startX = currentX;
             paintDoc.startY = currentY;
-        } else if (['line', 'rectangle', 'circle'].includes(tool)) {
+        } else if (tool === 'spray') {
+            paintDoc._sprayX = currentX;
+            paintDoc._sprayY = currentY;
+            this.sprayDot(currentX, currentY, documentId);
+        } else if (tool === 'shapes') {
             this.drawPreview(paintDoc.startX, paintDoc.startY, currentX, currentY, documentId);
         }
     }
 
     stopDrawing(documentId) {
         const paintDoc = this.documents.get(documentId);
+
+        // Stop spray interval
+        if (paintDoc.sprayInterval) {
+            clearInterval(paintDoc.sprayInterval);
+            paintDoc.sprayInterval = null;
+        }
+
+        const tool = paintDoc.settings.tool;
+
+        // Select: commit selection on mouseup
+        if (tool === 'select') {
+            this.commitSelectionDrag(documentId);
+            return;
+        }
+
         if (!paintDoc.isDrawing) return;
-        
         paintDoc.isDrawing = false;
         
-        const tool = paintDoc.settings.tool;
-        
-        if (['line', 'rectangle', 'circle'].includes(tool)) {
+        if (tool === 'shapes') {
             this.commitShape(documentId);
         }
         
@@ -575,15 +657,22 @@ class PaintProgram {
         ctx.save();
         
         if (tool === 'pencil') {
-            // Pencil: hard, pixel-perfect squares
+            // Pencil: hard, pixel-perfect squares — 1px minimum for pixel feel
             ctx.fillStyle = paintDoc.settings.color;
-            const halfSize = Math.floor(size / 2);
-            ctx.fillRect(x - halfSize, y - halfSize, size, size);
+            const s = Math.max(1, Math.floor(size * 0.6)); // pencil is thinner
+            const half = Math.floor(s / 2);
+            ctx.fillRect(Math.round(x) - half, Math.round(y) - half, s, s);
         } else {
-            // Brush: soft, round
-            ctx.fillStyle = paintDoc.settings.color;
+            // Brush: soft round blob with radial gradient falloff
+            const radius = size / 2;
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+            const color = paintDoc.settings.color;
+            gradient.addColorStop(0,   color);
+            gradient.addColorStop(0.5, color);
+            gradient.addColorStop(1,   color + '00'); // fade to transparent
+            ctx.fillStyle = gradient;
             ctx.beginPath();
-            ctx.arc(x, y, size / 2, 0, 2 * Math.PI);
+            ctx.arc(x, y, radius, 0, 2 * Math.PI);
             ctx.fill();
         }
         
@@ -601,16 +690,19 @@ class PaintProgram {
         
         ctx.save();
         ctx.strokeStyle = paintDoc.settings.color;
-        ctx.lineWidth = size;
         
         if (tool === 'pencil') {
-            // Pencil: hard, square caps
+            // Pencil: hard, square caps, thinner effective width
+            ctx.lineWidth = Math.max(1, Math.floor(size * 0.6));
             ctx.lineCap = 'square';
             ctx.lineJoin = 'miter';
+            ctx.globalAlpha = 1.0;
         } else {
-            // Brush: soft, round caps
+            // Brush: soft, round caps, slight transparency for layering feel
+            ctx.lineWidth = size;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
+            ctx.globalAlpha = 0.85;
         }
         
         ctx.beginPath();
@@ -667,33 +759,58 @@ class PaintProgram {
         ctx.lineWidth = paintDoc.settings.brushSize;
         ctx.lineCap = 'round';
         
-        const tool = paintDoc.settings.tool;
+        const shape = paintDoc.settings.activeShape;
         const mode = paintDoc.settings.shapeMode;
-        
-        if (tool === 'line') {
+        const filled = mode === 'fill';
+
+        if (shape === 'line') {
             ctx.beginPath();
             ctx.moveTo(startX, startY);
             ctx.lineTo(currentX, currentY);
             ctx.stroke();
-        } else if (tool === 'rectangle') {
-            const width = currentX - startX;
-            const height = currentY - startY;
-            
-            if (mode === 'fill') {
-                ctx.fillRect(startX, startY, width, height);
-            } else {
-                ctx.strokeRect(startX, startY, width, height);
-            }
-        } else if (tool === 'circle') {
+
+        } else if (shape === 'rectangle') {
+            const w = currentX - startX, h = currentY - startY;
+            if (filled) ctx.fillRect(startX, startY, w, h);
+            else ctx.strokeRect(startX, startY, w, h);
+
+        } else if (shape === 'rounded-rect') {
+            const w = currentX - startX, h = currentY - startY;
+            const r = Math.min(12, Math.abs(w) / 4, Math.abs(h) / 4);
+            ctx.beginPath();
+            ctx.roundRect(startX, startY, w, h, r);
+            if (filled) ctx.fill(); else ctx.stroke();
+
+        } else if (shape === 'circle') {
             const radius = Math.sqrt(Math.pow(currentX - startX, 2) + Math.pow(currentY - startY, 2));
             ctx.beginPath();
             ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
-            
-            if (mode === 'fill') {
-                ctx.fill();
-            } else {
-                ctx.stroke();
+            if (filled) ctx.fill(); else ctx.stroke();
+
+        } else if (shape === 'triangle') {
+            const midX = (startX + currentX) / 2;
+            ctx.beginPath();
+            ctx.moveTo(midX, startY);
+            ctx.lineTo(currentX, currentY);
+            ctx.lineTo(startX, currentY);
+            ctx.closePath();
+            if (filled) ctx.fill(); else ctx.stroke();
+
+        } else if (shape === 'star') {
+            const cx = (startX + currentX) / 2;
+            const cy = (startY + currentY) / 2;
+            const outerR = Math.sqrt(Math.pow(currentX - startX, 2) + Math.pow(currentY - startY, 2)) / 2;
+            const innerR = outerR * 0.4;
+            const points = 5;
+            ctx.beginPath();
+            for (let i = 0; i < points * 2; i++) {
+                const angle = (i * Math.PI) / points - Math.PI / 2;
+                const r = i % 2 === 0 ? outerR : innerR;
+                if (i === 0) ctx.moveTo(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
+                else ctx.lineTo(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
             }
+            ctx.closePath();
+            if (filled) ctx.fill(); else ctx.stroke();
         }
     }
 
@@ -706,6 +823,204 @@ class PaintProgram {
         
         ctx.drawImage(tempCanvas, 0, 0);
         tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
+    }
+
+    // =================================
+    //  SPRAY / AIRBRUSH
+    // =================================
+    sprayDot(x, y, documentId) {
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        const canvas = container.querySelector('.paint-canvas');
+        const ctx = canvas.getContext('2d');
+        const paintDoc = this.documents.get(documentId);
+
+        const radius = paintDoc.settings.brushSize * 2;
+        const density = Math.max(8, paintDoc.settings.brushSize * 3);
+
+        ctx.save();
+        ctx.fillStyle = paintDoc.settings.color;
+        for (let i = 0; i < density; i++) {
+            const angle = Math.random() * 2 * Math.PI;
+            // Gaussian-ish distribution by averaging two randoms
+            const dist = ((Math.random() + Math.random()) / 2) * radius;
+            const px = x + dist * Math.cos(angle);
+            const py = y + dist * Math.sin(angle);
+            ctx.globalAlpha = Math.random() * 0.5 + 0.3;
+            ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+        }
+        ctx.restore();
+        this.markUnsaved(documentId);
+    }
+
+    // =================================
+    //  SELECTION TOOL
+    // =================================
+    startSelection(x, y, documentId) {
+        const paintDoc = this.documents.get(documentId);
+
+        // If clicking inside an existing floating selection, start moving it
+        if (paintDoc.selectionData && paintDoc.selection) {
+            const s = paintDoc.selection;
+            if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) {
+                paintDoc.selMoving = true;
+                paintDoc.selMoveStart = { mx: x, my: y, sx: s.x, sy: s.y };
+                return;
+            }
+            // Clicked outside — stamp floating selection down first
+            this.stampSelection(documentId);
+        }
+
+        // Cancel any existing marquee animation
+        this.cancelSelectionAnim(documentId);
+
+        // Stamp down old selection if it had data
+        if (paintDoc.selectionData) this.stampSelection(documentId);
+
+        paintDoc.selection = { x: Math.round(x), y: Math.round(y), w: 0, h: 0 };
+        paintDoc.selectionData = null;
+        paintDoc.selMoving = false;
+        paintDoc.isDrawing = true;
+    }
+
+    updateSelection(x, y, documentId) {
+        const paintDoc = this.documents.get(documentId);
+        if (!paintDoc.selection) return;
+
+        if (paintDoc.selMoving && paintDoc.selMoveStart) {
+            // Move the floating selection
+            const dx = x - paintDoc.selMoveStart.mx;
+            const dy = y - paintDoc.selMoveStart.my;
+            paintDoc.selection.x = Math.round(paintDoc.selMoveStart.sx + dx);
+            paintDoc.selection.y = Math.round(paintDoc.selMoveStart.sy + dy);
+            this.drawSelectionMarquee(documentId);
+            return;
+        }
+
+        if (!paintDoc.isDrawing) return;
+
+        // Resize the marquee
+        const s = paintDoc.selection;
+        s.w = Math.round(x - s.x);
+        s.h = Math.round(y - s.y);
+        this.drawSelectionMarquee(documentId);
+    }
+
+    commitSelectionDrag(documentId) {
+        const paintDoc = this.documents.get(documentId);
+        if (!paintDoc.selection) return;
+
+        if (paintDoc.selMoving) {
+            paintDoc.selMoving = false;
+            paintDoc.selMoveStart = null;
+            this.saveState(documentId);
+            return;
+        }
+
+        if (!paintDoc.isDrawing) return;
+        paintDoc.isDrawing = false;
+
+        const s = paintDoc.selection;
+        // Normalize negative w/h
+        if (s.w < 0) { s.x += s.w; s.w = -s.w; }
+        if (s.h < 0) { s.y += s.h; s.h = -s.h; }
+
+        if (s.w < 2 || s.h < 2) {
+            // Too small — cancel
+            this.cancelSelection(documentId);
+            return;
+        }
+
+        // Lift the region from the canvas
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        const canvas = container.querySelector('.paint-canvas');
+        const ctx = canvas.getContext('2d');
+        paintDoc.selectionData = ctx.getImageData(s.x, s.y, s.w, s.h);
+
+        // Clear that region on main canvas (replace with bg color)
+        ctx.fillStyle = paintDoc.settings.backgroundColor;
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+
+        // Start marching ants animation
+        this.startSelectionAnim(documentId);
+    }
+
+    drawSelectionMarquee(documentId) {
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        const tempCanvas = container.querySelector('.temp-canvas');
+        const ctx = tempCanvas.getContext('2d');
+        const paintDoc = this.documents.get(documentId);
+
+        ctx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+        // Draw floating selection content if any
+        if (paintDoc.selectionData) {
+            ctx.putImageData(paintDoc.selectionData, paintDoc.selection.x, paintDoc.selection.y);
+        }
+
+        const s = paintDoc.selection;
+        if (!s) return;
+
+        const offset = paintDoc.selDashOffset || 0;
+        // Outer white line
+        ctx.save();
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.lineDashOffset = offset;
+        ctx.strokeRect(s.x + 0.5, s.y + 0.5, s.w, s.h);
+        // Inner black line
+        ctx.strokeStyle = 'black';
+        ctx.lineDashOffset = offset + 4;
+        ctx.strokeRect(s.x + 0.5, s.y + 0.5, s.w, s.h);
+        ctx.restore();
+    }
+
+    startSelectionAnim(documentId) {
+        const paintDoc = this.documents.get(documentId);
+        const animate = () => {
+            paintDoc.selDashOffset = ((paintDoc.selDashOffset || 0) + 0.5) % 8;
+            this.drawSelectionMarquee(documentId);
+            paintDoc.selAnimFrame = requestAnimationFrame(animate);
+        };
+        paintDoc.selAnimFrame = requestAnimationFrame(animate);
+    }
+
+    cancelSelectionAnim(documentId) {
+        const paintDoc = this.documents.get(documentId);
+        if (paintDoc.selAnimFrame) {
+            cancelAnimationFrame(paintDoc.selAnimFrame);
+            paintDoc.selAnimFrame = null;
+        }
+        // Clear temp canvas
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        if (container) {
+            const tempCanvas = container.querySelector('.temp-canvas');
+            if (tempCanvas) {
+                tempCanvas.getContext('2d').clearRect(0, 0, tempCanvas.width, tempCanvas.height);
+            }
+        }
+    }
+
+    stampSelection(documentId) {
+        const paintDoc = this.documents.get(documentId);
+        if (!paintDoc.selectionData || !paintDoc.selection) return;
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        const canvas = container.querySelector('.paint-canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.putImageData(paintDoc.selectionData, paintDoc.selection.x, paintDoc.selection.y);
+        paintDoc.selectionData = null;
+        paintDoc.selection = null;
+        this.cancelSelectionAnim(documentId);
+        this.saveState(documentId);
+    }
+
+    cancelSelection(documentId) {
+        const paintDoc = this.documents.get(documentId);
+        if (paintDoc.selectionData) this.stampSelection(documentId);
+        paintDoc.selection = null;
+        paintDoc.selectionData = null;
+        paintDoc.selMoving = false;
+        this.cancelSelectionAnim(documentId);
     }
 
     placeTextInput(x, y, documentId) {
@@ -982,6 +1297,12 @@ class PaintProgram {
             case 'resize':
                 this.showResizeDialog(documentId);
                 break;
+            case 'export':
+                this.showExportDialog(documentId);
+                break;
+            case 'wallpaper':
+                this.setAsWallpaper(documentId);
+                break;
         }
     }
 
@@ -1098,11 +1419,11 @@ class PaintProgram {
             'b': 'brush',
             'p': 'pencil',
             'e': 'eraser',
+            'a': 'spray',
             'f': 'bucket',
             'i': 'eyedropper',
-            'l': 'line',
-            'r': 'rectangle',
-            'c': 'circle',
+            's': 'select',
+            'h': 'shapes',
             't': 'text'
         };
         
@@ -1573,5 +1894,101 @@ class PaintProgram {
         } else {
             this.showMessage('Please enter valid dimensions (1-2000)', 'warning');
         }
+    }
+
+    // =================================
+    //  EXPORT (browser download)
+    // =================================
+    showExportDialog(documentId) {
+        const paintDoc = this.documents.get(documentId);
+        const scales = [1, 2, 4, 8];
+        const baseName = (paintDoc.filename || 'untitled').replace(/\.[^.]+$/, '');
+
+        const dialog = document.createElement('div');
+        dialog.className = 'file-dialog export-dialog';
+        dialog.innerHTML = `
+            <div class="dialog-content">
+                <div class="dialog-header">
+                    <div class="dialog-title"><span class="mdi mdi-export"></span> Export as PNG</div>
+                    <div class="dialog-close" onclick="this.closest('.file-dialog').remove()">×</div>
+                </div>
+                <div class="dialog-body">
+                    <div class="save-form">
+                        <label>Filename:</label>
+                        <input type="text" class="filename-input export-filename" value="${baseName}" spellcheck="false">
+                        <label>Scale:</label>
+                        <select class="export-scale-select" style="padding:4px 6px;font-size:11px;border:1px inset var(--windowBorder,#c0c0c0);background:var(--windowBg,white);color:var(--menuText,#333)">
+                            ${scales.map(s => {
+                                const w = paintDoc.canvasWidth * s;
+                                const h = paintDoc.canvasHeight * s;
+                                return `<option value="${s}"${s === 1 ? ' selected' : ''}>${s}x (${w} × ${h})</option>`;
+                            }).join('')}
+                        </select>
+                        <div class="format-info">
+                            ℹ️ Downloads a PNG file to your real computer
+                        </div>
+                    </div>
+                    <div class="dialog-buttons">
+                        <button class="save-btn export-confirm-btn">Export</button>
+                        <button class="dialog-button" onclick="this.closest('.file-dialog').remove()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(dialog);
+
+        const filenameInput = dialog.querySelector('.export-filename');
+        filenameInput.focus();
+        filenameInput.select();
+
+        dialog.querySelector('.export-confirm-btn').addEventListener('click', () => {
+            const scale = parseInt(dialog.querySelector('.export-scale-select').value);
+            let fname = filenameInput.value.trim() || 'untitled';
+            if (!fname.toLowerCase().endsWith('.png')) fname += '.png';
+            this.doExport(documentId, scale, fname);
+            dialog.remove();
+        });
+
+        filenameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') dialog.querySelector('.export-confirm-btn').click();
+        });
+    }
+
+    doExport(documentId, scale, filename) {
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        const canvas = container.querySelector('.paint-canvas');
+
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = canvas.width * scale;
+        exportCanvas.height = canvas.height * scale;
+        const ctx = exportCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(canvas, 0, 0, exportCanvas.width, exportCanvas.height);
+
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+
+        this.showMessage(`Exported ${filename} (${scale}x)`, 'success');
+    }
+
+    // =================================
+    //  SET AS WALLPAPER
+    // =================================
+    setAsWallpaper(documentId) {
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        const canvas = container.querySelector('.paint-canvas');
+        const dataURL = canvas.toDataURL('image/png');
+
+        const desktop = document.querySelector('.desktop');
+        if (desktop) {
+            desktop.style.backgroundImage = `url(${dataURL})`;
+            desktop.style.backgroundSize = 'cover';
+            desktop.style.backgroundPosition = 'center';
+        }
+
+        this.showMessage('Wallpaper set from Paint!', 'success');
     }
 }

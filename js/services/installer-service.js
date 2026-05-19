@@ -291,9 +291,12 @@ class InstallerService {
                 id: programId,
                 name: installData.name,
                 description: installData.description,
-                icon: installData.icon || '🎮',
+                icon: (typeof ElxaIcons !== 'undefined' && ElxaIcons.programs[installData.id])
+                    ? ElxaIcons.render(installData.id, 'desktop')
+                    : (installData.icon || '🎮'),
                 version: installData.version || '1.0',
                 author: installData.author || 'ElxaOS Games',
+                source: installData.source || null,
                 installDate: new Date(),
                 gameData: installData.gameData || {}
             };
@@ -613,6 +616,26 @@ class SimpleGame {
                 } else {
                     console.error('SnakeTunesProgram class not found!');
                     alert('SnakeTunes not available. Please check if the app files are loaded.');
+                    return null;
+                }
+
+            case 'pixel-studio':
+                if (typeof PixelStudioProgram !== 'undefined') {
+                    const pixelStudio = new PixelStudioProgram(this.windowManager, (typeof elxaOS !== 'undefined' ? elxaOS.fileSystem : null), (typeof elxaOS !== 'undefined' ? elxaOS.eventBus : null));
+                    return pixelStudio.launch();
+                } else {
+                    console.error('PixelStudioProgram class not found!');
+                    alert('Pixel Studio not available. Please check if the app files are loaded.');
+                    return null;
+                }
+
+            case 'elxacalendar':
+                if (typeof ElxaCalendarProgram !== 'undefined') {
+                    const calendar = new ElxaCalendarProgram(this.windowManager, (typeof elxaOS !== 'undefined' ? elxaOS.fileSystem : null), (typeof elxaOS !== 'undefined' ? elxaOS.eventBus : null));
+                    return calendar.launch();
+                } else {
+                    console.error('ElxaCalendarProgram class not found!');
+                    alert('ElxaCalendar not available. Please check if the app files are loaded.');
                     return null;
                 }
 

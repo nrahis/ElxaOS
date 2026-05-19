@@ -629,3 +629,40 @@
 .np-swatch {
     transition: transform 0.1s;
 }
+
+/* =================================
+   EXPORT DIALOG
+================================= */
+.np-export-formats {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+.np-export-opt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--menuText, #000);
+    background: var(--windowBg, #fff);
+    border: 1px solid var(--windowBorder, #ccc);
+}
+.np-export-opt:hover {
+    background: var(--menuHover, #e8e8e8);
+}
+.np-export-opt input[type="radio"] {
+    margin: 0;
+}
+.np-export-opt .mdi {
+    font-size: 18px;
+    pointer-events: none;
+}
+.np-export-opt .np-dlg-hint {
+    color: var(--menuText, #888);
+    opacity: 0.6;
+    font-size: 11px;
+}

@@ -30,6 +30,9 @@ const ElxaIcons = {
         'employee-portal': 'icon-employee-portal',
         'sssteam':     'icon-sssteam',
         'snakesian-cards': 'icon-snakesian-cards',
+        'snaketunes':      'icon-snaketunes',
+        'pixel-studio':    'icon-pixel-studio',
+        'elxacalendar':    'icon-elxacalendar',
     },
 
     // =========================================================
@@ -58,6 +61,9 @@ const ElxaIcons = {
         'elxamail':     { mdi: 'mdi-email',             color: '#c0392b' },
         'employee-portal': { mdi: 'mdi-office-building', color: '#607d8b' },
         'sssteam':      { mdi: 'mdi-gamepad-variant',   color: '#636e72' },
+        'snaketunes':   { mdi: 'mdi-music',             color: '#c62828' },
+        'pixel-studio': { mdi: 'mdi-palette',           color: '#6a1b9a' },
+        'elxacalendar': { mdi: 'mdi-calendar-month',     color: '#1565c0' },
         'help':         { mdi: 'mdi-help-circle',       color: '#29B6F6' },
     },
 
@@ -67,6 +73,7 @@ const ElxaIcons = {
     // Keyed by lowercase extension (with dot)
     fileTypes: {
         '.txt':  { mdi: 'mdi-file-document',    color: '#B0BEC5' },
+        '.enote':{ mdi: 'mdi-note-edit',         color: '#FFF176' },
         '.rtf':  { mdi: 'mdi-file-document',    color: '#B0BEC5' },
         '.html': { mdi: 'mdi-language-html5',    color: '#FF7043' },
         '.elxa': { mdi: 'mdi-code-tags',         color: '#26C6DA' },
@@ -117,6 +124,7 @@ const ElxaIcons = {
         'history':     { mdi: 'mdi-history' },
         'help':        { mdi: 'mdi-help-circle' },
         'personalize': { mdi: 'mdi-palette' },
+        'widgets':     { mdi: 'mdi-widgets' },
         'account':     { mdi: 'mdi-account' },
         'home':        { mdi: 'mdi-home' },
         'new-file':    { mdi: 'mdi-file-plus' },
@@ -137,8 +145,11 @@ const ElxaIcons = {
         'brush':       { mdi: 'mdi-brush' },
         'pencil':      { mdi: 'mdi-pencil' },
         'eraser':      { mdi: 'mdi-eraser' },
+        'spray':       { mdi: 'mdi-spray-bottle' },
         'bucket':      { mdi: 'mdi-format-color-fill' },
         'eyedropper':  { mdi: 'mdi-eyedropper' },
+        'select':      { mdi: 'mdi-selection' },
+        'shapes':      { mdi: 'mdi-shape-outline' },
         'line':        { mdi: 'mdi-vector-line' },
         'rectangle':   { mdi: 'mdi-rectangle-outline' },
         'circle':      { mdi: 'mdi-circle-outline' },
