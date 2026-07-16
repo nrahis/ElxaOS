@@ -1,8 +1,32 @@
 # ElxaOS — Improvement TODO
 
+## 🐛 Known Bugs (unfixed)
+
+_None currently._
+
+## 🔍 Proposed — dead-reference audit
+
+**Three silent dead-reference bugs found in three sessions**, all the same shape: a string
+key pointing at something that doesn't exist, failing quietly instead of erroring.
+
+- `renderAction('autorenew')` — no registry entry, rendered `?` (session 63)
+- `renderAction('cash')` — no registry entry, rendered `?` on Credit Cards + Loans (session 64)
+- `eventBus.on('finance.recurringPaymentMissed')` — **nothing ever emitted it**, so rent
+  eviction could never fire (session 65/step 7)
+
+Two cheap preventatives worth doing:
+1. **`renderAction()` warns on unknown keys in dev mode** — catches the icon class.
+2. **Event name audit** — diff every `eventBus.emit('x')` against every `eventBus.on('x')`.
+   Any listener with no emitter (or vice versa) is a bug. Would have caught the eviction
+   bug instantly. Could be a one-off script or a dev-mode startup check.
+
 ## ✅ Completed
 
 ### Phase 1 — Bugs
+- [x] **Rent eviction could NEVER fire — listener bound to a nonexistent event** — `inventory-service.js` listened for `finance.recurringPaymentMissed`, but nothing in the codebase has ever emitted that event; all 7 emitters use `finance.paymentMissed`. So `missedRentPayments` never incremented and the 3-strikes eviction was unreachable for the entire life of the feature. Fixed the listener (not the emitters) + added a `type === 'recurring'` guard. (Session 66 / Bill Hub step 7)
+- [x] **Missing `cash` icon — `?` on Credit Cards and Loans** — no plain `'cash'` key in the icon registry (only `cash-multiple`/`cash-plus`/`cash-minus`), so `renderAction('cash')` fell back to `mdi-help-circle`. "Make Payment" and "Extra Payment" had been rendering `?` since they were written. Added `'cash': { mdi: 'mdi-cash' }`. (Session 64)
+- [x] **Missing `autorenew` icon — `?` on Subscriptions nav** — same class of bug; no registry entry, silent fallback to `mdi-help-circle`. Added `'autorenew': { mdi: 'mdi-autorenew' }`. (Session 63)
+- [x] **Bond service couldn't persist — wrong registry method names** — `bond-service.js` called `getUserState`/`setUserState`, which don't exist on ElxaRegistry (it has `getState`/`setState`). Both threw `TypeError` every login/save, swallowed by try/catch, so bond data silently reset to `{ characters: {} }` every session. Renamed both calls; signatures were a drop-in match. Bond progress had **never** saved since the service was written — no migration needed, nothing was ever persisted. (Session 63)
 - [x] **WindowManager drag memory leak** — `.bind(this)` created new function refs every drag, so `removeEventListener` never actually removed them. Fixed by storing bound refs once in the constructor. (`elxa-core.js`)
 - [x] **Duplicate `clearStorage` method** — FileSystem had two identical `clearStorage()` definitions. Removed the duplicate. (`elxa-core.js`)
 - [x] **`document.execCommand` deprecation** — Added TODO comment to `notepad.js`. Full rewrite deferred (needs migration to InputEvent API or custom Selection/Range manipulation).

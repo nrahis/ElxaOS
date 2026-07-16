@@ -257,6 +257,8 @@ const ElxaIcons = {
         'list':             { mdi: 'mdi-format-list-bulleted' },
         'file-document':    { mdi: 'mdi-file-document-outline' },
         'minus':            { mdi: 'mdi-minus' },
+        'autorenew':        { mdi: 'mdi-autorenew' },
+        'cash':             { mdi: 'mdi-cash' },
         // ElxaMail actions
         'email':            { mdi: 'mdi-email' },
         'email-open':       { mdi: 'mdi-email-open-outline' },

@@ -1202,3 +1202,229 @@
     background: #475569;
     border-radius: 2px;
 }
+
+
+/* =================================
+   BILLS  (Bill Hub)
+================================= */
+
+/* Red count badge on the Bills nav item */
+.eb-nav-badge {
+    margin-left: auto;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+/* --- Shortfall / all-clear banner --- */
+.eb-bill-banner {
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    border-top: 3px solid transparent;
+}
+
+.eb-bill-banner-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.eb-bill-banner-sub {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 3px;
+}
+
+.eb-bill-banner-danger {
+    background: #fef2f2;
+    border-top-color: #dc2626;
+}
+.eb-bill-banner-danger .eb-bill-banner-title { color: #b91c1c; }
+
+.eb-bill-banner-ok {
+    background: #f0fdf4;
+    border-top-color: #16a34a;
+}
+.eb-bill-banner-ok .eb-bill-banner-title { color: #15803d; }
+
+/* --- Bill cards --- */
+.eb-bills-overdue-title { color: #b91c1c; }
+
+.eb-bill-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.eb-bill-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    border-top: 3px solid #e2e8f0;
+    transition: box-shadow 0.15s ease;
+}
+
+.eb-bill-card:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
+
+/* Status accents: red overdue, amber due, green paid */
+.eb-bill-overdue { border-top-color: #dc2626; }
+.eb-bill-due     { border-top-color: #f59e0b; }
+.eb-bill-paid    { border-top-color: #16a34a; }
+
+.eb-bill-paid-list .eb-bill-card { opacity: 0.6; }
+
+.eb-bill-info { flex: 1; min-width: 0; }
+
+.eb-bill-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.eb-bill-meta {
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.eb-bill-overdue-note {
+    font-size: 10px;
+    color: #b91c1c;
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+.eb-bill-danger {
+    font-size: 10px;
+    color: #b91c1c;
+    background: #fef2f2;
+    border-radius: 4px;
+    padding: 3px 6px;
+    margin-top: 5px;
+    display: inline-block;
+    font-weight: 600;
+}
+
+.eb-bill-right {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.eb-bill-amount {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.eb-bill-fee {
+    font-size: 10px;
+    color: #b91c1c;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.eb-bill-autopay {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+/* ---- Bills: pay buttons (step 5) ---- */
+.eb-bill-pay-btn {
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.eb-bill-pay-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.eb-bill-pay-btn:disabled:hover {
+    transform: none;
+    box-shadow: none;
+    background: #94a3b8;
+}
+
+.eb-bill-cantpay {
+    font-size: 9px;
+    color: #ef4444;
+    margin-top: 3px;
+    font-style: italic;
+}
+
+/* ---- Bills: autopay toggle (step 6) ---- */
+.eb-autopay-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 9px;
+    color: #94a3b8;
+    transition: color 0.15s ease;
+}
+
+.eb-autopay-toggle:hover { color: #64748b; }
+.eb-autopay-toggle.eb-autopay-on { color: #10b981; }
+.eb-autopay-toggle.eb-autopay-on:hover { color: #059669; }
+
+.eb-autopay-track {
+    position: relative;
+    width: 24px;
+    height: 13px;
+    border-radius: 7px;
+    background: #cbd5e1;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+}
+
+.eb-autopay-toggle.eb-autopay-on .eb-autopay-track { background: #10b981; }
+
+.eb-autopay-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.15s ease;
+}
+
+.eb-autopay-toggle.eb-autopay-on .eb-autopay-knob {
+    transform: translateX(11px);
+}
+
+.eb-autopay-label {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+/* Paid-section bills are dimmed, but the toggle stays legible */
+.eb-bill-paid-list .eb-autopay-toggle { opacity: 0.85; }

@@ -1,5 +1,10 @@
 console.log('🐍 Abbit: JavaScript loaded');
 
+// Guard: loaded as a page script, re-executed on every visit to abbit.ex.
+// `class` is a top-level binding — a second execution throws "already been
+// declared". Declare once; initAbbit() below re-instantiates on each visit.
+if (!window.AbbitApp) {
+
 class AbbitApp {
     constructor() {
         console.log('🐍 Abbit: Constructor starting...');
@@ -1436,11 +1441,17 @@ Write a short Reddit-style comment reacting to this post. Stay in character. 1-2
     }
 }
 
+window.AbbitApp = AbbitApp;
+
+} // end class-declaration guard
+
 // Initialize the app
 function initAbbit() {
     console.log('🐍 Abbit: Starting initialization...');
     try {
-        window.abbitApp = new AbbitApp();
+        // Drop any instance from a previous visit — its DOM is gone
+        window.abbitApp = null;
+        window.abbitApp = new window.AbbitApp();
         console.log('✅ Abbit: App initialized successfully');
     } catch (error) {
         console.error('❌ Abbit: Failed to initialize:', error);

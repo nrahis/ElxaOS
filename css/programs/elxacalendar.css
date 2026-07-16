@@ -1064,3 +1064,58 @@
 .ecal-input-recurrence {
     flex: 1;
 }
+
+
+/* =========================================================
+   DARK THEME ADJUSTMENTS
+   The generic --windowText / --inputBg tokens (set by ThemeService)
+   handle text + fields. These rules fix the things a straight token
+   swap can't: mixes toward transparent read too faint on dark
+   surfaces, so borders/hover states are lifted with white instead,
+   and the accent blue is brightened for contrast on dark.
+   ========================================================= */
+
+body.dark-theme .ecal {
+    --ecal-border: rgba(255, 255, 255, 0.14);
+    --ecal-hover: rgba(255, 255, 255, 0.07);
+    --ecal-muted: rgba(255, 255, 255, 0.5);
+    --ecal-subtle: rgba(0, 0, 0, 0.18);
+    --ecal-today: #6ba5f7;
+}
+
+/* Sidebar: lift instead of darken, so it separates from the window */
+body.dark-theme .ecal-sidebar {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+/* "Other month" cells recede rather than glow */
+body.dark-theme .ecal-month-day.other-month {
+    background: rgba(0, 0, 0, 0.18);
+}
+
+/* Event pills/blocks keep white text on their category color;
+   darken the left rule so it stays visible on dark surfaces */
+body.dark-theme .ecal-timed-event,
+body.dark-theme .ecal-day-event {
+    border-left-color: rgba(0, 0, 0, 0.4);
+}
+
+/* Inputs need a visible edge on dark */
+body.dark-theme .ecal-input,
+body.dark-theme .ecal-input-desc {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Modal lifts off the dark backdrop */
+body.dark-theme .ecal-modal {
+    background: color-mix(in srgb, var(--windowBg, #2d2d3d) 88%, #fff 12%);
+}
+
+body.dark-theme .ecal-modal-overlay {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+/* Delete red is too dark to read on a dark modal */
+body.dark-theme .ecal-btn-delete {
+    color: #ff6b5e;
+}

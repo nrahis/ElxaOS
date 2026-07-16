@@ -188,6 +188,10 @@ class FinanceService {
                 this._data.creditScore = this._createDefaultCreditScore();
                 await this._save();
             }
+            // Backfill bill/autopay fields (added in Bill Hub update)
+            if (this._migrateBillFields()) {
+                await this._save();
+            }
             this._ready = true;
             console.log(`\u{1f4b0} Finance data loaded for "${username}" \u2014 ${Object.keys(this._data.accounts).length} accounts, score: ${this._data.creditScore.score}`);
             return;
@@ -197,6 +201,116 @@ class FinanceService {
         console.log(`\u{1f4b0} No finance data found for "${username}", checking for bank migration...`);
         await this._migrateFromBankSystem(username);
         this._ready = true;
+    }
+
+    /**
+     * Backfill bill/autopay fields onto existing records.
+     *
+     * Bills created AFTER this update default to autopay OFF — the player
+     * is meant to pay them manually in ElxaBooks. But existing saves were
+     * built under the old always-automatic behavior, so anything already
+     * on the books gets autopay ON. Flipping them to OFF would silently
+     * start racking up missed payments on a save that was fine yesterday.
+     *
+     * Guarded by _data.billsMigrated so it only ever runs once per user.
+     *
+     * @returns {boolean} true if anything changed (caller should save)
+     */
+    _migrateBillFields() {
+        if (this._data.billsMigrated) return this._repairMissedBillStatus();
+
+        const stamp = (record, autopayDefault) => {
+            if (record.autopay === undefined) record.autopay = autopayDefault;
+            if (record.dueSince === undefined) record.dueSince = null;
+            if (record.lastPaidMonth === undefined) record.lastPaidMonth = null;
+
+            if (record.paymentStatus === undefined) {
+                // A record carrying misses was never 'paid'. Stamping it as paid
+                // would contradict its own missedPayments count, hide the Pay Now
+                // button (the view only shows it when status !== 'paid'), and
+                // strand the misses forever — paying is the only thing that
+                // resets them, and there'd be no way to pay.
+                if (record.missedPayments > 0) {
+                    record.paymentStatus = 'overdue';
+                    // Must backdate here too. The grace check compares
+                    // dueSince < cycleMonth, so a null would misread as
+                    // "not yet due" on an already-missed bill.
+                    if (!record.dueSince) record.dueSince = this._previousBillMonth();
+                } else {
+                    record.paymentStatus = 'paid';
+                }
+            }
+        };
+
+        // Existing bills keep the old automatic behavior
+        (this._data.recurringPayments || []).forEach(p => stamp(p, true));
+        (this._data.loans || []).forEach(l => stamp(l, true));
+        (this._data.creditCards || []).forEach(c => stamp(c, true));
+
+        this._repairMissedBillStatus();
+
+        this._data.billsMigrated = true;
+
+        const counts = [
+            (this._data.recurringPayments || []).length,
+            (this._data.loans || []).length,
+            (this._data.creditCards || []).length
+        ];
+        console.log(`\u{1f9fe} Bill fields backfilled \u2014 ${counts[0]} recurring, ${counts[1]} loans, ${counts[2]} cards (existing bills keep autopay ON)`);
+
+        return true;
+    }
+
+    /**
+     * Reconcile paymentStatus against missedPayments.
+     *
+     * The first version of _migrateBillFields stamped paymentStatus='paid' on
+     * every record unconditionally, including ones already carrying misses.
+     * That leaves the two fields contradicting each other: the Bills view shows
+     * "Missed 3x — eviction" but renders no Pay Now button, because the button
+     * is gated on status !== 'paid'. The cycle can't fix it either — it sees
+     * 'paid' and just marks the bill due again, so the miss count never clears.
+     *
+     * This runs on EVERY load, not just the first, because the saves that need
+     * it most are the ones already stamped by the buggy version — those have
+     * billsMigrated=true and would otherwise never be touched again.
+     *
+     * @returns {boolean} true if anything changed (caller should save)
+     */
+    _repairMissedBillStatus() {
+        let fixed = 0;
+
+        const repair = (record) => {
+            if ((record.missedPayments || 0) > 0 && record.paymentStatus === 'paid') {
+                record.paymentStatus = 'overdue';
+                // dueSince drives "Unpaid since ..." and the grace check. Without
+                // it the next cycle can't tell the grace window already expired.
+                if (!record.dueSince) record.dueSince = this._previousBillMonth();
+                fixed++;
+            }
+        };
+
+        (this._data.recurringPayments || []).forEach(repair);
+        (this._data.loans || []).forEach(repair);
+        (this._data.creditCards || []).forEach(repair);
+
+        if (fixed > 0) {
+            console.log(`\u{1f9fe} Repaired ${fixed} bill record(s) marked paid despite having missed payments \u2014 they're payable now.`);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Previous month as 'YYYY-MM'. Used to backdate dueSince on repaired
+     * records so the grace window reads as already expired — which is true:
+     * the bill was missed before this update ever ran.
+     */
+    _previousBillMonth() {
+        const d = new Date();
+        d.setMonth(d.getMonth() - 1);
+        const m = d.getMonth() + 1;
+        return d.getFullYear() + '-' + (m < 10 ? '0' + m : String(m));
     }
 
     /**
@@ -248,6 +362,7 @@ class FinanceService {
                     creditScore: this._createDefaultCreditScore(),
                     lastProcessedDate: new Date().toISOString().split('T')[0],
                     migrated: true,
+                    billsMigrated: true,
                     migratedAt: new Date().toISOString()
                 };
 
@@ -293,8 +408,13 @@ class FinanceService {
                 }
             },
             transactions: [],
+            creditCards: [],
+            loans: [],
+            recurringPayments: [],
+            cycleLog: [],
             lastProcessedDate: new Date().toISOString().split('T')[0],
             migrated: true,
+            billsMigrated: true,
             migratedAt: new Date().toISOString()
         };
     }

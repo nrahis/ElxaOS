@@ -23,6 +23,7 @@ class ElxaOS {
         this.installerService = new InstallerService(this.eventBus, this.fileSystem, this.windowManager, this, this.registry);
         this.adService = AdService;
         AdService.init(this.eventBus);
+        this.musicService = new MusicService(this.eventBus);
         this.widgetService = new WidgetService(this.eventBus);
         this.bondService = new BondService(this.eventBus, this.registry);
         this.bootSystem = new BootSystem();
@@ -145,7 +146,7 @@ class ElxaOS {
             'paint':        (args) => this.programs.paint.launch(),
             'calculator':   (args) => this.programs.calculator.launch(),
             'elxacode':     (args) => this.programs.elxacode.launch(),
-            'elxabooks':    (args) => this.programs.elxabooks.launch(),
+            'elxabooks':    (args) => this.programs.elxabooks.launch(args),
             'browser':      (args) => this.programs.browser.launch(args),
             'messenger':    (args) => this.programs.messenger.launch(),
             'duck-console': (args) => this.programs.duckConsole.launch(),
@@ -254,6 +255,9 @@ class ElxaOS {
 
         // Initialize widget service (after installer, so it can check app install status)
         this.widgetService.init();
+
+        // Initialize music service (global playback; survives window close)
+        this.musicService.init();
         
         // Start boot sequence
         console.log('🚀 Checking boot system:', this.bootSystem);

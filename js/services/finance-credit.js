@@ -64,6 +64,11 @@ FinanceService.prototype.createCreditCard = async function(options) {
         tier: options.tier || null,
         perks: options.perks || [],
         opened: new Date().toISOString(),
+        // Bill hub fields — new cards default to manual payment.
+        autopay: options.autopay === true,
+        paymentStatus: 'paid',
+        dueSince: null,
+        lastPaidMonth: null,
         status: 'active'
     };
 

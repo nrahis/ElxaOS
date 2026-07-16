@@ -91,7 +91,13 @@ class ElxaBooksProgram {
     // =================================
     // LAUNCH / DESTROY
     // =================================
-    launch() {
+    /**
+     * @param {string} [view] — optional view to open directly, e.g. 'bills'.
+     *   Lets a notification deep-link straight to the bill that needs paying
+     *   instead of dumping the player on the dashboard to go find it.
+     *   Unknown/absent values fall back to the dashboard.
+     */
+    launch(view) {
         var windowId = 'elxabooks-' + Date.now();
         this._windowId = windowId;
         var content = this.createInterface(windowId);
@@ -109,13 +115,28 @@ class ElxaBooksProgram {
         };
         this.eventBus.on('window.closed', this._onWindowClosed);
 
+        var startView = this._isValidView(view) ? view : 'dashboard';
+
         setTimeout(function() {
             self.loadData();
             self.setupEventHandlers(windowId);
-            self.switchView('dashboard', windowId);
+            self.switchView(startView, windowId);
         }, 100);
 
         return windowId;
+    }
+
+    /**
+     * Guard for deep-linked views. Keeps a bad arg from landing the player on
+     * a blank pane. This list MUST match the data-view keys in the sidebar
+     * (createInterface) — note it's 'cards', not 'credit'.
+     */
+    _isValidView(view) {
+        if (!view || typeof view !== 'string') return false;
+        return [
+            'dashboard', 'bills', 'accounts', 'cards', 'loans',
+            'subscriptions', 'taxes', 'bookkeeping', 'reports'
+        ].indexOf(view) !== -1;
     }
 
     destroy(windowId) {
@@ -142,6 +163,10 @@ class ElxaBooksProgram {
                         + ElxaIcons.renderAction('home') + ' Dashboard'
                     + '</button>'
                     + '<div class="eb-nav-section-label">Finance</div>'
+                    + '<button class="eb-nav-item" data-view="bills">'
+                        + ElxaIcons.renderAction('file-document') + ' Bills'
+                        + '<span class="eb-nav-badge" id="eb-bills-badge-' + windowId + '" style="display:none"></span>'
+                    + '</button>'
                     + '<button class="eb-nav-item" data-view="accounts">'
                         + ElxaIcons.renderAction('bank') + ' Accounts'
                     + '</button>'
@@ -169,6 +194,7 @@ class ElxaBooksProgram {
             + '</div>'
             + '<div class="eb-main">'
                 + '<div class="eb-view" id="eb-dashboard-' + windowId + '"></div>'
+                + '<div class="eb-view" id="eb-bills-' + windowId + '"></div>'
                 + '<div class="eb-view" id="eb-accounts-' + windowId + '"></div>'
                 + '<div class="eb-view" id="eb-cards-' + windowId + '"></div>'
                 + '<div class="eb-view" id="eb-loans-' + windowId + '"></div>'
@@ -234,6 +260,13 @@ class ElxaBooksProgram {
                 case 'cc-payment': self.showCCPaymentDialog(btn.dataset.id, windowId); break;
                 case 'loan-payment': self.showLoanPaymentDialog(btn.dataset.id, windowId); break;
                 case 'cancel-sub': self.cancelSubscription(btn.dataset.id, windowId); break;
+
+                // Bills actions
+                case 'pay-bill': self.showPayBillDialog(btn.dataset.id, btn.dataset.billtype, windowId); break;
+                case 'pay-all-due': self.payAllDue(windowId); break;
+                case 'toggle-autopay':
+                    self.toggleAutopay(btn.dataset.id, btn.dataset.billtype, btn.dataset.enabled !== '1', windowId);
+                    break;
             }
         });
     }
@@ -261,6 +294,7 @@ class ElxaBooksProgram {
     renderView(viewName, windowId) {
         switch (viewName) {
             case 'dashboard': this.renderDashboard(windowId); break;
+            case 'bills': this.renderBills(windowId); break;
             case 'accounts': this.renderAccounts(windowId); break;
             case 'cards': this.renderCards(windowId); break;
             case 'loans': this.renderLoans(windowId); break;
@@ -309,6 +343,19 @@ class ElxaBooksProgram {
 
         var html = '<div class="eb-page-header"><h2>Financial Dashboard</h2></div>';
 
+        // Bills state — drives both the banner below and the nav badge.
+        // The badge used to update only from renderBills(), which meant it
+        // stayed hidden until the player happened to visit the Bills view —
+        // exactly the person who most needed to be told something is overdue.
+        var billsSummary = (this.fin && typeof this.fin.getBillsSummary === 'function')
+            ? this.fin.getBillsSummary()
+            : null;
+
+        if (billsSummary) {
+            this._updateBillsBadge(windowId, billsSummary.overdueCount);
+            html += this._renderDashboardBillsBanner(billsSummary);
+        }
+
         // Top row cards
         html += '<div class="eb-summary-cards eb-grid-3">';
         html += '<div class="eb-card eb-card-balance">'
@@ -329,11 +376,12 @@ class ElxaBooksProgram {
         html += '</div>';
 
         // Second row cards
-        html += '<div class="eb-summary-cards eb-grid-3">';
+        html += '<div class="eb-summary-cards eb-grid-4">';
         html += '<div class="eb-card"><div class="eb-card-label">Checking</div>'
             + '<div class="eb-card-value-sm">\u{1F40D} ' + this.snk(balances.checking) + '</div></div>';
         html += '<div class="eb-card"><div class="eb-card-label">Savings</div>'
             + '<div class="eb-card-value-sm">\u{1F40D} ' + this.snk(balances.savings) + '</div></div>';
+        html += this._renderDashboardBillsCard(billsSummary);
         html += '<div class="eb-card"><div class="eb-card-label">Employment</div>'
             + '<div class="eb-card-value-sm">' + (employed ? (empData ? empData.position : 'Employed') : 'Unemployed') + '</div>'
             + '<div class="eb-card-sub">' + (employed && empData ? '\u{1F40D} ' + this.snk(empData.annualSalary) + '/yr' : 'No income') + '</div></div>';
@@ -605,10 +653,12 @@ class ElxaBooksProgram {
         if (!loan) return;
 
         var paymentSnakes = this.snk(loan.monthlyPayment);
-        var confirmed = await ElxaUI.showConfirmDialog(
-            'Make an extra payment of \u{1F40D} ' + paymentSnakes + ' toward your ' + loan.type + ' loan?',
-            'Extra Loan Payment'
-        );
+        var confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Extra Loan Payment',
+            message: 'Make an extra payment of \u{1F40D} ' + paymentSnakes + ' toward your ' + loan.type + ' loan?',
+            confirmText: 'Pay',
+            cancelText: 'Cancel'
+        });
         if (!confirmed) return;
 
         try {
@@ -622,6 +672,508 @@ class ElxaBooksProgram {
             ElxaUI.showMessage('Payment failed: ' + (err.message || err), 'warning');
         }
         this.renderLoans(windowId);
+    }
+
+    // =====================================================================
+    //  VIEW: BILLS  (read-only for now — Pay/autopay wired in later steps)
+    // =====================================================================
+    renderBills(windowId) {
+        var el = document.getElementById('eb-bills-' + windowId);
+        if (!el) return;
+        var self = this;
+
+        if (!this.fin || typeof this.fin.getBills !== 'function') {
+            el.innerHTML = '<div class="eb-page-header"><h2>Bills</h2></div>'
+                + '<div class="eb-empty">Bills are unavailable right now.</div>';
+            return;
+        }
+
+        var bills = this.fin.getBills();
+        var summary = this.fin.getBillsSummary();
+
+        var overdue = bills.filter(function(b) { return b.paymentStatus === 'overdue'; });
+        var due = bills.filter(function(b) { return b.paymentStatus === 'due'; });
+        var paid = bills.filter(function(b) { return b.paymentStatus === 'paid'; });
+
+        var html = '<div class="eb-page-header"><h2>Bills</h2>';
+        var unpaidCount = overdue.length + due.length;
+        if (unpaidCount > 0) {
+            html += '<div class="eb-header-actions">'
+                + '<button class="eb-btn-sm eb-btn-green" data-action="pay-all-due">'
+                + ElxaIcons.renderAction('cash') + ' Pay All Due</button></div>';
+        }
+        html += '</div>';
+
+        if (bills.length === 0) {
+            html += '<div class="eb-empty">'
+                + '<div style="font-size: 28px; margin-bottom: 8px">' + ElxaIcons.renderAction('file-document') + '</div>'
+                + 'No bills yet!<br>'
+                + '<span style="font-size: 11px; color: #94a3b8">Rent, loans, and subscriptions will show up here once you have them.</span>'
+                + '</div>';
+            el.innerHTML = html;
+            this._updateBillsBadge(windowId, 0);
+            return;
+        }
+
+        html += this._renderShortfallBanner(summary);
+        if (overdue.length > 0) {
+            html += '<div class="eb-section-title eb-bills-overdue-title">Past Due</div>';
+            html += '<div class="eb-bill-list">';
+            overdue.forEach(function(b) { html += self._renderBillCard(b); });
+            html += '</div>';
+        }
+
+        html += '<div class="eb-section-title" style="margin-top: 16px">Due This Month</div>';
+        if (due.length === 0) {
+            html += '<div class="eb-empty" style="padding: 12px">Nothing due right now.</div>';
+        } else {
+            html += '<div class="eb-bill-list">';
+            due.forEach(function(b) { html += self._renderBillCard(b); });
+            html += '</div>';
+        }
+
+        if (paid.length > 0) {
+            html += '<div class="eb-section-title" style="margin-top: 16px">Paid This Month</div>';
+            html += '<div class="eb-bill-list eb-bill-paid-list">';
+            paid.forEach(function(b) { html += self._renderBillCard(b); });
+            html += '</div>';
+        }
+
+        el.innerHTML = html;
+        this._updateBillsBadge(windowId, summary.overdueCount);
+    }
+
+    /** Shortfall / all-clear banner at the top of the Bills view. */
+    _renderShortfallBanner(summary) {
+        if (summary.totalOwed <= 0) return '';
+
+        if (summary.shortfall > 0) {
+            return '<div class="eb-bill-banner eb-bill-banner-danger">'
+                + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('alert')
+                + ' You\'re \u{1F40D} ' + this.snk(summary.shortfall) + ' short this month</div>'
+                + '<div class="eb-bill-banner-sub">Bills total \u{1F40D} ' + this.snk(summary.totalOwed)
+                + ', but checking only has \u{1F40D} ' + this.snk(summary.checkingBalance) + '.</div>'
+                + '</div>';
+        }
+
+        return '<div class="eb-bill-banner eb-bill-banner-ok">'
+            + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('check')
+            + ' You can cover everything this month</div>'
+            + '<div class="eb-bill-banner-sub">Bills total \u{1F40D} ' + this.snk(summary.totalOwed)
+            + ' \u2014 checking has \u{1F40D} ' + this.snk(summary.checkingBalance) + '.</div>'
+            + '</div>';
+    }
+
+    /** One bill row. */
+    _renderBillCard(b) {
+        var statusClass = 'eb-bill-' + b.paymentStatus;
+        var html = '<div class="eb-bill-card ' + statusClass + '">';
+
+        html += '<div class="eb-bill-info">'
+            + '<div class="eb-bill-name">' + b.label + '</div>'
+            + '<div class="eb-bill-meta">' + this._billTypeLabel(b)
+            + ' \u00B7 from ' + b.sourceAccount + '</div>';
+
+        if (b.paymentStatus === 'overdue' && b.dueSince) {
+            html += '<div class="eb-bill-overdue-note">Unpaid since ' + b.dueSince + '</div>';
+        }
+
+        if (b.missedPayments > 0 && b.consequence) {
+            var left = b.missesToConsequence;
+            html += '<div class="eb-bill-danger">'
+                + 'Missed ' + b.missedPayments + '\u00D7 \u2014 '
+                + (left > 0
+                    ? left + ' more until ' + b.consequence
+                    : b.consequence + ' may happen soon')
+                + '</div>';
+        }
+        html += '</div>';
+
+        html += '<div class="eb-bill-right">';
+        html += '<div class="eb-bill-amount">\u{1F40D} ' + this.snk(b.amount) + '</div>';
+        if (b.arrears > 0) {
+            html += '<div class="eb-bill-fee">+ \u{1F40D} ' + this.snk(b.arrears)
+                + ' behind (' + b.missedPayments + ' mo)</div>';
+        }
+        if (b.lateFee > 0) {
+            html += '<div class="eb-bill-fee">+ \u{1F40D} ' + this.snk(b.lateFee) + ' late fee</div>';
+        }
+        if (b.creditBalance > 0) {
+            html += '<div class="eb-bill-fee">\u2212 \u{1F40D} ' + this.snk(b.creditBalance)
+                + ' credit</div>';
+        }
+        html += '<button class="eb-autopay-toggle' + (b.autopay ? ' eb-autopay-on' : '') + '"'
+            + ' data-action="toggle-autopay"'
+            + ' data-id="' + b.id + '" data-billtype="' + b.type + '"'
+            + ' data-enabled="' + (b.autopay ? '1' : '0') + '"'
+            + ' title="' + (b.autopay ? 'Turn autopay off' : 'Turn autopay on') + '">'
+            + '<span class="eb-autopay-track"><span class="eb-autopay-knob"></span></span>'
+            + '<span class="eb-autopay-label">'
+            + (b.autopay ? 'Pays automatically' : 'You pay this yourself')
+            + '</span></button>';
+
+        if (b.paymentStatus !== 'paid') {
+            var payClass = (b.paymentStatus === 'overdue') ? 'eb-btn-red' : 'eb-btn-green';
+            if (!b.canPay) payClass = 'eb-btn-gray';
+            var payLabel = (b.canPay && !b.canPayInFull) ? 'Pay 1 Month' : 'Pay Now';
+            html += '<button class="eb-btn-sm ' + payClass + ' eb-bill-pay-btn" data-action="pay-bill"'
+                + ' data-id="' + b.id + '" data-billtype="' + b.type + '"'
+                + (b.canPay ? '' : ' disabled')
+                + '>' + ElxaIcons.renderAction('cash') + ' ' + payLabel + '</button>';
+            if (!b.canPay) {
+                html += '<div class="eb-bill-cantpay">Not enough in ' + b.sourceAccount + '</div>';
+            } else if (!b.canPayInFull) {
+                html += '<div class="eb-bill-cantpay">Can\'t clear it all \u2014 chip away at it</div>';
+            }
+        }
+        html += '</div>';
+
+        html += '</div>';
+        return html;
+    }
+
+    /** Friendly label for a bill's type. */
+    _billTypeLabel(b) {
+        if (b.type === 'tax') return 'Property tax';
+        if (b.type === 'credit') return 'Credit card minimum';
+        if (b.type === 'loan') return b.subType === 'mortgage' ? 'Mortgage' : 'Loan payment';
+        if (b.subType === 'rent') return 'Rent';
+        if (b.subType === 'subscription') return 'Subscription';
+        return 'Recurring';
+    }
+
+    /** Red count badge on the Bills nav item. */
+    _updateBillsBadge(windowId, overdueCount) {
+        var badge = document.getElementById('eb-bills-badge-' + windowId);
+        if (!badge) return;
+        if (overdueCount > 0) {
+            badge.textContent = overdueCount;
+            badge.style.display = '';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    /**
+     * Dashboard banner. Only speaks up when something is actually wrong —
+     * overdue bills first, then a shortfall warning. Says nothing when the
+     * player is merely paid up, because a banner that's always there is a
+     * banner nobody reads.
+     */
+    _renderDashboardBillsBanner(summary) {
+        if (summary.overdueCount > 0) {
+            var n = summary.overdueCount;
+            return '<div class="eb-bill-banner eb-bill-banner-danger">'
+                + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('alert')
+                + ' ' + n + ' overdue bill' + (n !== 1 ? 's' : '')
+                + ' \u2014 \u{1F40D} ' + this.snk(summary.totalOverdue) + '</div>'
+                + '<div class="eb-bill-banner-sub">Missed payments have consequences. '
+                + 'Open Bills to catch up.</div>'
+                + '</div>';
+        }
+
+        // Nothing overdue, but this month's bills cost more than checking holds.
+        if (summary.shortfall > 0) {
+            return '<div class="eb-bill-banner eb-bill-banner-danger">'
+                + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('alert')
+                + ' You\'re \u{1F40D} ' + this.snk(summary.shortfall) + ' short this month</div>'
+                + '<div class="eb-bill-banner-sub">Bills total \u{1F40D} ' + this.snk(summary.totalOwed)
+                + ', but checking only has \u{1F40D} ' + this.snk(summary.checkingBalance) + '.</div>'
+                + '</div>';
+        }
+
+        return '';
+    }
+
+    /**
+     * "Bills Due" summary card for the dashboard's second row.
+     * Overdue takes visual priority over merely-due.
+     */
+    _renderDashboardBillsCard(summary) {
+        if (!summary) {
+            return '<div class="eb-card"><div class="eb-card-label">Bills</div>'
+                + '<div class="eb-card-value-sm">\u2014</div></div>';
+        }
+
+        var value, sub, cls;
+
+        if (summary.overdueCount > 0) {
+            cls = ' eb-negative';
+            value = '\u{1F40D} ' + this.snk(summary.totalOverdue);
+            sub = summary.overdueCount + ' overdue';
+        } else if (summary.dueCount > 0) {
+            cls = '';
+            value = '\u{1F40D} ' + this.snk(summary.totalDue);
+            sub = summary.dueCount + ' due this month';
+        } else {
+            cls = ' eb-positive';
+            value = 'All paid';
+            sub = 'nothing outstanding';
+        }
+
+        return '<div class="eb-card"><div class="eb-card-label">Bills</div>'
+            + '<div class="eb-card-value-sm' + cls + '">' + value + '</div>'
+            + '<div class="eb-card-sub">' + sub + '</div></div>';
+    }
+
+    // =====================================================================
+    //  BILLS: PAYMENT ACTIONS
+    // =====================================================================
+
+    /**
+     * Confirm + pay a single bill. Shows amount, late fee, and the balance
+     * the player will be left with afterward.
+     */
+    async showPayBillDialog(billId, billType, windowId) {
+        if (!this.fin || typeof this.fin.getBill !== 'function') return;
+
+        var bill = this.fin.getBill(billId, billType);
+        if (!bill) return;
+        if (bill.paymentStatus === 'paid') {
+            ElxaUI.showMessage(bill.label + ' is already paid this month.', 'info');
+            return;
+        }
+        if (!bill.canPay) {
+            ElxaUI.showMessage(
+                'Not enough in ' + bill.sourceAccount + ' to pay ' + bill.label + '.',
+                'warning'
+            );
+            return;
+        }
+
+        var msg = 'Pay ' + bill.label + '?<br><br>';
+        // Cards report monthsOwed but never charge arrears — the missed months
+        // are already compounding inside the card balance, so the
+        // "months × amount" breakdown would contradict totalIfPaidNow (it'd
+        // show 3 × 60 = 180, then "Total to clear: 60"). Say it plainly instead.
+        var accruesInBalance = bill.type === 'credit';
+        if (bill.monthsOwed > 1 && !accruesInBalance) {
+            msg += '<b>You\'re ' + bill.missedPayments + ' month'
+                + (bill.missedPayments === 1 ? '' : 's') + ' behind.</b><br>'
+                + bill.monthsOwed + ' months owed \u00D7 \u{1F40D} ' + this.snk(bill.amount)
+                + ' = \u{1F40D} ' + this.snk(bill.monthsOwed * bill.amount) + '<br>';
+        } else if (bill.monthsOwed > 1) {
+            msg += '<b>You\'re ' + bill.missedPayments + ' month'
+                + (bill.missedPayments === 1 ? '' : 's') + ' behind.</b><br>'
+                + 'Late fees are already added to your card balance.<br>'
+                + 'This minimum clears <b>one</b> missed month.<br>';
+        } else {
+            msg += 'Amount: \u{1F40D} ' + this.snk(bill.amount) + '<br>';
+        }
+        if (bill.lateFee > 0) {
+            msg += 'Late fee: \u{1F40D} ' + this.snk(bill.lateFee) + ' (charged once)<br>';
+        }
+        if (bill.creditBalance > 0) {
+            msg += 'Credit applied: \u2212 \u{1F40D} ' + this.snk(bill.creditBalance) + '<br>';
+        }
+        msg += '<b>Total to clear: \u{1F40D} ' + this.snk(bill.totalIfPaidNow) + '</b>';
+
+        var after = this._accountBalanceFor(bill.sourceAccount) - bill.totalIfPaidNow;
+        if (bill.canPayInFull) {
+            msg += '<br><br>From ' + bill.sourceAccount + ' \u2014 you\'ll have \u{1F40D} '
+                + this.snk(Math.max(0, after)) + ' left.';
+            if (bill.missedPayments > 0) {
+                // For cards, canPayInFull just means "can afford one minimum" —
+                // it clears ONE miss, not all of them. Don't promise a reset.
+                if (accruesInBalance && bill.missedPayments > 1) {
+                    msg += '<br><br>This clears one missed month \u2014 '
+                        + (bill.missedPayments - 1) + ' will still be outstanding.';
+                } else {
+                    msg += '<br><br>This catches you up \u2014 your missed payments reset to zero.';
+                }
+            }
+        } else {
+            // Can't clear it all. Offer the one-month catch-up instead —
+            // never a dead end.
+            msg += '<br><br>You can\'t cover all of that right now, but paying '
+                + '<b>one month (\u{1F40D} ' + this.snk(bill.minimumPayment) + ')</b> '
+                + 'clears one missed payment and pushes back '
+                + (bill.consequence || 'trouble') + '.';
+        }
+
+        var payFull = bill.canPayInFull;
+        var confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Pay Bill',
+            message: msg,
+            confirmText: payFull
+                ? 'Pay \u{1F40D} ' + this.snk(bill.totalIfPaidNow)
+                : 'Pay 1 Month (\u{1F40D} ' + this.snk(bill.minimumPayment) + ')',
+            cancelText: 'Cancel'
+        });
+        if (!confirmed) return;
+
+        await this._payOneBill(bill, false, payFull ? undefined : bill.minimumPayment);
+        this.renderBills(windowId);
+    }
+
+    /**
+     * Pay every unpaid bill we can afford, best-effort.
+     * Order: overdue first, then by eviction risk. A bill we can't clear in
+     * full falls back to a one-month catch-up (recurring only); anything we
+     * can't even part-pay is skipped.
+     */
+    async payAllDue(windowId) {
+        if (!this.fin || typeof this.fin.getBills !== 'function') return;
+
+        var self = this;
+        var unpaid = this.fin.getBills().filter(function(b) {
+            return b.paymentStatus !== 'paid';
+        });
+        if (unpaid.length === 0) {
+            ElxaUI.showMessage('Nothing to pay \u2014 you\'re all caught up!', 'info');
+            return;
+        }
+
+        unpaid.sort(function(a, b) { return self._billPriority(a) - self._billPriority(b); });
+
+        // Dry run against a running balance so the dialog tells the truth.
+        // A bill we can't clear outright falls back to a one-month catch-up
+        // rather than being skipped — otherwise being deep in arrears would
+        // exclude you from Pay All Due entirely.
+        var running = {};
+        var willPay = [];
+        var willSkip = [];
+        unpaid.forEach(function(b) {
+            var acct = b.sourceAccount || 'checking';
+            if (running[acct] === undefined) running[acct] = self._accountBalanceFor(acct);
+            if (running[acct] >= b.totalIfPaidNow) {
+                running[acct] -= b.totalIfPaidNow;
+                b._payAmount = undefined;      // pay it all
+                b._partial = false;
+                willPay.push(b);
+            } else if (b.minimumPayment > 0 && running[acct] >= b.minimumPayment
+                       && b.minimumPayment < b.totalIfPaidNow) {
+                running[acct] -= b.minimumPayment;
+                b._payAmount = b.minimumPayment;
+                b._partial = true;
+                willPay.push(b);
+            } else {
+                willSkip.push(b);
+            }
+        });
+
+        if (willPay.length === 0) {
+            ElxaUI.showMessage(
+                'You can\'t afford any of your bills right now. Try paying one at a time as money comes in.',
+                'warning'
+            );
+            return;
+        }
+
+        var total = willPay.reduce(function(s, b) {
+            return s + (b._partial ? b.minimumPayment : b.totalIfPaidNow);
+        }, 0);
+        var msg = 'Pay ' + willPay.length + ' bill' + (willPay.length === 1 ? '' : 's')
+            + ' for \u{1F40D} ' + this.snk(total) + ' total?<br><br>';
+        willPay.forEach(function(b) {
+            var amt = b._partial ? b.minimumPayment : b.totalIfPaidNow;
+            msg += '\u2022 ' + b.label + ' \u2014 \u{1F40D} ' + self.snk(amt)
+                + (b._partial ? ' <i>(1 month of ' + b.monthsOwed + ')</i>' : '') + '<br>';
+        });
+        if (willSkip.length > 0) {
+            msg += '<br>Not enough money for:<br>';
+            willSkip.forEach(function(b) {
+                msg += '\u2022 ' + b.label + ' \u2014 \u{1F40D} ' + self.snk(b.minimumPayment) + '<br>';
+            });
+        }
+
+        var confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Pay All Due',
+            message: msg,
+            confirmText: 'Pay All',
+            cancelText: 'Cancel'
+        });
+        if (!confirmed) return;
+
+        var paidCount = 0;
+        var failed = [];
+        for (var i = 0; i < willPay.length; i++) {
+            var res = await this._payOneBill(willPay[i], true, willPay[i]._payAmount);
+            if (res && res.success) paidCount++;
+            else failed.push(willPay[i].label);
+        }
+
+        if (paidCount > 0) {
+            ElxaUI.showMessage(
+                'Paid ' + paidCount + ' bill' + (paidCount === 1 ? '' : 's') + '!',
+                'success'
+            );
+        }
+        if (failed.length > 0) {
+            ElxaUI.showMessage('Couldn\'t pay: ' + failed.join(', '), 'warning');
+        }
+        this.renderBills(windowId);
+    }
+
+    /**
+     * Sort key for Pay All Due. Lower pays first.
+     * Overdue always beats merely-due; within each, roof > car > tax > card > subs.
+     */
+    _billPriority(b) {
+        var risk;
+        if (b.type === 'tax') risk = 3;
+        else if (b.type === 'credit') risk = 4;
+        else if (b.type === 'loan') risk = (b.subType === 'mortgage') ? 1 : 2;
+        else if (b.subType === 'rent') risk = 1;
+        else risk = 5;
+        return (b.paymentStatus === 'overdue' ? 0 : 10) + risk;
+    }
+
+    /** Single payBill call with consistent error handling. */
+    async _payOneBill(bill, quiet, amount) {
+        try {
+            var res = await this.fin.payBill(bill.id, bill.type, bill.sourceAccount, amount);
+            if (res && res.success) {
+                if (!quiet) {
+                    // Trust the service's message when it's a partial catch-up —
+                    // it knows how many months actually cleared.
+                    ElxaUI.showMessage(res.message || ('Paid ' + bill.label + '!'), 'success');
+                }
+            } else if (!quiet) {
+                ElxaUI.showMessage(res ? res.message : 'Payment failed', 'warning');
+            }
+            return res;
+        } catch (err) {
+            if (!quiet) {
+                ElxaUI.showMessage('Payment failed: ' + (err.message || err), 'warning');
+            }
+            return { success: false, message: String(err) };
+        }
+    }
+
+    /** Balance of a named account, via the finance service. */
+    _accountBalanceFor(accountName) {
+        if (!this.fin || typeof this.fin.getAccountBalancesSync !== 'function') return 0;
+        var balances = this.fin.getAccountBalancesSync();
+        return balances[accountName || 'checking'] || 0;
+    }
+
+    /**
+     * Flip autopay for one bill. No confirm dialog — it's a reversible toggle,
+     * and a dialog on every tap would be tedious. Turning it ON doesn't pay
+     * anything now; it takes effect next cycle.
+     */
+    async toggleAutopay(billId, billType, enabled, windowId) {
+        if (!this.fin || typeof this.fin.setAutopay !== 'function') return;
+
+        try {
+            var res = await this.fin.setAutopay(billId, billType, enabled);
+            if (res && res.success) {
+                var bill = this.fin.getBill(billId, billType);
+                var name = bill ? bill.label : 'This bill';
+                ElxaUI.showMessage(
+                    enabled
+                        ? name + ' will pay automatically from now on.'
+                        : name + ' is now yours to pay each month.',
+                    'success'
+                );
+            } else {
+                ElxaUI.showMessage(res ? res.message : 'Could not change autopay.', 'warning');
+            }
+        } catch (err) {
+            ElxaUI.showMessage('Could not change autopay: ' + (err.message || err), 'warning');
+        }
+        this.renderBills(windowId);
     }
 
     // =====================================================================
@@ -686,10 +1238,13 @@ class ElxaBooksProgram {
         var sub = this.inv.getItem('subscriptions', subId);
         if (!sub) return;
 
-        var confirmed = await ElxaUI.showConfirmDialog(
-            'Cancel your ' + sub.name + ' subscription (\u{1F40D} ' + this.snk(sub.monthlyRate) + '/mo)?',
-            'Cancel Subscription'
-        );
+        var confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Cancel Subscription',
+            message: 'Cancel your ' + sub.name + ' subscription (\u{1F40D} ' + this.snk(sub.monthlyRate) + '/mo)?',
+            confirmText: 'Cancel Subscription',
+            cancelText: 'Keep It',
+            confirmClass: 'elxa-dialog-btn-danger'
+        });
         if (!confirmed) return;
 
         this.inv.updateItem('subscriptions', subId, { status: 'cancelled' });
@@ -1063,10 +1618,13 @@ class ElxaBooksProgram {
         var t = this.data.transactions.find(function(t) { return t.id === id; });
         if (!t) return;
 
-        var confirmed = await ElxaUI.showConfirmDialog(
-            'Delete "' + t.description + '" (' + Math.abs(t.amount).toFixed(2) + ' snakes)?',
-            'Delete Transaction'
-        );
+        var confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Delete Transaction',
+            message: 'Delete "' + t.description + '" (' + Math.abs(t.amount).toFixed(2) + ' snakes)?',
+            confirmText: 'Delete',
+            cancelText: 'Cancel',
+            confirmClass: 'elxa-dialog-btn-danger'
+        });
         if (!confirmed) return;
 
         this.data.transactions = this.data.transactions.filter(function(t) { return t.id !== id; });
@@ -1191,10 +1749,12 @@ class ElxaBooksProgram {
         var inv = this.data.invoices.find(function(i) { return i.id === id; });
         if (!inv) return;
 
-        var confirmed = await ElxaUI.showConfirmDialog(
-            'Mark invoice to ' + inv.to + ' as paid? This will add \u{1F40D} ' + inv.total.toFixed(2) + ' to your income.',
-            'Confirm Payment'
-        );
+        var confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Confirm Payment',
+            message: 'Mark invoice to ' + inv.to + ' as paid? This will add \u{1F40D} ' + inv.total.toFixed(2) + ' to your income.',
+            confirmText: 'Mark Paid',
+            cancelText: 'Cancel'
+        });
         if (!confirmed) return;
 
         inv.status = 'paid';
@@ -1217,7 +1777,13 @@ class ElxaBooksProgram {
     async deleteInvoice(id, windowId) {
         var inv = this.data.invoices.find(function(i) { return i.id === id; });
         if (!inv) return;
-        var confirmed = await ElxaUI.showConfirmDialog('Delete invoice to ' + inv.to + '?', 'Delete Invoice');
+        var confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Delete Invoice',
+            message: 'Delete invoice to ' + inv.to + '?',
+            confirmText: 'Delete',
+            cancelText: 'Cancel',
+            confirmClass: 'elxa-dialog-btn-danger'
+        });
         if (!confirmed) return;
         this.data.invoices = this.data.invoices.filter(function(i) { return i.id !== id; });
         this.saveData();

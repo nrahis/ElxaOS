@@ -3,6 +3,11 @@
 // Handles job applications, user profiles, and email automation
 // =================================
 
+// Guard: loaded as a page script, re-executed on every visit to elxacorp.ex.
+// `class` is a top-level binding — a second execution throws "already been
+// declared". Keep the existing instance; it holds applications/profiles.
+if (!window.elxaCorpJobSystem) {
+
 class ElxaCorpJobSystem {
     constructor() {
         this.applications = [];
@@ -711,6 +716,8 @@ class ElxaCorpJobSystem {
 
 // Create global instance
 window.elxaCorpJobSystem = new ElxaCorpJobSystem();
+
+} // end class-declaration guard
 
 // Enhanced job application handler for the ElxaCorp website
 window.handleJobApplication = async function(event) {

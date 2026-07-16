@@ -1,5 +1,10 @@
 console.log('🎮 Dissscord: JavaScript loaded');
 
+// Guard: loaded as a page script, re-executed on every visit to dissscord.ex.
+// `class` is a top-level binding — a second execution throws "already been
+// declared". Declare once; initDissscord() re-instantiates on each visit.
+if (!window.DissscordApp) {
+
 class DissscordApp {
     constructor() {
         console.log('🎮 Dissscord: Constructor starting...');
@@ -1177,11 +1182,17 @@ Response as ${characterName}:`;
     }
 }
 
+window.DissscordApp = DissscordApp;
+
+} // end class-declaration guard
+
 // Initialize the app when the page loads
 function initDissscord() {
     console.log('🎮 Dissscord: Starting initialization...');
     try {
-        window.dissscordApp = new DissscordApp();
+        // Drop any instance from a previous visit — its DOM is gone
+        window.dissscordApp = null;
+        window.dissscordApp = new window.DissscordApp();
         console.log('✅ Dissscord: App initialized successfully');
     } catch (error) {
         console.error('❌ Dissscord: Failed to initialize:', error);

@@ -64,11 +64,14 @@ FinanceService.prototype._checkAndProcessCycles = function() {
 
     console.log('\u{1f504} Monthly cycle engine: ' + monthsElapsed + ' month(s) elapsed since ' + lastDate);
 
-    // Process each elapsed month
+    // Process each elapsed month.
+    // ONE batch state for the whole run — this is what caps misses at
+    // MAX_MISSES_PER_LOGIN no matter how many months we're catching up on.
+    var batchState = this._newCycleBatchState();
     var allResults = [];
     for (var i = 0; i < monthsElapsed; i++) {
         var cycleDate = this._advanceDateByMonths(lastDate, i + 1);
-        var result = this._runSingleCycle(cycleDate);
+        var result = this._runSingleCycle(cycleDate, batchState);
         allResults.push(result);
     }
 
@@ -134,9 +137,12 @@ FinanceService.prototype._advanceDateByMonths = function(dateStr, months) {
 /**
  * Run one month's worth of financial processing.
  * @param {string} cycleDate — 'YYYY-MM-DD' representing the month being processed
+ * @param {object} [batchState] — per-login miss-capping state. Optional so that
+ *   any legacy/direct caller still works; a solo call just gets its own state.
  * @returns {object} — cycle result log entry
  */
-FinanceService.prototype._runSingleCycle = function(cycleDate) {
+FinanceService.prototype._runSingleCycle = function(cycleDate, batchState) {
+    if (!batchState) batchState = this._newCycleBatchState();
     var cycleMonth = cycleDate.slice(0, 7); // 'YYYY-MM'
     console.log('\u{1f504} Processing cycle for ' + cycleMonth + '...');
 
@@ -179,7 +185,7 @@ FinanceService.prototype._runSingleCycle = function(cycleDate) {
     });
 
     // 4. Loan monthly payments
-    var loanResult = this._processAllLoanPayments(cycleMonth);
+    var loanResult = this._processAllLoanPayments(cycleMonth, batchState);
     log.loanPaymentsMade = loanResult.paid;
     log.loanPaymentsMissed = loanResult.missed;
     log.missedPayments += loanResult.missed;
@@ -188,7 +194,7 @@ FinanceService.prototype._runSingleCycle = function(cycleDate) {
     });
 
     // 5. Credit card minimum payments
-    var ccPayResult = this._processAllCreditCardMinimums(cycleMonth);
+    var ccPayResult = this._processAllCreditCardMinimums(cycleMonth, batchState);
     log.ccPaymentsMade = ccPayResult.paid;
     log.ccPaymentsMissed = ccPayResult.missed;
     log.missedPayments += ccPayResult.missed;
@@ -197,7 +203,7 @@ FinanceService.prototype._runSingleCycle = function(cycleDate) {
     });
 
     // 6. Recurring payments
-    var recurResult = this._processRecurringPayments(cycleMonth);
+    var recurResult = this._processRecurringPayments(cycleMonth, batchState);
     log.recurringProcessed = recurResult.processed;
     log.recurringMissed = recurResult.missed;
     log.missedPayments += recurResult.missed;
@@ -206,7 +212,7 @@ FinanceService.prototype._runSingleCycle = function(cycleDate) {
     });
 
     // 6.25 Property tax processing
-    var taxResult = this._processPropertyTaxes(cycleMonth);
+    var taxResult = this._processPropertyTaxes(cycleMonth, batchState);
     log.propertyTaxPaid = taxResult.totalTaxPaid || 0;
     log.propertyTaxDelinquent = taxResult.delinquent ? taxResult.delinquent.length : 0;
     log.propertyTaxForeclosed = taxResult.forcedSales ? taxResult.forcedSales.length : 0;
@@ -432,18 +438,60 @@ FinanceService.prototype._processAnnualFees = function(cycleDate) {
  * Uses the existing processMonthlyLoanPayment() for each loan.
  * @returns {{ paid, missed, details[] }}
  */
-FinanceService.prototype._processAllLoanPayments = function(cycleMonth) {
+FinanceService.prototype._processAllLoanPayments = function(cycleMonth, batchState) {
+    if (!batchState) batchState = this._newCycleBatchState();
     var result = { paid: 0, missed: 0, details: [] };
     var loans = (this._data.loans || []).filter(function(l) { return l.status === 'active'; });
 
     for (var i = 0; i < loans.length; i++) {
         var loan = loans[i];
+
+        // ---- MANUAL (autopay off) — grace window ----
+        if (loan.autopay !== true) {
+            var action = this._graceWindowAction(loan, cycleMonth, batchState, loan.id);
+
+            if (action === 'mark-due') {
+                this._markBillDue(loan, cycleMonth);
+                var owed = Math.min(loan.monthlyPayment, loan.remainingBalance);
+                var loanName = (typeof LOAN_TYPES !== 'undefined' && LOAN_TYPES[loan.type])
+                    ? LOAN_TYPES[loan.type].name
+                    : (loan.type + ' loan');
+                this.eventBus.emit('finance.billDue', {
+                    billType: 'loan',
+                    subType: loan.type,
+                    billId: loan.id,
+                    description: loanName,
+                    amount: owed,
+                    dueSince: cycleMonth,
+                    linkedId: loan.linkedAssetId || null
+                });
+                result.details.push({
+                    loanId: loan.id,
+                    type: loan.type,
+                    paid: false,
+                    missed: false,
+                    message: 'DUE: ' + loan.type + ' loan payment — pay it in ElxaBooks'
+                });
+            } else if (action === 'miss') {
+                this._loanGraceMiss(loan, cycleMonth, batchState, result);
+            }
+            continue;
+        }
+
+        // ---- AUTOPAY ON — existing behavior, untouched ----
         var payResult = this.processMonthlyLoanPayment(loan.id);
 
         if (payResult.paid) {
             result.paid++;
+            // Bill hub: stamp settled for this month.
+            loan.paymentStatus = 'paid';
+            loan.lastPaidMonth = cycleMonth;
+            loan.dueSince = null;
         } else if (payResult.missed) {
             result.missed++;
+            loan.paymentStatus = 'overdue';
+            if (!loan.dueSince) loan.dueSince = cycleMonth;
+            this._countMiss(batchState, loan.id);
         }
 
         result.details.push({
@@ -460,6 +508,86 @@ FinanceService.prototype._processAllLoanPayments = function(cycleMonth) {
     return result;
 };
 
+/**
+ * A non-autopay loan whose grace window expired. Mirrors the miss half of
+ * processMonthlyLoanPayment (missedPayments++, score hit) and adds the flat
+ * loan late fee.
+ *
+ * Deliberately does NOT call processMonthlyLoanPayment — that would try to
+ * PAY the loan if funds exist. A grace miss must record a miss even when the
+ * player has money, because the point is that they didn't act.
+ *
+ * NOTE: repossession/default at 3 misses is owned by the inventory-service
+ * listener on finance.paymentMissed, same as the autopay path.
+ */
+FinanceService.prototype._loanGraceMiss = function(loan, cycleMonth, batchState, result) {
+    if (!loan.missedPayments) loan.missedPayments = 0;
+    loan.missedPayments++;
+    loan.paymentStatus = 'overdue';
+    this._countMiss(batchState, loan.id);
+
+    // Flat loan late fee, charged only if they can cover it.
+    //
+    // ONE fee per overdue episode, never one per month — being late is the
+    // offence, not each month. Without the lateFeePaid gate, missing 3 months
+    // charged 3 fees while the bill hub only ever offered to collect one, so
+    // the two disagreed about what was owed. Reset on full catch-up lives in
+    // _applyLoanPayment, so the next episode earns its own fee.
+    var fee = 0;
+    if (!loan.lateFeePaid) {
+        fee = LATE_FEE_LOAN;
+        var checking = this._data.accounts.checking;
+        if (checking && checking.balance >= fee) {
+            checking.balance = Math.round((checking.balance - fee) * 100) / 100;
+            loan.lateFeePaid = true;
+            this._addTransaction({
+                type: 'late-fee',
+                account: 'checking',
+                amount: -fee,
+                description: 'Late fee: ' + loan.type + ' loan payment — ' + cycleMonth
+            });
+            this.eventBus.emit('finance.accountUpdated', {
+                account: 'checking',
+                newBalance: checking.balance
+            });
+        } else {
+            // Couldn't cover it — the fee stays owed, and the bill hub
+            // collects it on the next payment. Don't set lateFeePaid.
+            fee = 0;
+        }
+    }
+
+    this._addTransaction({
+        type: 'loan-missed',
+        account: 'loan:' + loan.id,
+        amount: 0,
+        description: 'MISSED ' + loan.type + ' loan payment — not paid in time (miss #' + loan.missedPayments + ') — ' + cycleMonth
+    });
+
+    var penalty = -(Math.floor(Math.random() * 16) + 15);
+    this._adjustScore(penalty, 'Missed ' + loan.type + ' loan payment');
+
+    this.eventBus.emit('finance.paymentMissed', {
+        type: 'loan',
+        loanId: loan.id,
+        loanType: loan.type,
+        amount: loan.monthlyPayment,
+        missedCount: loan.missedPayments,
+        lateFee: fee,
+        reason: 'grace-expired',
+        linkedId: loan.linkedAssetId || null
+    });
+
+    result.missed++;
+    result.details.push({
+        loanId: loan.id,
+        type: loan.type,
+        paid: false,
+        missed: true,
+        message: 'MISSED ' + loan.type + ' loan payment — grace window expired'
+    });
+};
+
 // =================================
 // CREDIT CARD MINIMUM PAYMENTS
 // =================================
@@ -467,20 +595,64 @@ FinanceService.prototype._processAllLoanPayments = function(cycleMonth) {
 /**
  * Auto-pay credit card minimums from checking account.
  * If insufficient funds, tracks missed payment and applies consequences.
+ *
+ * BILL HUB (step 7): branches on autopay. Cards keep their own escalating
+ * late fee (CC_LATE_FEE_FIRST/REPEAT) applied on the miss path — the grace
+ * branch deliberately does NOT add a second fee.
+ *
  * @returns {{ paid, missed, details[] }}
  */
-FinanceService.prototype._processAllCreditCardMinimums = function(cycleMonth) {
+FinanceService.prototype._processAllCreditCardMinimums = function(cycleMonth, batchState) {
+    if (!batchState) batchState = this._newCycleBatchState();
     var self = this;
     var result = { paid: 0, missed: 0, details: [] };
     var cards = (this._data.creditCards || []).filter(function(c) { return c.status === 'active'; });
 
     for (var i = 0; i < cards.length; i++) {
         var card = cards[i];
-        if (card.balance <= 0) continue;
+        if (card.balance <= 0) {
+            // Nothing owed — clear any stale due state so a paid-off card
+            // doesn't sit in the Bills view forever.
+            if (card.paymentStatus && card.paymentStatus !== 'paid') {
+                card.paymentStatus = 'paid';
+                card.dueSince = null;
+            }
+            continue;
+        }
 
         var minimumDue = Math.min(card.minimumPayment, card.balance);
         if (minimumDue <= 0) continue;
 
+        // ---- MANUAL (autopay off) — grace window ----
+        if (card.autopay !== true) {
+            var action = this._graceWindowAction(card, cycleMonth, batchState, card.id);
+
+            if (action === 'mark-due') {
+                this._markBillDue(card, cycleMonth);
+                this.eventBus.emit('finance.billDue', {
+                    billType: 'credit',
+                    subType: 'credit-card',
+                    billId: card.id,
+                    description: card.name + ' minimum payment',
+                    amount: minimumDue,
+                    dueSince: cycleMonth
+                });
+                result.details.push({
+                    cardId: card.id,
+                    cardName: card.name,
+                    paid: false,
+                    amount: minimumDue,
+                    message: 'DUE: ' + card.name + ' minimum — pay it in ElxaBooks'
+                });
+            } else if (action === 'miss') {
+                card.paymentStatus = 'overdue';
+                this._countMiss(batchState, card.id);
+                this._creditMinimumMissed(card, minimumDue, cycleMonth, result, 'grace-expired');
+            }
+            continue;
+        }
+
+        // ---- AUTOPAY ON — attempt payment immediately ----
         var checking = this._data.accounts.checking;
 
         if (checking.balance >= minimumDue) {
@@ -491,6 +663,11 @@ FinanceService.prototype._processAllCreditCardMinimums = function(cycleMonth) {
             // Reset missed payment counter on successful payment
             if (!card.missedPayments) card.missedPayments = 0;
             card.missedPayments = 0;
+
+            // Bill hub: stamp settled for this month.
+            card.paymentStatus = 'paid';
+            card.lastPaidMonth = cycleMonth;
+            card.dueSince = null;
 
             this._addTransaction({
                 type: 'credit-auto-payment',
@@ -539,85 +716,171 @@ FinanceService.prototype._processAllCreditCardMinimums = function(cycleMonth) {
             });
 
         } else {
-            // MISSED PAYMENT
-            if (!card.missedPayments) card.missedPayments = 0;
-            card.missedPayments++;
+            // MISSED PAYMENT — autopay on but funds short.
+            if (card.lastPaidMonth === cycleMonth) continue;
+            if (batchState.missesThisBatch[card.id] >= MAX_MISSES_PER_LOGIN) continue;
 
-            // Reset secured card graduation progress on missed payment
-            if (card.secured) {
-                card.onTimePayments = 0;
-                console.log('\ud83d\udd12 Secured card graduation progress reset due to missed payment.');
-            }
-
-            var lateFee = card.missedPayments === 1 ? CC_LATE_FEE_FIRST : CC_LATE_FEE_REPEAT;
-            card.balance += lateFee;
-
-            this._addTransaction({
-                type: 'credit-missed-payment',
-                account: 'credit:' + card.id,
-                amount: -lateFee,
-                description: 'MISSED minimum payment + $' + lateFee.toFixed(2) + ' late fee: ' + card.name + ' ****' + card.last4 + ' (miss #' + card.missedPayments + ') — ' + cycleMonth
-            });
-
-            // Score hit for missed CC payment
-            var penalty = -(Math.floor(Math.random() * 16) + 15); // -15 to -30
-            this._adjustScore(penalty, 'Missed ' + card.name + ' payment');
-
-            // Check for card freeze (3 consecutive misses)
-            if (card.missedPayments >= CC_MISSES_TO_FREEZE) {
-                card.status = 'frozen';
-                card.frozenDate = new Date().toISOString();
-
-                // Catastrophic score hit
-                this._adjustScore(-30, card.name + ' frozen for non-payment');
-
-                this._addTransaction({
-                    type: 'credit-card-frozen',
-                    account: 'credit:' + card.id,
-                    amount: 0,
-                    description: card.name + ' FROZEN after ' + CC_MISSES_TO_FREEZE + ' consecutive missed payments'
-                });
-
-                this.eventBus.emit('finance.creditCardFrozen', {
-                    cardId: card.id,
-                    cardName: card.name,
-                    balance: card.balance,
-                    missedPayments: card.missedPayments
-                });
-
-                result.details.push({
-                    cardId: card.id,
-                    cardName: card.name,
-                    paid: false,
-                    frozen: true,
-                    message: card.name + ' FROZEN after ' + CC_MISSES_TO_FREEZE + ' missed payments! Balance: $' + card.balance.toFixed(2)
-                });
-            } else {
-                this.eventBus.emit('finance.paymentMissed', {
-                    type: 'credit-card',
-                    cardId: card.id,
-                    cardName: card.name,
-                    amount: minimumDue,
-                    lateFee: lateFee,
-                    missedPayments: card.missedPayments,
-                    available: checking.balance
-                });
-
-                result.details.push({
-                    cardId: card.id,
-                    cardName: card.name,
-                    paid: false,
-                    lateFee: lateFee,
-                    missedPayments: card.missedPayments,
-                    message: 'MISSED ' + card.name + ' minimum ($' + minimumDue.toFixed(2) + '). Late fee: $' + lateFee.toFixed(2) + '. ' + (CC_MISSES_TO_FREEZE - card.missedPayments) + ' more misses until frozen.'
-                });
-            }
-
-            result.missed++;
+            card.paymentStatus = 'overdue';
+            if (!card.dueSince) card.dueSince = cycleMonth;
+            this._countMiss(batchState, card.id);
+            this._creditMinimumMissed(card, minimumDue, cycleMonth, result, 'insufficient-funds');
         }
     }
 
     return result;
+};
+
+/**
+ * Shared credit-card miss handler — used by BOTH the autopay path
+ * (insufficient funds) and the grace-expired path. Applies the escalating
+ * late fee, the score hit, and the freeze at CC_MISSES_TO_FREEZE.
+ *
+ * Callers are responsible for the miss cap + paymentStatus/dueSince stamping
+ * BEFORE calling this; this method owns everything downstream of the miss.
+ */
+FinanceService.prototype._creditMinimumMissed = function(card, minimumDue, cycleMonth, result, reason) {
+    if (!card.missedPayments) card.missedPayments = 0;
+    card.missedPayments++;
+
+    // Reset secured card graduation progress on missed payment
+    if (card.secured) {
+        card.onTimePayments = 0;
+        console.log('\ud83d\udd12 Secured card graduation progress reset due to missed payment.');
+    }
+
+    var lateFee = card.missedPayments === 1 ? CC_LATE_FEE_FIRST : CC_LATE_FEE_REPEAT;
+    card.balance += lateFee;
+
+    this._addTransaction({
+        type: 'credit-missed-payment',
+        account: 'credit:' + card.id,
+        amount: -lateFee,
+        description: 'MISSED minimum payment + late fee: ' + card.name + ' ****' + card.last4 + ' (miss #' + card.missedPayments + ') — ' + cycleMonth
+    });
+
+    // Score hit for missed CC payment
+    var penalty = -(Math.floor(Math.random() * 16) + 15); // -15 to -30
+    this._adjustScore(penalty, 'Missed ' + card.name + ' payment');
+
+    // Check for card freeze (3 consecutive misses)
+    if (card.missedPayments >= CC_MISSES_TO_FREEZE) {
+        card.status = 'frozen';
+        card.frozenDate = new Date().toISOString();
+
+        // Catastrophic score hit
+        this._adjustScore(-30, card.name + ' frozen for non-payment');
+
+        this._addTransaction({
+            type: 'credit-card-frozen',
+            account: 'credit:' + card.id,
+            amount: 0,
+            description: card.name + ' FROZEN after ' + CC_MISSES_TO_FREEZE + ' consecutive missed payments'
+        });
+
+        this.eventBus.emit('finance.creditCardFrozen', {
+            cardId: card.id,
+            cardName: card.name,
+            balance: card.balance,
+            missedPayments: card.missedPayments
+        });
+
+        result.details.push({
+            cardId: card.id,
+            cardName: card.name,
+            paid: false,
+            frozen: true,
+            message: card.name + ' FROZEN after ' + CC_MISSES_TO_FREEZE + ' missed payments!'
+        });
+    } else {
+        this.eventBus.emit('finance.paymentMissed', {
+            type: 'credit-card',
+            cardId: card.id,
+            cardName: card.name,
+            amount: minimumDue,
+            lateFee: lateFee,
+            missedPayments: card.missedPayments,
+            reason: reason || 'insufficient-funds'
+        });
+
+        result.details.push({
+            cardId: card.id,
+            cardName: card.name,
+            paid: false,
+            lateFee: lateFee,
+            missedPayments: card.missedPayments,
+            message: 'MISSED ' + card.name + ' minimum. ' + (CC_MISSES_TO_FREEZE - card.missedPayments) + ' more misses until frozen.'
+        });
+    }
+
+    result.missed++;
+};
+
+// =================================
+// BILL HUB — GRACE WINDOW (step 7)
+// =================================
+
+/**
+ * Decide what the cycle should do with a non-autopay bill this month.
+ *
+ * THE GRACE WINDOW. A bill is never missed the month it comes due — the
+ * player always gets one full cycle to act. Sequence per bill:
+ *
+ *   1. Cycle runs for month M, bill is 'paid' → becomes 'due', dueSince = M.
+ *      NO miss recorded. This is the notification moment.
+ *   2. Player pays it in ElxaBooks → cleared, back to 'paid'.
+ *   3. Cycle runs for M+1 and it's STILL 'due' from M → NOW it's a miss.
+ *
+ * Without this, a player away for 3 real months would come back to 3 stacked
+ * misses and an eviction they never had a chance to prevent.
+ *
+ * @param {object} record — recurring/loan/card record, or a property for tax
+ * @param {string} cycleMonth — 'YYYY-MM' being processed
+ * @param {object} state — per-login batch state from _newCycleBatchState()
+ * @param {string} key — unique id for miss-capping (record id)
+ * @returns {'mark-due'|'miss'|'skip'}
+ */
+FinanceService.prototype._graceWindowAction = function(record, cycleMonth, state, key) {
+    var status = record.paymentStatus || 'paid';
+
+    // Already paid for this exact month — the player got ahead of the cycle.
+    // Don't re-bill them.
+    if (record.lastPaidMonth === cycleMonth) return 'skip';
+
+    if (status === 'paid') {
+        return 'mark-due';
+    }
+
+    // 'due' or 'overdue' from a PREVIOUS month → grace has expired.
+    if (record.dueSince && record.dueSince < cycleMonth) {
+        // MAX_MISSES_PER_LOGIN: one miss per bill per login batch, no matter
+        // how many months we're catching up on. Kid-friendly anti-stacking.
+        if (state.missesThisBatch[key] >= MAX_MISSES_PER_LOGIN) return 'skip';
+        return 'miss';
+    }
+
+    // 'due' as of THIS month already (multiple processors, same month) — nothing to do.
+    return 'skip';
+};
+
+/**
+ * Fresh per-login batch state. Tracks misses so a long absence can't stack
+ * them. Created once per _checkAndProcessCycles run, threaded through every
+ * month in the loop.
+ */
+FinanceService.prototype._newCycleBatchState = function() {
+    return { missesThisBatch: {} };
+};
+
+/** Record that a bill missed during this login batch. */
+FinanceService.prototype._countMiss = function(state, key) {
+    if (!state.missesThisBatch[key]) state.missesThisBatch[key] = 0;
+    state.missesThisBatch[key]++;
+};
+
+/** Stamp a bill as due for the given month. No miss, no fee. */
+FinanceService.prototype._markBillDue = function(record, cycleMonth) {
+    record.paymentStatus = 'due';
+    record.dueSince = cycleMonth;
 };
 
 // =================================
@@ -627,9 +890,16 @@ FinanceService.prototype._processAllCreditCardMinimums = function(cycleMonth) {
 /**
  * Process all active recurring payments.
  * Generic system for subscriptions, rent, etc.
+ *
+ * BILL HUB (step 7): branches on autopay.
+ *   - autopay ON  → attempt payment now, miss on insufficient funds (old behavior)
+ *   - autopay OFF → grace window: mark due this month, miss only if still
+ *                   unpaid when a LATER month is processed
+ *
  * @returns {{ processed, missed, details[] }}
  */
-FinanceService.prototype._processRecurringPayments = function(cycleMonth) {
+FinanceService.prototype._processRecurringPayments = function(cycleMonth, batchState) {
+    if (!batchState) batchState = this._newCycleBatchState();
     var result = { processed: 0, missed: 0, details: [] };
     var payments = (this._data.recurringPayments || []).filter(function(p) { return p.status === 'active'; });
 
@@ -637,12 +907,113 @@ FinanceService.prototype._processRecurringPayments = function(cycleMonth) {
         var payment = payments[i];
         var account = payment.sourceAccount || 'checking';
         var accountData = this._data.accounts[account];
-
         if (!accountData) continue;
 
+        // ---- MANUAL (autopay off) — grace window ----
+        if (payment.autopay !== true) {
+            var action = this._graceWindowAction(payment, cycleMonth, batchState, payment.id);
+
+            if (action === 'mark-due') {
+                this._markBillDue(payment, cycleMonth);
+                this.eventBus.emit('finance.billDue', {
+                    billType: 'recurring',
+                    subType: payment.type || 'other',
+                    billId: payment.id,
+                    description: payment.description,
+                    amount: payment.amount,
+                    dueSince: cycleMonth,
+                    linkedId: payment.linkedId || null
+                });
+                result.details.push({
+                    paymentId: payment.id,
+                    description: payment.description,
+                    amount: payment.amount,
+                    paid: false,
+                    message: 'DUE: ' + payment.description + ' — pay it in ElxaBooks'
+                });
+            } else if (action === 'miss') {
+                this._recurringGraceMiss(payment, account, cycleMonth, batchState, result);
+            }
+            continue;
+        }
+
+        // ---- AUTOPAY ON — attempt payment immediately (unchanged behavior) ----
+        this._payRecurringViaCycle(payment, account, accountData, cycleMonth, batchState, result);
+    }
+
+    return result;
+};
+
+/**
+ * A non-autopay recurring bill whose grace window expired. Records the miss,
+ * charges the late fee, flips to overdue.
+ */
+FinanceService.prototype._recurringGraceMiss = function(payment, account, cycleMonth, batchState, result) {
+    if (!payment.missedPayments) payment.missedPayments = 0;
+    payment.missedPayments++;
+    payment.paymentStatus = 'overdue';
+    this._countMiss(batchState, payment.id);
+
+    var fee = this._getLateFee('recurring', payment.type);
+    var accountData = this._data.accounts[account];
+    if (fee > 0 && accountData && accountData.balance >= fee) {
+        accountData.balance = Math.round((accountData.balance - fee) * 100) / 100;
+        this._addTransaction({
+            type: 'late-fee',
+            account: account,
+            amount: -fee,
+            description: 'Late fee: ' + payment.description + ' — ' + cycleMonth
+        });
+        this.eventBus.emit('finance.accountUpdated', {
+            account: account,
+            newBalance: accountData.balance
+        });
+    }
+
+    this._addTransaction({
+        type: 'recurring-missed',
+        account: account,
+        amount: 0,
+        description: 'MISSED recurring payment: ' + payment.description + ' — not paid in time — ' + cycleMonth
+    });
+
+    this.eventBus.emit('finance.paymentMissed', {
+        type: 'recurring',
+        paymentId: payment.id,
+        description: payment.description,
+        amount: payment.amount,
+        missedCount: payment.missedPayments,
+        lateFee: fee,
+        reason: 'grace-expired',
+        linkedId: payment.linkedId || null
+    });
+
+    result.missed++;
+    result.details.push({
+        paymentId: payment.id,
+        description: payment.description,
+        amount: payment.amount,
+        paid: false,
+        message: 'MISSED recurring: ' + payment.description + ' — grace window expired'
+    });
+};
+
+/**
+ * Autopay path for a recurring bill. This is the ORIGINAL pre-Bill-Hub
+ * behavior, moved verbatim into its own method: pay if funds cover it,
+ * otherwise record a miss.
+ */
+FinanceService.prototype._payRecurringViaCycle = function(payment, account, accountData, cycleMonth, batchState, result) {
         if (accountData.balance >= payment.amount) {
             // Process the payment
             accountData.balance -= payment.amount;
+
+            // Bill hub: stamp it paid for this month so the Bills view and the
+            // grace window both know it's settled.
+            payment.paymentStatus = 'paid';
+            payment.lastPaidMonth = cycleMonth;
+            payment.dueSince = null;
+            payment.missedPayments = 0;
 
             this._addTransaction({
                 type: 'recurring-payment',
@@ -669,18 +1040,24 @@ FinanceService.prototype._processRecurringPayments = function(cycleMonth) {
                 description: payment.description,
                 amount: payment.amount,
                 paid: true,
-                message: 'Recurring: ' + payment.description + ' — $' + payment.amount.toFixed(2) + ' from ' + account
+                message: 'Recurring: ' + payment.description + ' — from ' + account
             });
         } else {
-            // Missed recurring payment
+            // Missed recurring payment — autopay on but funds short.
+            if (payment.lastPaidMonth === cycleMonth) return;
+            if (batchState.missesThisBatch[payment.id] >= MAX_MISSES_PER_LOGIN) return;
+
             if (!payment.missedPayments) payment.missedPayments = 0;
             payment.missedPayments++;
+            payment.paymentStatus = 'overdue';
+            if (!payment.dueSince) payment.dueSince = cycleMonth;
+            this._countMiss(batchState, payment.id);
 
             this._addTransaction({
                 type: 'recurring-missed',
                 account: account,
                 amount: 0,
-                description: 'MISSED recurring payment: ' + payment.description + ' ($' + payment.amount.toFixed(2) + ') — insufficient funds'
+                description: 'MISSED recurring payment: ' + payment.description + ' — insufficient funds'
             });
 
             this.eventBus.emit('finance.paymentMissed', {
@@ -688,7 +1065,10 @@ FinanceService.prototype._processRecurringPayments = function(cycleMonth) {
                 paymentId: payment.id,
                 description: payment.description,
                 amount: payment.amount,
-                available: accountData.balance
+                available: accountData.balance,
+                missedCount: payment.missedPayments,
+                reason: 'insufficient-funds',
+                linkedId: payment.linkedId || null
             });
 
             result.missed++;
@@ -697,12 +1077,9 @@ FinanceService.prototype._processRecurringPayments = function(cycleMonth) {
                 description: payment.description,
                 amount: payment.amount,
                 paid: false,
-                message: 'MISSED recurring: ' + payment.description + ' ($' + payment.amount.toFixed(2) + ') — insufficient funds in ' + account
+                message: 'MISSED recurring: ' + payment.description + ' — insufficient funds in ' + account
             });
         }
-    }
-
-    return result;
 };
 
 // =================================
@@ -717,6 +1094,7 @@ FinanceService.prototype._processRecurringPayments = function(cycleMonth) {
  *   @param {string} options.sourceAccount — default 'checking'
  *   @param {string} options.linkedId — optional reference ID
  *   @param {string} options.type — 'subscription' | 'rent' | 'other'
+ *   @param {boolean} options.autopay — opt in to auto-payment (default false = manual)
  * @returns {{ success, payment }}
  */
 FinanceService.prototype.addRecurringPayment = function(options) {
@@ -733,6 +1111,12 @@ FinanceService.prototype.addRecurringPayment = function(options) {
         frequency: 'monthly',
         linkedId: options.linkedId || null,
         missedPayments: 0,
+        // Bill hub fields — new bills default to manual payment.
+        // Caller can pass autopay: true to opt in at creation time.
+        autopay: options.autopay === true,
+        paymentStatus: 'paid',
+        dueSince: null,
+        lastPaidMonth: null,
         status: 'active',
         created: new Date().toISOString()
     };
@@ -940,7 +1324,8 @@ FinanceService.prototype.getMonthlyObligationsSync = function() {
  * @param {string} cycleMonth — 'YYYY-MM'
  * @returns {object} — tax processing results
  */
-FinanceService.prototype._processPropertyTaxes = function(cycleMonth) {
+FinanceService.prototype._processPropertyTaxes = function(cycleMonth, batchState) {
+    if (!batchState) batchState = this._newCycleBatchState();
     // If inventory service is not available, skip gracefully
     if (typeof elxaOS === 'undefined' || !elxaOS.inventoryService) {
         return { processed: 0, totalTaxPaid: 0, delinquent: [], forcedSales: [] };
@@ -966,6 +1351,119 @@ FinanceService.prototype._processPropertyTaxes = function(cycleMonth) {
         var prop = taxableProperties[i];
         if (!prop.monthlyTax || prop.monthlyTax <= 0) continue;
 
+        // ---- MANUAL (tax autopay off) — grace window ----
+        // Property tax fields are prefixed (taxPaymentStatus, taxDueSince,
+        // taxLastPaidMonth) because they live on the PROPERTY record, not a
+        // finance record. Adapt them to the shape _graceWindowAction expects.
+        if (prop.taxAutopay !== true) {
+            var view = {
+                paymentStatus: prop.taxPaymentStatus || 'paid',
+                dueSince: prop.taxDueSince || null,
+                lastPaidMonth: prop.taxLastPaidMonth || null
+            };
+            var action = this._graceWindowAction(view, cycleMonth, batchState, prop.id);
+
+            if (action === 'mark-due') {
+                prop.taxPaymentStatus = 'due';
+                prop.taxDueSince = cycleMonth;
+                inventoryService.updateItem('properties', prop.id, {
+                    taxPaymentStatus: 'due',
+                    taxDueSince: cycleMonth
+                });
+                this.eventBus.emit('finance.billDue', {
+                    billType: 'tax',
+                    subType: 'property-tax',
+                    billId: prop.id,
+                    description: 'Property tax — ' + prop.name,
+                    amount: prop.monthlyTax,
+                    dueSince: cycleMonth,
+                    linkedId: prop.id
+                });
+            } else if (action === 'miss') {
+                prop.taxPaymentStatus = 'overdue';
+                this._countMiss(batchState, prop.id);
+                inventoryService.updateItem('properties', prop.id, {
+                    taxPaymentStatus: 'overdue'
+                });
+
+                // Late fee — only if the account can cover it.
+                //
+                // ONE fee per overdue episode, never one per month: being late
+                // is the offence, not each month. Without the gate, 3 misses
+                // charged 3 fees while the bill hub only ever offered to
+                // collect one, so the two disagreed about what was owed.
+                // taxLateFeePaid resets on full catch-up in _payTaxBill.
+                var taxFee = prop.taxLateFeePaid
+                    ? 0
+                    : this._getLateFee('tax', 'property-tax');
+                if (taxFee > 0 && checking && checking.balance >= taxFee) {
+                    checking.balance = Math.round((checking.balance - taxFee) * 100) / 100;
+                    prop.taxLateFeePaid = true;
+                    inventoryService.updateItem('properties', prop.id, {
+                        taxLateFeePaid: true
+                    });
+                    this._addTransaction({
+                        type: 'late-fee',
+                        account: 'checking',
+                        amount: -taxFee,
+                        description: 'Late fee: property tax — ' + prop.name + ' — ' + cycleMonth
+                    });
+                    this.eventBus.emit('finance.accountUpdated', {
+                        account: 'checking',
+                        newBalance: checking.balance
+                    });
+                }
+
+                this._addTransaction({
+                    type: 'property-tax-missed',
+                    account: 'checking',
+                    amount: 0,
+                    description: 'MISSED property tax: ' + prop.name + ' — not paid in time — ' + cycleMonth
+                });
+
+                // Owns the taxesMissed counter + forced sale at 3.
+                inventoryService.recordMissedTaxPayment(prop.id);
+
+                // Mirror the autopay path: score penalty, foreclosure or miss event.
+                var graceMissedCount = prop.taxesMissed || 1;
+
+                if (graceMissedCount >= 3) {
+                    results.forcedSales.push({ propertyId: prop.id, name: prop.name });
+                    this._adjustScore(-25, 'Tax foreclosure: ' + prop.name);
+                    this.eventBus.emit('inventory.taxForeclosure', {
+                        propertyId: prop.id,
+                        property: prop
+                    });
+                } else {
+                    if (graceMissedCount === 1) {
+                        this._adjustScore(-5, 'Tax delinquency warning: ' + prop.name);
+                    } else if (graceMissedCount === 2) {
+                        this._adjustScore(-10, 'Tax delinquency penalty: ' + prop.name);
+                    }
+
+                    results.delinquent.push({
+                        propertyId: prop.id,
+                        name: prop.name,
+                        missedCount: graceMissedCount,
+                        monthlyTax: prop.monthlyTax
+                    });
+
+                    this.eventBus.emit('finance.paymentMissed', {
+                        type: 'property-tax',
+                        propertyId: prop.id,
+                        propertyName: prop.name,
+                        amount: prop.monthlyTax,
+                        available: checking ? checking.balance : 0,
+                        missedCount: graceMissedCount,
+                        lateFee: taxFee,
+                        reason: 'grace-expired'
+                    });
+                }
+            }
+            continue;
+        }
+
+        // ---- TAX AUTOPAY ON — existing behavior ----
         if (checking.balance >= prop.monthlyTax) {
             // Pay the tax — direct balance manipulation (same pattern as CC/loan payments)
             checking.balance = Math.round((checking.balance - prop.monthlyTax) * 100) / 100;
@@ -985,6 +1483,16 @@ FinanceService.prototype._processPropertyTaxes = function(cycleMonth) {
             // Record in inventory — tracks totalTaxPaid and resets taxesMissed
             // (async but fire-and-forget — balance already updated synchronously)
             inventoryService.recordTaxPayment(prop.id, prop.monthlyTax);
+
+            // Bill hub: stamp settled for this month.
+            prop.taxPaymentStatus = 'paid';
+            prop.taxLastPaidMonth = cycleMonth;
+            prop.taxDueSince = null;
+            inventoryService.updateItem('properties', prop.id, {
+                taxPaymentStatus: 'paid',
+                taxLastPaidMonth: cycleMonth,
+                taxDueSince: null
+            });
 
             results.totalTaxPaid += prop.monthlyTax;
             results.processed++;

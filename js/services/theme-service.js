@@ -919,97 +919,15 @@ class ThemeService {
             this.setWallpaper(data.wallpaper);
         });
 
-        // Right-click desktop context menu (for easy access)
-        this.setupDesktopContextMenu();
+        // NOTE: The desktop right-click menu lives in desktop.js (Desktop#showDesktopContextMenu).
+        // ThemeService used to register a second, competing menu here — both bound 'contextmenu'
+        // on the desktop, so whichever ran last won and Personalize behaved inconsistently.
+        // Personalize is now routed to themeService.showThemeDialog() from desktop.js.
 
         // Listen for window creation to apply theme
         this.eventBus.on('window.created', () => {
             this.applyThemeToNewElements();
         });
-    }
-
-    setupDesktopContextMenu() {
-        const desktop = document.getElementById('desktop');
-        
-        desktop.addEventListener('contextmenu', (e) => {
-            // Only show on actual desktop surface — not on windows, programs, icons, taskbar, etc.
-            const target = e.target;
-            const isDesktopSurface = target.id === 'desktop' || 
-                                     target.id === 'wallpaper' ||
-                                     target.id === 'desktop-widgets' ||
-                                     target.closest('#desktop-widgets:not(.desktop-widget)');
-            const isOnWidget = target.closest('.desktop-widget');
-            const isOnWindow = target.closest('.window, .window-content, .window-titlebar');
-            const isOnIcon = target.closest('.desktop-icon');
-            const isOnTaskbar = target.closest('.taskbar');
-            const isOnApp = target.closest('#emailInterface, .elxamail-container, .browser-window');
-            
-            if (isDesktopSurface && !isOnWidget && !isOnWindow && !isOnIcon && !isOnTaskbar && !isOnApp) {
-                e.preventDefault();
-                this.showContextMenu(e.clientX, e.clientY);
-            }
-        });
-
-        // Hide context menu on click elsewhere
-        document.addEventListener('click', () => {
-            this.hideContextMenu();
-        });
-    }
-
-    showContextMenu(x, y) {
-        this.hideContextMenu(); // Remove any existing menu
-
-        const contextMenu = document.createElement('div');
-        contextMenu.id = 'desktopContextMenu';
-        contextMenu.className = 'context-menu';
-        contextMenu.style.left = `${x}px`;
-        contextMenu.style.top = `${y}px`;
-
-        contextMenu.innerHTML = `
-            <div class="context-item" data-action="personalize">
-                ${ElxaIcons.renderAction('personalize')} Personalize
-            </div>
-            <div class="context-item" data-action="widgets">
-                <span class="mdi mdi-widgets elxa-icon-ui"></span> Widgets
-            </div>
-            <div class="context-separator"></div>
-            <div class="context-item" data-action="refresh">
-                ${ElxaIcons.renderAction('refresh')} Refresh Desktop
-            </div>
-        `;
-
-        // Event delegation for context menu actions
-        contextMenu.addEventListener('click', (e) => {
-            const item = e.target.closest('.context-item');
-            if (!item) return;
-            const action = item.dataset.action;
-            if (action === 'personalize') this.showThemeDialog();
-            if (action === 'widgets') {
-                if (typeof elxaOS !== 'undefined' && elxaOS.widgetService) {
-                    elxaOS.widgetService.showWidgetPicker();
-                }
-            }
-            if (action === 'refresh') this.refreshDesktop();
-            this.hideContextMenu();
-        });
-
-        document.body.appendChild(contextMenu);
-
-        // Adjust position if menu goes off screen
-        const rect = contextMenu.getBoundingClientRect();
-        if (rect.right > window.innerWidth) {
-            contextMenu.style.left = `${x - rect.width}px`;
-        }
-        if (rect.bottom > window.innerHeight - 30) { // Account for taskbar
-            contextMenu.style.top = `${y - rect.height}px`;
-        }
-    }
-
-    hideContextMenu() {
-        const contextMenu = document.getElementById('desktopContextMenu');
-        if (contextMenu) {
-            contextMenu.remove();
-        }
     }
 
     showThemeDialog() {
@@ -1637,6 +1555,14 @@ class ThemeService {
         Object.keys(theme.colors).forEach(colorKey => {
             root.style.setProperty(`--${colorKey}`, theme.colors[colorKey]);
         });
+
+        // Derive generic surface tokens so apps don't each need .dark-theme hacks.
+        // windowText: readable foreground on windowBg (menuText already tracks this per theme).
+        // inputBg/inputText: form fields, which need MORE contrast than the window itself.
+        const isDark = !!(theme && theme.dark);
+        root.style.setProperty('--windowText', theme.colors.menuText || (isDark ? '#e0e0e8' : '#333333'));
+        root.style.setProperty('--inputBg', isDark ? 'rgba(255,255,255,0.06)' : '#ffffff');
+        root.style.setProperty('--inputText', theme.colors.menuText || (isDark ? '#e0e0e8' : '#333333'));
 
         // Special handling for dark themes - add body class
         if (theme && theme.dark) {

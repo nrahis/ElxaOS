@@ -583,6 +583,11 @@ FinanceService.prototype._createLoanRecord = async function(options) {
         dueDay: 1,
         status: 'active',
         missedPayments: 0,
+        // Bill hub fields — new loans default to manual payment.
+        autopay: options.autopay === true,
+        paymentStatus: 'paid',
+        dueSince: null,
+        lastPaidMonth: null,
         opened: new Date().toISOString()
     };
 
@@ -616,6 +621,194 @@ FinanceService.prototype._createLoanRecord = async function(options) {
 // =================================
 
 /**
+ * THE SHARED CORE — all loan payment logic lives here, exactly once.
+ *
+ * payLoan() and payLoanSync() were byte-identical copies that BOTH carried
+ * the same arrears bug. Fixing them separately guarantees they drift, so
+ * everything except saving now lives here. This is SYNCHRONOUS on purpose:
+ * the sync twin exists because the Interwebs bank site can't await, and the
+ * only real difference between the twins is `await this._save()` vs
+ * `this._save()`. Callers own the save; this owns the money.
+ *
+ * ARREARS: paying while behind clears whole months, oldest first — it does
+ * NOT wipe the counter. Mirrors _payRecurringBill (rent). Paying one month
+ * while 3 behind ticks 3 -> 2. See finance-bills.js.
+ *
+ * @param {object} loan
+ * @param {number} amount
+ * @param {string} fromAccount
+ * @returns {object} result — caller saves, then emits.
+ */
+FinanceService.prototype._applyLoanPayment = function(loan, amount, fromAccount) {
+    if (loan.status !== 'active') return { success: false, message: 'Loan is ' + loan.status + '.' };
+
+    if (!fromAccount) fromAccount = loan.sourceAccount || 'checking';
+    if (!amount) amount = loan.monthlyPayment;
+    if (amount <= 0) return { success: false, message: 'Payment amount must be greater than zero.' };
+
+    if (!this._data.accounts[fromAccount]) {
+        return { success: false, message: 'Invalid account: ' + fromAccount };
+    }
+    if (this._data.accounts[fromAccount].balance < amount) {
+        return {
+            success: false,
+            message: 'Insufficient funds in ' + fromAccount + '. Available: \u0024' + this._data.accounts[fromAccount].balance.toFixed(2)
+        };
+    }
+
+    // Cap payment at remaining balance
+    var payAmount = Math.min(amount, loan.remainingBalance);
+    if (payAmount <= 0) {
+        return { success: true, message: 'Loan is already paid off.', remainingBalance: 0, paidOff: true };
+    }
+
+    var wasBehind = (loan.missedPayments || 0) > 0;
+
+    // Process the payment
+    this._data.accounts[fromAccount].balance =
+        Math.round((this._data.accounts[fromAccount].balance - payAmount) * 100) / 100;
+    loan.remainingBalance = Math.round((loan.remainingBalance - payAmount) * 100) / 100;
+    loan.totalPaid = Math.round((loan.totalPaid + payAmount) * 100) / 100;
+
+    // Each whole month's worth covered advances the loan by ONE month and
+    // clears ONE miss — oldest first. The old code did `paidMonths++` and
+    // `missedPayments = 0` for ANY qualifying payment, so a single month's
+    // money cleared a 3-month debt and a lump sum credited only 1 month
+    // while draining 4 months of balance — paidMonths and remainingBalance
+    // silently drifted apart ("months left" is termMonths - paidMonths).
+    var pot = Math.round((payAmount + (loan.creditBalance || 0)) * 100) / 100;
+    var monthsCovered = 0;
+    while (pot >= loan.monthlyPayment - 0.001 && loan.monthlyPayment > 0) {
+        pot = Math.round((pot - loan.monthlyPayment) * 100) / 100;
+        monthsCovered++;
+    }
+
+    // Remainder rides forward on THIS loan. Per-loan, so overpaying the car
+    // can never silently pay down the mortgage.
+    loan.creditBalance = Math.round(Math.max(0, pot) * 100) / 100;
+
+    if (monthsCovered > 0) {
+        loan.paidMonths += monthsCovered;
+        loan.missedPayments = Math.max(0, (loan.missedPayments || 0) - monthsCovered);
+    }
+
+    // Never claim more months paid than the term holds.
+    if (loan.paidMonths > loan.termMonths) loan.paidMonths = loan.termMonths;
+
+    var caughtUp = (loan.missedPayments || 0) === 0;
+    // Overdue episode is over — the next one earns its own fee.
+    if (caughtUp && wasBehind) loan.lateFeePaid = false;
+    if (caughtUp) {
+        loan.paymentStatus = 'paid';
+        loan.dueSince = null;
+    } else {
+        // Still behind — dueSince stays backdated or the grace window
+        // misreads it as "not yet due" (s67).
+        loan.paymentStatus = 'overdue';
+        if (!loan.dueSince) loan.dueSince = this._previousBillMonth();
+    }
+
+    var isExtra = payAmount > loan.monthlyPayment;
+    var loanTypeName = LOAN_TYPES[loan.type]?.name || loan.type;
+
+    this._addTransaction({
+        type: 'loan-payment',
+        account: fromAccount,
+        amount: -payAmount,
+        description: loanTypeName + ' payment' + (isExtra ? ' (extra)' : '') + ': \u0024' + payAmount.toFixed(2) + ' (Loan ' + loan.id.slice(-6) + ')'
+    });
+
+    // Credit score. Paying WHILE BEHIND is not an "on-time payment" — the old
+    // code paid the full boost regardless, so drip-paying arrears one month at
+    // a time earned the bonus repeatedly and being late RAISED your score
+    // faster than paying on time. Catching up is still good, just smaller.
+    var scoreBoost;
+    if (wasBehind) {
+        scoreBoost = Math.floor(Math.random() * 3) + 2; // +2 to +4
+        this._adjustScore(scoreBoost, 'Caught up on ' + loanTypeName.toLowerCase());
+    } else {
+        scoreBoost = Math.floor(Math.random() * 6) + 5; // +5 to +10
+        if (isExtra) scoreBoost += Math.floor(Math.random() * 4) + 2;
+        this._adjustScore(scoreBoost, 'On-time ' + loanTypeName.toLowerCase() + ' payment');
+    }
+
+    var paidOff = loan.remainingBalance <= 0;
+
+    if (paidOff) {
+        loan.remainingBalance = 0;
+        loan.status = 'paid';
+        loan.paidOffDate = new Date().toISOString();
+
+        var payoffBoost = Math.floor(Math.random() * 11) + 15; // +15 to +25
+        this._adjustScore(payoffBoost, 'Paid off ' + loanTypeName.toLowerCase());
+
+        this._addTransaction({
+            type: 'loan-paid-off',
+            account: 'loan',
+            amount: 0,
+            description: loanTypeName + ' PAID OFF! (Loan ' + loan.id.slice(-6) + ')'
+        });
+    }
+
+    var msg;
+    if (paidOff) {
+        msg = loanTypeName + ' PAID OFF! Total paid: \u0024' + loan.totalPaid.toFixed(2) + '. Congratulations!';
+    } else if (!caughtUp) {
+        msg = 'Paid \u0024' + payAmount.toFixed(2) + ' toward ' + loanTypeName + '. Still '
+            + loan.missedPayments + ' month' + (loan.missedPayments === 1 ? '' : 's')
+            + ' behind. Remaining: \u0024' + loan.remainingBalance.toFixed(2) + '.';
+    } else {
+        msg = 'Paid \u0024' + payAmount.toFixed(2) + ' toward ' + loanTypeName + '. Remaining: \u0024' + loan.remainingBalance.toFixed(2) + ' (' + (loan.termMonths - loan.paidMonths) + ' months left).';
+    }
+
+    return {
+        success: true,
+        message: msg,
+        remainingBalance: loan.remainingBalance,
+        paidOff: paidOff,
+        paidMonths: loan.paidMonths,
+        payAmount: payAmount,
+        fromAccount: fromAccount,
+        isExtra: isExtra,
+        monthsCovered: monthsCovered,
+        missesRemaining: loan.missedPayments || 0,
+        missCleared: wasBehind && monthsCovered > 0,
+        creditBalance: loan.creditBalance,
+        totalPaid: loan.totalPaid
+    };
+};
+
+/**
+ * Emit the post-payment events. Shared by both twins so the sync path can
+ * never quietly stop emitting something the async path emits.
+ */
+FinanceService.prototype._emitLoanPaymentEvents = function(loan, r) {
+    if (r.paidOff) {
+        this.eventBus.emit('finance.loanPaidOff', {
+            loanId: loan.id,
+            type: loan.type,
+            totalPaid: r.totalPaid
+        });
+    }
+
+    this.eventBus.emit('finance.loanPayment', {
+        loanId: loan.id,
+        type: loan.type,
+        amount: r.payAmount,
+        remainingBalance: r.remainingBalance,
+        paidMonths: r.paidMonths,
+        fromAccount: r.fromAccount,
+        isExtra: r.isExtra,
+        // Load-bearing for the inventory repo listener — mirrors, not zeroes.
+        missesRemaining: r.missesRemaining
+    });
+    this.eventBus.emit('finance.accountUpdated', {
+        account: r.fromAccount,
+        newBalance: this._data.accounts[r.fromAccount].balance
+    });
+};
+
+/**
  * Make a payment toward a loan.
  * @param {string} loanId
  * @param {number} amount — payment amount (if omitted, pays the monthly payment)
@@ -627,216 +820,37 @@ FinanceService.prototype.payLoan = async function(loanId, amount, fromAccount) {
 
     var loan = (this._data.loans || []).find(function(l) { return l.id === loanId; });
     if (!loan) return { success: false, message: 'Loan not found.' };
-    if (loan.status !== 'active') return { success: false, message: 'Loan is ' + loan.status + '.' };
 
-    if (!fromAccount) fromAccount = loan.sourceAccount || 'checking';
-    if (!amount) amount = loan.monthlyPayment;
-    if (amount <= 0) return { success: false, message: 'Payment amount must be greater than zero.' };
-
-    // Check funds
-    if (!this._data.accounts[fromAccount]) {
-        return { success: false, message: 'Invalid account: ' + fromAccount };
-    }
-    if (this._data.accounts[fromAccount].balance < amount) {
-        return {
-            success: false,
-            message: 'Insufficient funds in ' + fromAccount + '. Available: $' + this._data.accounts[fromAccount].balance.toFixed(2)
-        };
-    }
-
-    // Cap payment at remaining balance
-    var payAmount = Math.min(amount, loan.remainingBalance);
-    if (payAmount <= 0) {
-        return { success: true, message: 'Loan is already paid off.', remainingBalance: 0, paidOff: true };
-    }
-
-    // Process the payment
-    this._data.accounts[fromAccount].balance -= payAmount;
-    loan.remainingBalance = Math.round((loan.remainingBalance - payAmount) * 100) / 100;
-    loan.totalPaid += payAmount;
-
-    // Count as a monthly payment if >= the monthly payment amount
-    if (payAmount >= loan.monthlyPayment) {
-        loan.paidMonths++;
-        loan.missedPayments = 0; // reset consecutive misses on payment
-    }
-
-    var isExtra = payAmount > loan.monthlyPayment;
-    var loanTypeName = LOAN_TYPES[loan.type]?.name || loan.type;
-
-    this._addTransaction({
-        type: 'loan-payment',
-        account: fromAccount,
-        amount: -payAmount,
-        description: loanTypeName + ' payment' + (isExtra ? ' (extra)' : '') + ': $' + payAmount.toFixed(2) + ' (Loan ' + loan.id.slice(-6) + ')'
-    });
-
-    // Credit score boost for on-time payment
-    var scoreBoost = Math.floor(Math.random() * 6) + 5; // +5 to +10
-    if (isExtra) scoreBoost += Math.floor(Math.random() * 4) + 2; // extra +2 to +5 for overpayment
-    this._adjustScore(scoreBoost, 'On-time ' + loanTypeName.toLowerCase() + ' payment');
-
-    var paidOff = loan.remainingBalance <= 0;
-
-    if (paidOff) {
-        loan.remainingBalance = 0;
-        loan.status = 'paid';
-        loan.paidOffDate = new Date().toISOString();
-
-        // Big score boost for paying off a loan
-        var payoffBoost = Math.floor(Math.random() * 11) + 15; // +15 to +25
-        this._adjustScore(payoffBoost, 'Paid off ' + loanTypeName.toLowerCase());
-
-        this._addTransaction({
-            type: 'loan-paid-off',
-            account: 'loan',
-            amount: 0,
-            description: loanTypeName + ' PAID OFF! (Loan ' + loan.id.slice(-6) + ')'
-        });
-
-        this.eventBus.emit('finance.loanPaidOff', {
-            loanId: loan.id,
-            type: loan.type,
-            totalPaid: loan.totalPaid
-        });
-    }
+    var r = this._applyLoanPayment(loan, amount, fromAccount);
+    if (!r.success || r.payAmount === undefined) return r;
 
     await this._save();
+    this._emitLoanPaymentEvents(loan, r);
 
-    this.eventBus.emit('finance.loanPayment', {
-        loanId: loan.id,
-        type: loan.type,
-        amount: payAmount,
-        remainingBalance: loan.remainingBalance,
-        paidMonths: loan.paidMonths,
-        fromAccount: fromAccount,
-        isExtra: isExtra
-    });
-    this.eventBus.emit('finance.accountUpdated', {
-        account: fromAccount,
-        newBalance: this._data.accounts[fromAccount].balance
-    });
-
-    var msg;
-    if (paidOff) {
-        msg = loanTypeName + ' PAID OFF! Total paid: $' + loan.totalPaid.toFixed(2) + '. Congratulations!';
-    } else {
-        msg = 'Paid $' + payAmount.toFixed(2) + ' toward ' + loanTypeName + '. Remaining: $' + loan.remainingBalance.toFixed(2) + ' (' + (loan.termMonths - loan.paidMonths) + ' months left).';
-    }
-
-    return {
-        success: true,
-        message: msg,
-        remainingBalance: loan.remainingBalance,
-        paidOff: paidOff,
-        paidMonths: loan.paidMonths
-    };
+    return r;
 };
 
 /**
  * Synchronous loan payment — for bank website UI compatibility.
+ *
+ * The Interwebs bank site can't await, which is the ONLY reason this exists.
+ * It used to be a full copy of payLoan() and carried an identical copy of the
+ * arrears bug. It now shares _applyLoanPayment() — do NOT reintroduce payment
+ * logic here. The sole difference from payLoan() is the un-awaited _save().
  */
 FinanceService.prototype.payLoanSync = function(loanId, amount, fromAccount) {
     if (!this._data) return { success: false, message: 'Finance service not ready.' };
 
     var loan = (this._data.loans || []).find(function(l) { return l.id === loanId; });
     if (!loan) return { success: false, message: 'Loan not found.' };
-    if (loan.status !== 'active') return { success: false, message: 'Loan is ' + loan.status + '.' };
 
-    if (!fromAccount) fromAccount = loan.sourceAccount || 'checking';
-    if (!amount) amount = loan.monthlyPayment;
-    if (amount <= 0) return { success: false, message: 'Payment amount must be greater than zero.' };
-
-    if (!this._data.accounts[fromAccount]) {
-        return { success: false, message: 'Invalid account: ' + fromAccount };
-    }
-    if (this._data.accounts[fromAccount].balance < amount) {
-        return {
-            success: false,
-            message: 'Insufficient funds in ' + fromAccount + '. Available: $' + this._data.accounts[fromAccount].balance.toFixed(2)
-        };
-    }
-
-    var payAmount = Math.min(amount, loan.remainingBalance);
-    if (payAmount <= 0) {
-        return { success: true, message: 'Loan is already paid off.', remainingBalance: 0, paidOff: true };
-    }
-
-    this._data.accounts[fromAccount].balance -= payAmount;
-    loan.remainingBalance = Math.round((loan.remainingBalance - payAmount) * 100) / 100;
-    loan.totalPaid += payAmount;
-
-    if (payAmount >= loan.monthlyPayment) {
-        loan.paidMonths++;
-        loan.missedPayments = 0;
-    }
-
-    var isExtra = payAmount > loan.monthlyPayment;
-    var loanTypeName = LOAN_TYPES[loan.type]?.name || loan.type;
-
-    this._addTransaction({
-        type: 'loan-payment',
-        account: fromAccount,
-        amount: -payAmount,
-        description: loanTypeName + ' payment' + (isExtra ? ' (extra)' : '') + ': $' + payAmount.toFixed(2) + ' (Loan ' + loan.id.slice(-6) + ')'
-    });
-
-    var scoreBoost = Math.floor(Math.random() * 6) + 5;
-    if (isExtra) scoreBoost += Math.floor(Math.random() * 4) + 2;
-    this._adjustScore(scoreBoost, 'On-time ' + loanTypeName.toLowerCase() + ' payment');
-
-    var paidOff = loan.remainingBalance <= 0;
-    if (paidOff) {
-        loan.remainingBalance = 0;
-        loan.status = 'paid';
-        loan.paidOffDate = new Date().toISOString();
-        var payoffBoost = Math.floor(Math.random() * 11) + 15;
-        this._adjustScore(payoffBoost, 'Paid off ' + loanTypeName.toLowerCase());
-
-        this._addTransaction({
-            type: 'loan-paid-off',
-            account: 'loan',
-            amount: 0,
-            description: loanTypeName + ' PAID OFF! (Loan ' + loan.id.slice(-6) + ')'
-        });
-
-        this.eventBus.emit('finance.loanPaidOff', {
-            loanId: loan.id,
-            type: loan.type,
-            totalPaid: loan.totalPaid
-        });
-    }
+    var r = this._applyLoanPayment(loan, amount, fromAccount);
+    if (!r.success || r.payAmount === undefined) return r;
 
     this._save();
+    this._emitLoanPaymentEvents(loan, r);
 
-    this.eventBus.emit('finance.loanPayment', {
-        loanId: loan.id,
-        type: loan.type,
-        amount: payAmount,
-        remainingBalance: loan.remainingBalance,
-        paidMonths: loan.paidMonths,
-        fromAccount: fromAccount,
-        isExtra: isExtra
-    });
-    this.eventBus.emit('finance.accountUpdated', {
-        account: fromAccount,
-        newBalance: this._data.accounts[fromAccount].balance
-    });
-
-    var msg;
-    if (paidOff) {
-        msg = loanTypeName + ' PAID OFF! Total paid: $' + loan.totalPaid.toFixed(2) + '.';
-    } else {
-        msg = 'Paid $' + payAmount.toFixed(2) + ' toward ' + loanTypeName + '. Remaining: $' + loan.remainingBalance.toFixed(2) + '.';
-    }
-
-    return {
-        success: true,
-        message: msg,
-        remainingBalance: loan.remainingBalance,
-        paidOff: paidOff,
-        paidMonths: loan.paidMonths
-    };
+    return r;
 };
 
 // =================================
@@ -869,15 +883,40 @@ FinanceService.prototype.processMonthlyLoanPayment = function(loanId) {
     loan.missedPayments++;
     var loanTypeName = LOAN_TYPES[loan.type]?.name || loan.type;
 
-    // Late fee: $25 for first miss, $50 for subsequent
-    var lateFee = loan.missedPayments === 1 ? 25 : 50;
-    loan.remainingBalance += lateFee;
+    // Flat LATE_FEE_LOAN, charged to CHECKING, ONCE per overdue episode.
+    //
+    // This used to be $25 first / $50 after, ADDED TO THE LOAN BALANCE — an
+    // escalating model (the credit-card rule) that nothing else here used,
+    // and which made the loan GROW when missed while _loanGraceMiss charged a
+    // flat $20 to checking and the bill hub offered a third number. Three
+    // paths, three rules, all disagreeing about the same fee.
+    //
+    // lateFeePaid is reset on full catch-up in _applyLoanPayment.
+    var lateFee = 0;
+    if (!loan.lateFeePaid) {
+        var feeAcct = this._data.accounts.checking;
+        if (feeAcct && feeAcct.balance >= LATE_FEE_LOAN) {
+            lateFee = LATE_FEE_LOAN;
+            feeAcct.balance = Math.round((feeAcct.balance - lateFee) * 100) / 100;
+            loan.lateFeePaid = true;
+            this._addTransaction({
+                type: 'late-fee',
+                account: 'checking',
+                amount: -lateFee,
+                description: 'Late fee: ' + loanTypeName + ' payment (Loan ' + loan.id.slice(-6) + ')'
+            });
+            this.eventBus.emit('finance.accountUpdated', {
+                account: 'checking',
+                newBalance: feeAcct.balance
+            });
+        }
+    }
 
     this._addTransaction({
         type: 'loan-missed-payment',
         account: 'loan',
-        amount: -lateFee,
-        description: 'MISSED ' + loanTypeName + ' payment + $' + lateFee.toFixed(2) + ' late fee (Loan ' + loan.id.slice(-6) + ', miss #' + loan.missedPayments + ')'
+        amount: 0,
+        description: 'MISSED ' + loanTypeName + ' payment (Loan ' + loan.id.slice(-6) + ', miss #' + loan.missedPayments + ')'
     });
 
     // Credit score hit for missed payment

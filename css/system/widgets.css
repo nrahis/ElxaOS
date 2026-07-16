@@ -11,7 +11,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 5;
+    z-index: 12; /* above .desktop-icons (10) so widgets receive mouse events */
     pointer-events: none;  /* pass clicks through to desktop */
 }
 
@@ -57,6 +57,17 @@
 .desktop-widget-large {
     width: 330px;
     min-height: 310px;
+}
+
+/* ----- Flash (widget already on desktop) ----- */
+
+@keyframes desktop-widget-flash {
+    0%, 100% { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12); }
+    50% { box-shadow: 0 0 0 3px var(--widgetAccent, #4285f4), 0 4px 20px rgba(0, 0, 0, 0.12); }
+}
+
+.desktop-widget-flash {
+    animation: desktop-widget-flash 0.3s ease 2;
 }
 
 /* ----- Widget Header (drag bar + close) ----- */
@@ -106,13 +117,14 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    opacity: 0;
+    opacity: 0.4;
     transition: opacity 0.15s, background 0.15s;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
 .desktop-widget:hover .desktop-widget-close {
-    opacity: 0.5;
+    opacity: 0.75;
 }
 
 .desktop-widget-close:hover {
@@ -230,6 +242,157 @@
     font-size: 11px;
     opacity: 0.45;
     font-style: italic;
+}
+
+/* --- Small View (date tile + next event) --- */
+
+.cal-widget-small {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cal-small-tile {
+    text-align: center;
+    padding: 2px 0 6px;
+}
+
+.cal-small-month {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--widgetAccent, #4285f4);
+}
+
+.cal-small-daynum {
+    font-size: 34px;
+    font-weight: 300;
+    line-height: 1.05;
+}
+
+.cal-small-dayname {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    opacity: 0.45;
+}
+
+.cal-small-count {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    opacity: 0.55;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--widgetDivider, rgba(0, 0, 0, 0.06));
+}
+
+.cal-small-next {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 2px;
+}
+
+.cal-small-next-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 3px;
+}
+
+.cal-small-next-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.cal-small-next-title {
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cal-small-next-meta {
+    font-size: 9px;
+    opacity: 0.5;
+}
+
+.cal-small-clear {
+    text-align: center;
+    font-size: 10px;
+    opacity: 0.4;
+    font-style: italic;
+    padding: 4px 0;
+}
+
+/* --- Large View (month grid + up next) --- */
+
+.cal-widget-large-combo {
+    display: flex;
+    flex-direction: column;
+}
+
+.cal-large-divider {
+    height: 1px;
+    background: var(--widgetDivider, rgba(0, 0, 0, 0.08));
+    margin: 8px 0 6px;
+}
+
+.cal-large-upnext-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.4;
+    margin-bottom: 4px;
+}
+
+.cal-widget-large-combo .cal-widget-events {
+    max-height: 120px;
+}
+
+/* --- Next-event strip under the month grid --- */
+
+.cal-month-next {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--widgetDivider, rgba(0, 0, 0, 0.06));
+}
+
+.cal-month-next-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+.cal-month-next-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.cal-month-next-title {
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cal-month-next-meta {
+    font-size: 9px;
+    opacity: 0.5;
+}
+
+/* Large view already renders its own "Up Next" list below the grid */
+.cal-widget-large-combo .cal-month-next {
+    display: none;
 }
 
 /* --- Mini View --- */
@@ -544,4 +707,340 @@ body.dark-theme .desktop-widget {
 
 body.dark-theme .cal-widget-events::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.15);
+}
+
+/* =================================
+   SNAKETUNES WIDGET
+================================= */
+
+.music-widget {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 8px;
+}
+
+/* ----- Idle State ----- */
+
+.music-widget-idle {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    padding: 12px 8px;
+    opacity: 0.75;
+}
+
+.music-widget-idle-icon {
+    font-size: 28px;
+    opacity: 0.5;
+}
+
+.music-widget-idle-msg {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.music-widget-idle-hint {
+    font-size: 10px;
+    opacity: 0.6;
+}
+
+/* ----- Album Art ----- */
+
+.music-widget-art-medium,
+.music-widget-art-large {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.music-widget-art-medium {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+}
+
+.music-widget-art-large {
+    width: 100%;
+    height: 120px;
+    font-size: 40px;
+    border-radius: 8px;
+}
+
+.music-widget-art-empty {
+    background: var(--widgetBorder, rgba(0, 0, 0, 0.12));
+    color: var(--widgetText, #1a1a2e);
+    opacity: 0.5;
+}
+
+/* ----- Track Info ----- */
+
+.music-widget-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.music-widget-info,
+.music-widget-small-info {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+}
+
+.music-widget-info-center {
+    text-align: center;
+}
+
+.music-widget-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.music-widget-artist {
+    font-size: 10px;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.music-widget-queue {
+    font-size: 9px;
+    opacity: 0.5;
+    margin-top: 2px;
+}
+
+/* ----- Progress Bar ----- */
+
+.music-widget-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.music-widget-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--widgetBorder, rgba(0, 0, 0, 0.15));
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.music-widget-bar:hover {
+    height: 6px;
+    margin-top: -1px;
+    margin-bottom: -1px;
+}
+
+.music-widget-bar-fill {
+    height: 100%;
+    background: var(--accentColor, #0d9e6f);
+    border-radius: 2px;
+    transition: width 0.15s linear;
+}
+
+.music-widget-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ----- Transport Controls ----- */
+
+.music-widget-transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.music-widget-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0;
+    transition: background 0.15s ease;
+}
+
+.music-widget-btn:hover:not(:disabled) {
+    background: var(--widgetBorder, rgba(0, 0, 0, 0.1));
+}
+
+.music-widget-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.music-widget-btn-play {
+    width: 34px;
+    height: 34px;
+    font-size: 22px;
+    background: var(--accentColor, #0d9e6f);
+    color: #fff;
+}
+
+.music-widget-btn-play:hover:not(:disabled) {
+    background: var(--accentColor, #0d9e6f);
+    filter: brightness(1.1);
+}
+
+.music-widget-btn-sm {
+    width: 22px;
+    height: 22px;
+    font-size: 14px;
+}
+
+/* ----- Volume ----- */
+
+.music-widget-volume {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.music-widget-vol-bar {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--widgetBorder, rgba(0, 0, 0, 0.15));
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.music-widget-vol-fill {
+    height: 100%;
+    background: var(--widgetText, #1a1a2e);
+    opacity: 0.5;
+    border-radius: 2px;
+}
+
+/* ----- Size Layouts ----- */
+
+/* Small is deliberately minimal: no art, no dead space.
+   The wrapper's min-height would reintroduce the gap, so the
+   snaketunes small widget opts out of it and hugs its content.
+   Targeted via data-widget-type (set in _renderWidget) rather than
+   :has(), which isn't reliable across older engines. */
+.desktop-widget-small[data-widget-type="snaketunes"] {
+    min-height: 0;
+    width: 190px;
+}
+
+.music-widget-small {
+    gap: 6px;
+    justify-content: center;
+}
+
+.music-widget-small-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.music-widget-small .music-widget-btn-play {
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.music-widget-progress-thin .music-widget-bar {
+    height: 3px;
+}
+
+.music-widget-progress-thin .music-widget-bar:hover {
+    height: 5px;
+}
+
+.music-widget-medium-solo {
+    justify-content: center;
+}
+
+.music-widget-large {
+    gap: 10px;
+}
+
+/* ----- Up Next List (medium) ----- */
+
+.music-widget-next {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px solid var(--widgetBorder, rgba(0, 0, 0, 0.1));
+    min-height: 0;
+    overflow: hidden;
+}
+
+.music-widget-next-label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.5;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.music-widget-next-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.music-widget-next-row:hover {
+    background: var(--widgetBorder, rgba(0, 0, 0, 0.08));
+}
+
+.music-widget-next-icon {
+    font-size: 12px;
+    opacity: 0.4;
+    flex-shrink: 0;
+}
+
+.music-widget-next-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.music-widget-next-title {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.music-widget-next-sub {
+    font-size: 9px;
+    opacity: 0.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

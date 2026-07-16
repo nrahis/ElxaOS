@@ -1,43 +1,10 @@
 // =============================================================
 // SNAKETUNES — Desktop Music Player Program
-// Depends on: snaketunes-catalog.js, midi-player-js CDN, soundfont-player CDN
+// Playback is owned by elxaOS.musicService (js/services/music-service.js).
+// This file is the UI: library, store, playlists, now-playing view.
+// Music keeps playing when this window is closed.
+// Depends on: snaketunes-catalog.js, music-service.js
 // =============================================================
-
-// General MIDI instrument names (program 0-127) matching soundfont-player CDN
-var GM_INSTRUMENTS = [
-    'acoustic_grand_piano','bright_acoustic_piano','electric_grand_piano','honkytonk_piano',
-    'electric_piano_1','electric_piano_2','harpsichord','clavinet',
-    'celesta','glockenspiel','music_box','vibraphone',
-    'marimba','xylophone','tubular_bells','dulcimer',
-    'drawbar_organ','percussive_organ','rock_organ','church_organ',
-    'reed_organ','accordion','harmonica','tango_accordion',
-    'acoustic_guitar_nylon','acoustic_guitar_steel','electric_guitar_jazz','electric_guitar_clean',
-    'electric_guitar_muted','overdriven_guitar','distortion_guitar','guitar_harmonics',
-    'acoustic_bass','electric_bass_finger','electric_bass_pick','fretless_bass',
-    'slap_bass_1','slap_bass_2','synth_bass_1','synth_bass_2',
-    'violin','viola','cello','contrabass',
-    'tremolo_strings','pizzicato_strings','orchestral_harp','timpani',
-    'string_ensemble_1','string_ensemble_2','synth_strings_1','synth_strings_2',
-    'choir_aahs','voice_oohs','synth_choir','orchestra_hit',
-    'trumpet','trombone','tuba','muted_trumpet',
-    'french_horn','brass_section','synth_brass_1','synth_brass_2',
-    'soprano_sax','alto_sax','tenor_sax','baritone_sax',
-    'oboe','english_horn','bassoon','clarinet',
-    'piccolo','flute','recorder','pan_flute',
-    'blown_bottle','shakuhachi','whistle','ocarina',
-    'lead_1_square','lead_2_sawtooth','lead_3_calliope','lead_4_chiff',
-    'lead_5_charang','lead_6_voice','lead_7_fifths','lead_8_bass_lead',
-    'pad_1_new_age','pad_2_warm','pad_3_polysynth','pad_4_choir',
-    'pad_5_bowed','pad_6_metallic','pad_7_halo','pad_8_sweep',
-    'fx_1_rain','fx_2_soundtrack','fx_3_crystal','fx_4_atmosphere',
-    'fx_5_brightness','fx_6_goblins','fx_7_echoes','fx_8_scifi',
-    'sitar','banjo','shamisen','koto',
-    'kalimba','bagpipe','fiddle','shanai',
-    'tinkle_bell','agogo','steel_drums','woodblock',
-    'taiko_drum','melodic_tom','synth_drum','reverse_cymbal',
-    'guitar_fret_noise','breath_noise','seashore','bird_tweet',
-    'telephone_ring','helicopter','applause','gunshot'
-];
 
 class SnakeTunesProgram {
     constructor(windowManager, fileSystem, eventBus) {
@@ -51,27 +18,20 @@ class SnakeTunesProgram {
         this._detailPlaylistId = null;
         this._windowId = null;
 
-        // Playback state
-        this._midiPlayer = null;
-        this._audioCtx = null;
-        this._gainNode = null;
-        this._isPlaying = false;
-        this._currentTrack = null;     // { albumId, idx, title, file, folder }
-        this._queue = [];
-        this._currentTime = 0;
-        this._duration = 0;
-        this._volume = 0.8;
-        this._progressInterval = null;
-        this._activeNotes = {};        // keyed by 'channel_note'
-
-        // Multi-instrument support
-        this._instruments = {};        // programNumber -> loaded Soundfont instrument
-        this._channelPrograms = {};    // channelNumber -> programNumber
-        this._loadingPrograms = {};    // programNumber -> Promise (prevents duplicate loads)
-
         // Playlists (loaded from registry)
         this._playlists = [];
+
+        // Bound music service listeners (so we can unsubscribe on close)
+        this._musicListeners = [];
     }
+
+    // =========================================================
+    //  MUSIC SERVICE ACCESS
+    // =========================================================
+    get _music() {
+        return (typeof elxaOS !== 'undefined') ? elxaOS.musicService : null;
+    }
+
 
     // =========================================================
     //  LAUNCH
@@ -87,7 +47,8 @@ class SnakeTunesProgram {
             { width: '820px', height: '560px' }
         );
 
-        // Clean up MIDI playback when window is closed
+        // Detach UI listeners when the window closes.
+        // NOTE: playback deliberately continues — the music service owns it.
         if (this.eventBus) {
             var self = this;
             var onClosed = function(data) {
@@ -100,9 +61,145 @@ class SnakeTunesProgram {
         }
 
         this._loadUserData().then(() => {
+            return this._restoreSession();
+        }).then(() => {
             this._render();
             this._bindEvents();
+            this._bindMusicEvents();
         });
+    }
+
+    // =========================================================
+    //  SESSION RESTORE
+    //  After a page refresh the service is empty but the registry still
+    //  knows what was playing. Re-validate it against current ownership
+    //  (the service is deliberately dumb about that) and hand back only
+    //  the tracks that still check out. Nothing autoplays: the user
+    //  presses play, which is also the gesture the AudioContext needs.
+    // =========================================================
+    async _restoreSession() {
+        try {
+            if (!this._music || typeof this._music.getSavedSession !== 'function') return;
+
+            // Something is already loaded (window reopened, music still
+            // going) — leave it alone.
+            if (this._music.hasTrack()) return;
+
+            var saved = await this._music.getSavedSession();
+            if (!saved) return;
+
+            // Re-check ownership and re-resolve against the live catalog, so
+            // a refunded song or an edited catalog can't come back to life.
+            var tracks = [];
+            var savedTrack = saved.playlist[saved.index];
+            for (var i = 0; i < saved.playlist.length; i++) {
+                var t = saved.playlist[i];
+                if (!t || !this._isSongOwned(t.albumId, t.idx)) continue;
+                var resolved = this._resolveTrack(t.albumId, t.idx);
+                if (resolved) tracks.push(resolved);
+            }
+            if (!tracks.length) return;
+
+            // Keep the cursor on the same song if it survived the filter;
+            // otherwise fall back to the start of what's left.
+            var idx = 0;
+            if (savedTrack) {
+                for (var j = 0; j < tracks.length; j++) {
+                    if (tracks[j].albumId === savedTrack.albumId && tracks[j].idx === savedTrack.idx) {
+                        idx = j;
+                        break;
+                    }
+                }
+            }
+
+            this._music.restoreSession(tracks, idx);
+        } catch (e) {
+            console.warn('SnakeTunes: could not restore session', e);
+        }
+    }
+
+    // =========================================================
+    //  MUSIC SERVICE EVENT SUBSCRIPTIONS
+    //  Playback state lives in the service; the UI just reflects it.
+    // =========================================================
+    _bindMusicEvents() {
+        if (!this.eventBus) return;
+        var self = this;
+
+        var on = function(name, fn) {
+            self.eventBus.on(name, fn);
+            self._musicListeners.push({ name: name, fn: fn });
+        };
+
+        // Track / play-state changes only affect the now-playing bar and which
+        // row is highlighted. Patch those in place — a full _render() would
+        // rebuild the scroll container and jump the user back to the top.
+        on('music.trackChanged', function() { self._refreshPlaybackUI(); });
+        on('music.playStateChanged', function() { self._refreshPlaybackUI(); });
+        on('music.stopped', function() { self._refreshPlaybackUI(); });
+
+        // Progress fires every 500ms — patch the DOM directly, never re-render
+        on('music.progress', function(data) {
+            self._updateProgressUI(data.currentTime, data.duration);
+        });
+
+        on('music.volumeChanged', function(data) {
+            var volFill = document.getElementById(self._windowId + '-vol');
+            if (volFill) volFill.style.width = (data.volume * 100) + '%';
+        });
+    }
+
+    _unbindMusicEvents() {
+        if (!this.eventBus) return;
+        for (var i = 0; i < this._musicListeners.length; i++) {
+            var l = this._musicListeners[i];
+            this.eventBus.off(l.name, l.fn);
+        }
+        this._musicListeners = [];
+    }
+
+    // Only render if our window is still on screen
+    _safeRender() {
+        if (!document.getElementById(this._windowId + '-app')) return;
+        this._render();
+    }
+
+    // =========================================================
+    //  SURGICAL PLAYBACK UI UPDATE
+    //  Swaps the now-playing bar and re-marks the highlighted row
+    //  WITHOUT rebuilding the main content, so scroll position and
+    //  any open overlay survive.
+    // =========================================================
+    _refreshPlaybackUI() {
+        var appEl = document.getElementById(this._windowId + '-app');
+        if (!appEl) return;
+
+        // 1. Replace just the now-playing bar
+        var npEl = document.getElementById(this._windowId + '-np');
+        if (npEl) {
+            npEl.outerHTML = this._buildNowPlaying();
+        }
+
+        // 2. Re-mark which track row is playing, in place
+        var ct = this._getCurrentTrack();
+        var rows = appEl.querySelectorAll('.snaketunes-track-row[data-album]');
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            var albumId = row.getAttribute('data-album');
+            var idx = parseInt(row.getAttribute('data-idx'));
+            var playing = !!(ct && ct.albumId === albumId && ct.idx === idx);
+
+            if (playing === row.classList.contains('playing')) continue;
+            row.classList.toggle('playing', playing);
+
+            // The track number cell swaps between an index and a speaker icon
+            var numEl = row.querySelector('.snaketunes-track-num');
+            if (numEl) {
+                numEl.innerHTML = playing
+                    ? this._mdi('volume-high')
+                    : (numEl.getAttribute('data-num') || numEl.textContent);
+            }
+        }
     }
 
     // =========================================================
@@ -131,6 +228,19 @@ class SnakeTunesProgram {
         } catch (e) {
             console.warn('SnakeTunes: could not save user data', e);
         }
+    }
+
+    // =========================================================
+    //  NOW PLAYING HELPERS — read straight from the service
+    // =========================================================
+    _getCurrentTrack() {
+        var m = this._music;
+        return m ? m.getCurrentTrack() : null;
+    }
+
+    _isTrackPlaying(albumId, trackIdx) {
+        var ct = this._getCurrentTrack();
+        return !!(ct && ct.albumId === albumId && ct.idx === trackIdx);
     }
 
     // =========================================================
@@ -394,9 +504,9 @@ class SnakeTunesProgram {
         for (var i = 0; i < sorted.length; i++) {
             var s = sorted[i];
             var album = this._getAlbum(s.metadata.albumId);
-            var isPlaying = this._currentTrack && this._currentTrack.albumId === s.metadata.albumId && this._currentTrack.idx === s.metadata.trackIdx;
+            var isPlaying = this._isTrackPlaying(s.metadata.albumId, s.metadata.trackIdx);
             html += '<div class="snaketunes-track-row' + (isPlaying ? ' playing' : '') + '" data-action="play-song" data-album="' + s.metadata.albumId + '" data-idx="' + s.metadata.trackIdx + '">';
-            html += '<div class="snaketunes-track-num">' + (isPlaying ? this._mdi('volume-high') : (i + 1)) + '</div>';
+            html += '<div class="snaketunes-track-num" data-num="' + (i + 1) + '">' + (isPlaying ? this._mdi('volume-high') : (i + 1)) + '</div>';
             html += '<div class="snaketunes-track-title">' + this._escHtml(s.metadata.title || s.name) + '</div>';
             html += '<div class="snaketunes-track-duration" style="color:rgba(255,255,255,0.3);font-size:11px">' + (album ? album.title : '') + '</div>';
             html += '</div>';
@@ -480,11 +590,11 @@ class SnakeTunesProgram {
         for (var i = 0; i < album.tracks.length; i++) {
             var track = album.tracks[i];
             var owned = ownedIdxSet[track.idx] === true;
-            var isPlaying = this._currentTrack && this._currentTrack.albumId === albumId && this._currentTrack.idx === track.idx;
+            var isPlaying = this._isTrackPlaying(albumId, track.idx);
 
             html += '<div class="snaketunes-track-row' + (isPlaying ? ' playing' : '') + (!owned ? ' unowned' : '') + '"' +
                 (owned ? ' data-action="play-song" data-album="' + albumId + '" data-idx="' + track.idx + '"' : '') + '>';
-            html += '<div class="snaketunes-track-num">' + (isPlaying ? this._mdi('volume-high') : (i + 1)) + '</div>';
+            html += '<div class="snaketunes-track-num" data-num="' + (i + 1) + '">' + (isPlaying ? this._mdi('volume-high') : (i + 1)) + '</div>';
             html += '<div class="snaketunes-track-title">' + this._escHtml(track.title) + '</div>';
 
             if (!owned && !isLibrary) {
@@ -531,10 +641,10 @@ class SnakeTunesProgram {
             var album = this._getAlbum(ref.albumId);
             var track = album ? album.tracks.find(function(t) { return t.idx === ref.trackIdx; }) : null;
             if (!track) continue;
-            var isPlaying = this._currentTrack && this._currentTrack.albumId === ref.albumId && this._currentTrack.idx === ref.trackIdx;
+            var isPlaying = this._isTrackPlaying(ref.albumId, ref.trackIdx);
 
             html += '<div class="snaketunes-track-row' + (isPlaying ? ' playing' : '') + '" data-action="play-song" data-album="' + ref.albumId + '" data-idx="' + ref.trackIdx + '">';
-            html += '<div class="snaketunes-track-num">' + (isPlaying ? this._mdi('volume-high') : (i + 1)) + '</div>';
+            html += '<div class="snaketunes-track-num" data-num="' + (i + 1) + '">' + (isPlaying ? this._mdi('volume-high') : (i + 1)) + '</div>';
             html += '<div class="snaketunes-track-title">' + this._escHtml(track.title) + '</div>';
             html += '<div class="snaketunes-track-duration" style="color:rgba(255,255,255,0.3);font-size:11px">' + (album ? album.title : '') + '</div>';
             html += '<div class="snaketunes-playlist-remove" data-action="remove-from-playlist" data-playlist="' + playlistId + '" data-index="' + i + '">' + this._mdi('close') + '</div>';
@@ -560,10 +670,14 @@ class SnakeTunesProgram {
     //  NOW PLAYING BAR
     // =========================================================
     _buildNowPlaying() {
-        var ct = this._currentTrack;
+        var m = this._music;
+        var snap = m ? m.getSnapshot() : {
+            isPlaying: false, track: null, currentTime: 0, duration: 0, volume: 0.8
+        };
+        var ct = snap.track;
         var album = ct ? this._getAlbum(ct.albumId) : null;
 
-        var html = '<div class="snaketunes-now-playing">';
+        var html = '<div class="snaketunes-now-playing" id="' + this._windowId + '-np">';
 
         // Track info
         html += '<div class="snaketunes-np-info">';
@@ -583,20 +697,20 @@ class SnakeTunesProgram {
         html += '<div class="snaketunes-np-controls">';
         html += '<div class="snaketunes-np-buttons">';
         html += '<button class="snaketunes-np-btn" data-action="prev">' + this._mdi('skip-previous') + '</button>';
-        html += '<button class="snaketunes-np-btn play-btn" data-action="toggle-play">' + this._mdi(this._isPlaying ? 'pause' : 'play') + '</button>';
+        html += '<button class="snaketunes-np-btn play-btn" data-action="toggle-play">' + this._mdi(snap.isPlaying ? 'pause' : 'play') + '</button>';
         html += '<button class="snaketunes-np-btn" data-action="next">' + this._mdi('skip-next') + '</button>';
         html += '</div>';
         html += '<div class="snaketunes-np-progress">';
-        html += '<div class="snaketunes-np-time" id="' + this._windowId + '-time-cur">' + this._formatTime(this._currentTime) + '</div>';
-        html += '<div class="snaketunes-progress-bar" data-action="seek"><div class="snaketunes-progress-fill" id="' + this._windowId + '-progress" style="width:' + this._progressPercent() + '%"></div></div>';
-        html += '<div class="snaketunes-np-time" id="' + this._windowId + '-time-dur">' + this._formatTime(this._duration) + '</div>';
+        html += '<div class="snaketunes-np-time" id="' + this._windowId + '-time-cur">' + this._formatTime(snap.currentTime) + '</div>';
+        html += '<div class="snaketunes-progress-bar" data-action="seek"><div class="snaketunes-progress-fill" id="' + this._windowId + '-progress" style="width:' + this._progressPercent(snap) + '%"></div></div>';
+        html += '<div class="snaketunes-np-time" id="' + this._windowId + '-time-dur">' + this._formatTime(snap.duration) + '</div>';
         html += '</div>';
         html += '</div>';
 
         // Volume
         html += '<div class="snaketunes-np-volume">';
-        html += '<button class="snaketunes-np-btn" data-action="toggle-mute" style="font-size:16px">' + this._mdi(this._volume > 0 ? 'volume-high' : 'volume-off') + '</button>';
-        html += '<div class="snaketunes-volume-bar" data-action="set-volume"><div class="snaketunes-volume-fill" id="' + this._windowId + '-vol" style="width:' + (this._volume * 100) + '%"></div></div>';
+        html += '<button class="snaketunes-np-btn" data-action="toggle-mute" style="font-size:16px">' + this._mdi(snap.volume > 0 ? 'volume-high' : 'volume-off') + '</button>';
+        html += '<div class="snaketunes-volume-bar" data-action="set-volume"><div class="snaketunes-volume-fill" id="' + this._windowId + '-vol" style="width:' + (snap.volume * 100) + '%"></div></div>';
         html += '</div>';
 
         html += '</div>';
@@ -676,9 +790,10 @@ class SnakeTunesProgram {
                     break;
 
                 case 'toggle-mute':
-                    self._volume = self._volume > 0 ? 0 : 0.8;
-                    self._applyVolume();
-                    self._render();
+                    // Service emits music.volumeChanged; patch the bar in place
+                    // rather than re-rendering (which would reset scroll).
+                    if (self._music) self._music.toggleMute();
+                    self._refreshPlaybackUI();
                     break;
 
                 case 'new-playlist':
@@ -707,84 +822,44 @@ class SnakeTunesProgram {
     // =========================================================
     //  PLAYBACK ENGINE
     // =========================================================
-    async _initAudio() {
-        if (this._audioCtx) return;
-        this._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        this._gainNode = this._audioCtx.createGain();
-        this._gainNode.gain.value = this._volume;
-        this._gainNode.connect(this._audioCtx.destination);
-
-        // Load piano as default fallback instrument (program 0)
-        await this._loadInstrument(0);
-    }
-
-    async _loadInstrument(program) {
-        // Already loaded
-        if (this._instruments[program]) return this._instruments[program];
-
-        // Already loading — wait for it
-        if (this._loadingPrograms[program]) return this._loadingPrograms[program];
-
-        var name = GM_INSTRUMENTS[program] || 'acoustic_grand_piano';
-        var self = this;
-
-        this._loadingPrograms[program] = (async function() {
-            try {
-                if (typeof Soundfont !== 'undefined' && self._audioCtx) {
-                    var inst = await Soundfont.instrument(self._audioCtx, name, {
-                        destination: self._gainNode
-                    });
-                    self._instruments[program] = inst;
-                    console.log('SnakeTunes: Loaded instrument ' + program + ' (' + name + ')');
-                    return inst;
-                }
-            } catch (e) {
-                console.warn('SnakeTunes: Could not load ' + name + ', falling back to piano', e);
-                // Fall back to piano if we have it
-                return self._instruments[0] || null;
-            } finally {
-                delete self._loadingPrograms[program];
-            }
-            return null;
-        })();
-
-        return this._loadingPrograms[program];
-    }
-
-    async _playSong(albumId, trackIdx) {
+    // Resolve a catalog track into the shape the music service wants
+    _resolveTrack(albumId, trackIdx) {
         var album = this._getAlbum(albumId);
-        if (!album) return;
+        if (!album) return null;
         var track = album.tracks.find(function(t) { return t.idx === trackIdx; });
-        if (!track) return;
-
-        // Check ownership
-        if (!this._isSongOwned(albumId, trackIdx)) return;
-
-        await this._initAudio();
-
-        // Stop current
-        this._stopPlayback();
-
-        this._currentTrack = {
+        if (!track) return null;
+        return {
             albumId: albumId,
             idx: trackIdx,
             title: track.title,
             file: track.file,
             folder: album.folder
         };
+    }
 
-        // Build queue from album (remaining tracks after this one)
-        this._queue = [];
+    async _playSong(albumId, trackIdx) {
+        if (!this._music) return;
+
+        // Ownership is the app's business, not the service's
+        if (!this._isSongOwned(albumId, trackIdx)) return;
+
+        var current = this._resolveTrack(albumId, trackIdx);
+        if (!current) return;
+
+        var album = this._getAlbum(albumId);
+
+        // Queue = remaining owned tracks after this one on the same album
+        var queue = [];
         var foundCurrent = false;
         for (var i = 0; i < album.tracks.length; i++) {
             var t = album.tracks[i];
             if (t.idx === trackIdx) { foundCurrent = true; continue; }
             if (foundCurrent && this._isSongOwned(albumId, t.idx)) {
-                this._queue.push({ albumId: albumId, idx: t.idx, title: t.title, file: t.file, folder: album.folder });
+                queue.push(this._resolveTrack(albumId, t.idx));
             }
         }
 
-        await this._loadAndPlay();
+        await this._music.playTrack(current, queue);
     }
 
     async _playAlbum(albumId) {
@@ -801,263 +876,68 @@ class SnakeTunesProgram {
     }
 
     async _playPlaylist(playlistId) {
+        if (!this._music) return;
+
         var pl = this._playlists.find(function(p) { return p.id === playlistId; });
         if (!pl || pl.songs.length === 0) return;
 
-        var first = pl.songs[0];
-        var album = this._getAlbum(first.albumId);
-        if (!album) return;
-        var track = album.tracks.find(function(t) { return t.idx === first.trackIdx; });
-        if (!track) return;
-
-        await this._initAudio();
-        this._stopPlayback();
-
-        this._currentTrack = {
-            albumId: first.albumId,
-            idx: first.trackIdx,
-            title: track.title,
-            file: track.file,
-            folder: album.folder
-        };
-
-        // Queue = rest of playlist
-        this._queue = [];
-        for (var i = 1; i < pl.songs.length; i++) {
+        // Build the full owned-only track list, in playlist order
+        var tracks = [];
+        for (var i = 0; i < pl.songs.length; i++) {
             var ref = pl.songs[i];
-            var a = this._getAlbum(ref.albumId);
-            var t = a ? a.tracks.find(function(tr) { return tr.idx === ref.trackIdx; }) : null;
-            if (t && this._isSongOwned(ref.albumId, ref.trackIdx)) {
-                this._queue.push({ albumId: ref.albumId, idx: ref.trackIdx, title: t.title, file: t.file, folder: a.folder });
-            }
+            if (!this._isSongOwned(ref.albumId, ref.trackIdx)) continue;
+            var resolved = this._resolveTrack(ref.albumId, ref.trackIdx);
+            if (resolved) tracks.push(resolved);
         }
+        if (tracks.length === 0) return;
 
-        await this._loadAndPlay();
-    }
-
-    async _loadAndPlay() {
-        if (!this._currentTrack) return;
-
-        var path = 'assets/music/' + this._currentTrack.folder + '/' + this._currentTrack.file;
-
-        // Reset per-channel instrument assignments for new track
-        this._channelPrograms = {};
-
-        try {
-            // Load MIDI file
-            var response = await fetch(path);
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            var arrayBuffer = await response.arrayBuffer();
-
-            // Create MidiPlayer
-            if (this._midiPlayer) {
-                this._midiPlayer.stop();
-            }
-
-            var self = this;
-            this._midiPlayer = new MidiPlayer.Player(function(event) {
-                self._onMidiEvent(event);
-            });
-
-            this._midiPlayer.on('endOfFile', function() {
-                self._onTrackEnd();
-            });
-
-            this._midiPlayer.loadArrayBuffer(arrayBuffer);
-            this._duration = this._midiPlayer.getSongTime();
-            this._currentTime = 0;
-            this._midiPlayer.play();
-            this._isPlaying = true;
-
-            // Start progress update interval
-            this._startProgressUpdates();
-
-            this._render();
-        } catch (e) {
-            console.error('SnakeTunes: Failed to load MIDI file', path, e);
-            this._isPlaying = false;
-            this._render();
-        }
-    }
-
-    _onMidiEvent(event) {
-        // Handle Program Change: tells us which instrument a channel should use
-        if (event.name === 'Program Change') {
-            var ch = event.channel || 1;
-            var program = event.value || 0;
-            this._channelPrograms[ch] = program;
-
-            // Start loading this instrument in the background (non-blocking)
-            if (!this._instruments[program]) {
-                this._loadInstrument(program);
-            }
-            return;
-        }
-
-        // Skip channel 10 (drums/percussion) — GM percussion needs special handling
-        var ch = event.channel || 1;
-        if (ch === 10) return;
-
-        // Look up which instrument this channel should use
-        var program = this._channelPrograms[ch];
-        var instrument = (program !== undefined && this._instruments[program])
-            ? this._instruments[program]
-            : this._instruments[0]; // fallback to piano
-
-        if (!instrument) return;
-
-        var noteKey = ch + '_' + event.noteNumber;
-
-        if (event.name === 'Note on' && event.velocity > 0) {
-            try {
-                var node = instrument.play(event.noteNumber, this._audioCtx.currentTime, {
-                    gain: event.velocity / 127,
-                    duration: 2
-                });
-                if (!this._activeNotes[noteKey]) {
-                    this._activeNotes[noteKey] = [];
-                }
-                this._activeNotes[noteKey].push(node);
-            } catch (e) { /* ignore playback errors */ }
-        } else if (event.name === 'Note off' || (event.name === 'Note on' && event.velocity === 0)) {
-            if (this._activeNotes[noteKey]) {
-                var nodes = this._activeNotes[noteKey];
-                for (var i = 0; i < nodes.length; i++) {
-                    try { nodes[i].stop(); } catch (e) {}
-                }
-                delete this._activeNotes[noteKey];
-            }
-        }
-    }
-
-    _onTrackEnd() {
-        this._isPlaying = false;
-        this._stopAllNotes();
-
-        // Auto-advance to next in queue
-        if (this._queue.length > 0) {
-            var next = this._queue.shift();
-            this._currentTrack = next;
-            this._loadAndPlay();
-        } else {
-            this._currentTime = 0;
-            this._render();
-        }
+        await this._music.playTrack(tracks[0], tracks.slice(1));
     }
 
     _togglePlay() {
-        if (!this._midiPlayer || !this._currentTrack) return;
-
-        if (this._isPlaying) {
-            this._midiPlayer.pause();
-            this._isPlaying = false;
-            this._stopAllNotes();
-            this._stopProgressUpdates();
-        } else {
-            if (this._audioCtx && this._audioCtx.state === 'suspended') {
-                this._audioCtx.resume();
-            }
-            this._midiPlayer.play();
-            this._isPlaying = true;
-            this._startProgressUpdates();
-        }
-        this._render();
+        if (this._music) this._music.togglePlay();
     }
 
     _nextTrack() {
-        if (this._queue.length > 0) {
-            this._stopPlayback();
-            var next = this._queue.shift();
-            this._currentTrack = next;
-            this._loadAndPlay();
-        }
+        if (this._music) this._music.nextTrack();
     }
 
     _prevTrack() {
-        // Restart current track
-        if (this._midiPlayer && this._currentTrack) {
-            this._stopPlayback();
-            this._loadAndPlay();
-        }
-    }
-
-    _stopPlayback() {
-        if (this._midiPlayer) {
-            try { this._midiPlayer.stop(); } catch (e) {}
-        }
-        this._isPlaying = false;
-        this._stopAllNotes();
-        this._stopProgressUpdates();
-        this._currentTime = 0;
-    }
-
-    _stopAllNotes() {
-        for (var note in this._activeNotes) {
-            var nodes = this._activeNotes[note];
-            for (var i = 0; i < nodes.length; i++) {
-                try { nodes[i].stop(); } catch (e) {}
-            }
-        }
-        this._activeNotes = {};
-    }
-
-    _applyVolume() {
-        if (this._gainNode) {
-            this._gainNode.gain.value = this._volume;
-        }
+        if (this._music) this._music.prevTrack();
     }
 
     _handleSeek(e, bar) {
+        if (!this._music) return;
         var rect = bar.getBoundingClientRect();
         var pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        if (this._midiPlayer && this._duration > 0) {
-            var seekTo = pct * this._duration;
-            this._stopAllNotes();
-            this._midiPlayer.skipToSeconds(seekTo);
-            this._currentTime = seekTo;
-            this._updateProgressUI();
-        }
+        this._music.seekToPercent(pct);
     }
 
     _handleVolume(e, bar) {
+        if (!this._music) return;
         var rect = bar.getBoundingClientRect();
         var pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        this._volume = pct;
-        this._applyVolume();
+        this._music.setVolume(pct);
         var volFill = document.getElementById(this._windowId + '-vol');
         if (volFill) volFill.style.width = (pct * 100) + '%';
     }
 
-    _startProgressUpdates() {
-        this._stopProgressUpdates();
-        var self = this;
-        this._progressInterval = setInterval(function() {
-            if (self._midiPlayer && self._isPlaying) {
-                self._currentTime = self._midiPlayer.getSongTime() - self._midiPlayer.getSongTimeRemaining();
-                self._updateProgressUI();
-            }
-        }, 500);
-    }
-
-    _stopProgressUpdates() {
-        if (this._progressInterval) {
-            clearInterval(this._progressInterval);
-            this._progressInterval = null;
-        }
-    }
-
-    _updateProgressUI() {
+    // Called from the music.progress event â€” patches DOM, never re-renders
+    _updateProgressUI(currentTime, duration) {
         var fill = document.getElementById(this._windowId + '-progress');
         var curEl = document.getElementById(this._windowId + '-time-cur');
         var durEl = document.getElementById(this._windowId + '-time-dur');
-        if (fill) fill.style.width = this._progressPercent() + '%';
-        if (curEl) curEl.textContent = this._formatTime(this._currentTime);
-        if (durEl) durEl.textContent = this._formatTime(this._duration);
+        if (!fill && !curEl && !durEl) return;
+
+        var pct = (duration > 0) ? Math.min(100, (currentTime / duration) * 100) : 0;
+        if (fill) fill.style.width = pct + '%';
+        if (curEl) curEl.textContent = this._formatTime(currentTime);
+        if (durEl) durEl.textContent = this._formatTime(duration);
     }
 
-    _progressPercent() {
-        if (!this._duration || this._duration <= 0) return 0;
-        return Math.min(100, (this._currentTime / this._duration) * 100);
+    _progressPercent(snap) {
+        if (!snap || !snap.duration || snap.duration <= 0) return 0;
+        return Math.min(100, (snap.currentTime / snap.duration) * 100);
     }
 
     _formatTime(seconds) {
@@ -1349,16 +1229,28 @@ class SnakeTunesProgram {
 
     // =========================================================
     //  CLEANUP
+    //  Detach UI listeners. Playback survives the window closing
+    //  ONLY if a SnakeTunes widget is on the desktop — the widget
+    //  is the visible "still running" affordance. No widget means
+    //  no orphaned invisible audio.
+    //  (Logout tears playback down regardless — MusicService.shutdown.)
     // =========================================================
     _onClose() {
-        this._stopPlayback();
-        if (this._audioCtx) {
-            try { this._audioCtx.close(); } catch (e) {}
-            this._audioCtx = null;
+        this._unbindMusicEvents();
+
+        var keepPlaying = false;
+        try {
+            if (typeof elxaOS !== 'undefined' && elxaOS.widgetService &&
+                typeof elxaOS.widgetService.hasWidgetOfType === 'function') {
+                keepPlaying = elxaOS.widgetService.hasWidgetOfType('snaketunes');
+            }
+        } catch (e) { /* no widget service = no widget = stop */ }
+
+        if (!keepPlaying && this._music) {
+            this._music.stop();
         }
-        this._instruments = {};
-        this._channelPrograms = {};
-        this._loadingPrograms = {};
+
+        this._windowId = null;
     }
 
     // =========================================================

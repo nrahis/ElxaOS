@@ -495,6 +495,14 @@ body {
     flex-wrap: wrap;
     align-content: flex-start;
     gap: 4px;
+    /* This container is a full-screen invisible sheet. Let clicks on its
+       empty area fall through to whatever is beneath (e.g. widgets);
+       the icons themselves re-enable pointer events below. */
+    pointer-events: none;
+}
+
+.desktop-icons > * {
+    pointer-events: auto;
 }
 
 .desktop-icon {

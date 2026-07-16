@@ -40,6 +40,14 @@ class FinanceNotificationService {
     _setupListeners() {
         var self = this;
 
+        // --- BILL DUE (grace window opened — autopay OFF) ---
+        // Emitted by all four cycle processors when a bill comes due and the
+        // player has one full cycle to pay it before it counts as missed.
+        this.eventBus.on('finance.billDue', function(data) {
+            if (!data) return;
+            self._onBillDue(data);
+        });
+
         // --- CREDIT CARD EVENTS ---
 
         this.eventBus.on('finance.paymentMissed', function(data) {
@@ -171,6 +179,51 @@ class FinanceNotificationService {
     // =================================
     // EVENT HANDLERS
     // =================================
+
+    // --- BILL DUE (autopay OFF, grace window open) ---
+
+    /**
+     * A bill came due and the player has one full cycle to pay it before it
+     * counts as a miss. This is the nudge that makes manual payment fair —
+     * without it, the first the player hears of a bill is the miss.
+     *
+     * Notification for every due bill; reminder email only for the ones with
+     * teeth (rent, mortgage, auto loan, property tax). Subscriptions and card
+     * minimums get the notification alone — no inbox spam.
+     */
+    _onBillDue(data) {
+        var money = this._money(data.amount);
+        var stakes = this._billStakes(data);
+
+        // Notification — always
+        this._notify({
+            title: 'Bill Due: ' + this._shortLabel(data),
+            body: data.description + ' — ' + money + ' due this month. Pay it in ElxaBooks before next month or it counts as missed.',
+            icon: this._billDueIcon(data),
+            category: 'finance',
+            urgency: 'warning',
+            toast: true,
+            action: { type: 'launch', program: 'elxabooks', url: 'bills' }
+        });
+
+        // Email — only for the high-stakes bills
+        if (!stakes) return;
+
+        this._sendEmail({
+            from: stakes.from,
+            fromName: stakes.fromName,
+            subject: stakes.subject,
+            body: 'Hello,\n\n'
+                + stakes.opening + '\n\n'
+                + 'PAYMENT DETAILS:\n'
+                + '  Item: ' + data.description + '\n'
+                + '  Amount Due: ' + money + '\n'
+                + '  Due: ' + (data.dueSince || 'this month') + '\n\n'
+                + 'You can pay this from the Bills section of ElxaBooks Pro at any time before next month\u2019s billing cycle.\n\n'
+                + 'If payment is not received by then, a late fee will be applied and the missed payment will be recorded against your account.\n\n'
+                + stakes.closing
+        });
+    }
 
     // --- CREDIT CARD ---
 
@@ -509,7 +562,14 @@ class FinanceNotificationService {
     _onRecurringMissed(data) {
         // Check if this is a rent payment by looking up the recurring payment
         var payment = this._lookupRecurringPayment(data.paymentId);
-        if (!payment || payment.type !== 'rent') return; // Not rent — skip for now
+        if (!payment) return;
+
+        if (payment.type !== 'rent') {
+            // Subscriptions and other recurring bills — notification only.
+            // Previously these produced nothing at all when missed.
+            this._onNonRentRecurringMissed(data, payment);
+            return;
+        }
 
         // Find the linked rental property
         var property = this._findRentalByPaymentId(data.paymentId);
@@ -571,6 +631,35 @@ class FinanceNotificationService {
             fromName: 'Snakesia Property Management',
             subject: subject,
             body: body
+        });
+    }
+
+    /**
+     * A non-rent recurring bill (subscription, charity, etc.) was missed.
+     * These have no eviction-style consequence, so they get a notification
+     * and no email — but they used to produce nothing at all, which meant a
+     * missed subscription was completely invisible to the player.
+     */
+    _onNonRentRecurringMissed(data, payment) {
+        var fee = data.lateFee || 0;
+        var body = data.description + ' (' + this._money(data.amount) + ') was not paid.';
+
+        if (fee > 0) {
+            body += ' ' + this._money(fee) + ' late fee charged.';
+        }
+
+        // The reason field tells us whether the player forgot or couldn't afford it.
+        body += (data.reason === 'insufficient-funds')
+            ? ' There wasn\u2019t enough in your account to cover it.'
+            : ' It sat unpaid past its grace period.';
+
+        this._notify({
+            title: 'Missed Payment',
+            body: body,
+            icon: 'mdi-calendar-remove',
+            category: 'finance',
+            urgency: 'warning',
+            action: { type: 'launch', program: 'elxabooks', url: 'bills' }
         });
     }
 
@@ -1511,6 +1600,89 @@ class FinanceNotificationService {
     // =================================
     // HELPERS
     // =================================
+
+    /**
+     * Format a USD amount the way every other finance email/notification does.
+     */
+    _money(amount) {
+        return '\u0024' + (amount || 0).toFixed(2);
+    }
+
+    /**
+     * Short, notification-title-friendly label for a bill.
+     */
+    _shortLabel(data) {
+        if (data.billType === 'tax') return 'Property Tax';
+        if (data.billType === 'credit') return 'Card Minimum';
+        if (data.billType === 'loan') return this._getLoanTypeName(data.subType);
+        if (data.subType === 'rent') return 'Rent';
+        return data.description || 'Bill';
+    }
+
+    /**
+     * Icon for a due-bill notification, by bill type.
+     */
+    _billDueIcon(data) {
+        if (data.billType === 'tax') return 'mdi-home-clock';
+        if (data.billType === 'credit') return 'mdi-credit-card-clock';
+        if (data.billType === 'loan') return 'mdi-bank-outline';
+        if (data.subType === 'rent') return 'mdi-home-clock';
+        return 'mdi-calendar-clock';
+    }
+
+    /**
+     * The in-character sender for a due-bill reminder email — but only for
+     * bills where missing it actually costs the player something big.
+     * Returns null for low-stakes bills (subscriptions, card minimums), which
+     * get a notification only.
+     */
+    _billStakes(data) {
+        // Rent — eviction at 3
+        if (data.billType === 'recurring' && data.subType === 'rent') {
+            return {
+                from: 'leasing@snakesia-properties.ex',
+                fromName: 'Snakesia Property Management',
+                subject: 'Friendly Reminder: Rent Is Due',
+                opening: 'Just a friendly heads-up that your rent is due this month. Nothing is wrong \u2014 we simply wanted to make sure it did not slip your mind!',
+                closing: 'Thanks for being a great tenant!\n\n'
+                    + 'Snakesia Property Management\n'
+                    + '"Making Snakesia Feel Like Home"\n'
+                    + 'leasing@snakesia-properties.ex'
+            };
+        }
+
+        // Mortgage / auto loan — repossession or foreclosure at 3
+        if (data.billType === 'loan' && (data.subType === 'mortgage' || data.subType === 'auto')) {
+            return {
+                from: 'loans@firstsnakesian.bank',
+                fromName: 'First Snakesian Bank',
+                subject: 'Payment Reminder \u2014 Your ' + this._getLoanTypeName(data.subType),
+                opening: 'This is a courtesy reminder that your monthly loan payment is due this billing cycle.',
+                closing: 'Thank you for banking with us.\n\n'
+                    + 'Loan Servicing Department\n'
+                    + 'First Snakesian Bank\n'
+                    + 'loans@firstsnakesian.bank'
+            };
+        }
+
+        // Property tax — forced sale at 3
+        if (data.billType === 'tax') {
+            return {
+                from: 'collections@srs.snakesia.gov',
+                fromName: 'Snakesian Revenue Service',
+                subject: 'Property Tax Due \u2014 ' + (data.description || 'Your Property'),
+                opening: 'This notice is to advise you that property tax is now due for the current period.',
+                closing: 'Sincerely,\n\n'
+                    + 'Snakesian Revenue Service\n'
+                    + 'Property Tax Division\n'
+                    + 'Government of Snakesia\n'
+                    + 'collections@srs.snakesia.gov'
+            };
+        }
+
+        // Everything else — notification only, no email
+        return null;
+    }
 
     /**
      * Look up a recurring payment by ID from the finance service.

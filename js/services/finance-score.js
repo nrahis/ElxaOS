@@ -716,6 +716,12 @@ FinanceService.prototype._processSecuredCardGraduation = function(cycleMonth) {
         tier: 'starter',
         perks: starterTier.perks,
         opened: new Date().toISOString(),
+        // Bill hub fields — inherit autopay from the secured card it replaces,
+        // so graduating doesn't silently turn off a setting the player chose.
+        autopay: securedCard.autopay === true,
+        paymentStatus: 'paid',
+        dueSince: null,
+        lastPaidMonth: null,
         status: 'active',
         promotedFrom: oldCardId
     };

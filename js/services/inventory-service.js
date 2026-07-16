@@ -91,6 +91,10 @@ class InventoryService {
             for (const cat of INVENTORY_CATEGORIES) {
                 if (!this._data[cat]) this._data[cat] = [];
             }
+            // Backfill property tax bill fields (Bill Hub update)
+            if (this._migratePropertyTaxFields()) {
+                await this._save();
+            }
             this._ready = true;
             const totalItems = INVENTORY_CATEGORIES.reduce((sum, cat) => sum + this._data[cat].length, 0);
             console.log(`\u{1f4e6} Inventory loaded for "${username}" \u2014 ${totalItems} items across ${INVENTORY_CATEGORIES.length} categories`);
@@ -109,6 +113,46 @@ class InventoryService {
     async _save() {
         if (!this._data) return;
         await this.registry.setState('inventory', this._data);
+    }
+
+    /**
+     * Backfill property-tax bill fields onto existing property records.
+     *
+     * The finance-side backfill (_migrateBillFields in finance-core.js) can't
+     * touch these — properties live in the inventory store, not finance _data.
+     * getBills() defaults these safely at read time, but the cycle rewrite
+     * (step 7) writes to them, so they need to actually exist first.
+     *
+     * Consistent with the finance-side rule: properties already on the books
+     * were acquired under the old always-automatic tax behavior, so they get
+     * taxAutopay ON. Properties acquired after this update default to OFF.
+     *
+     * Rentals are skipped — tenants don't pay property tax.
+     *
+     * Guarded by _data.taxFieldsMigrated so it only ever runs once per user.
+     *
+     * @returns {boolean} true if anything changed (caller should save)
+     */
+    _migratePropertyTaxFields() {
+        if (this._data.taxFieldsMigrated) return false;
+
+        let stamped = 0;
+        (this._data.properties || []).forEach(prop => {
+            // Rentals have no property tax — nothing to stamp.
+            if (prop.ownership === 'rented') return;
+
+            if (prop.taxAutopay === undefined) prop.taxAutopay = true;
+            if (prop.taxPaymentStatus === undefined) prop.taxPaymentStatus = 'paid';
+            if (prop.taxDueSince === undefined) prop.taxDueSince = null;
+            if (prop.taxLastPaidMonth === undefined) prop.taxLastPaidMonth = null;
+            if (prop.taxesMissed === undefined) prop.taxesMissed = 0;
+            stamped++;
+        });
+
+        this._data.taxFieldsMigrated = true;
+        console.log(`\u{1f9fe} Property tax fields backfilled \u2014 ${stamped} propert${stamped === 1 ? 'y' : 'ies'} (existing properties keep tax autopay ON)`);
+
+        return true;
     }
 
     _ensureReady() {
@@ -297,6 +341,13 @@ class InventoryService {
             totalTaxPaid: 0,    // running total of all tax collected on this property
             taxesMissed: 0,     // consecutive missed tax payments (3 → forced sale)
 
+            // Bill hub fields — new properties default to manual tax payment.
+            // Existing properties are backfilled to ON by _migratePropertyTaxFields().
+            taxAutopay: false,
+            taxPaymentStatus: 'paid',
+            taxDueSince: null,
+            taxLastPaidMonth: null,
+
             // Metadata
             bedrooms: propertyData.bedrooms || null,
             image: propertyData.image || null
@@ -419,13 +470,20 @@ class InventoryService {
      * Called by finance-cycle.js when monthly tax is processed.
      * @param {string} propertyId
      * @param {number} amount - The tax amount that was paid
+     * @param {number} [missesRemaining] - Misses still outstanding after this
+     *   payment. Omit for the full-payment case (autopay/cycle), which clears
+     *   all misses. The bill hub passes this when a PARTIAL catch-up leaves
+     *   the player still behind — zeroing there would clear a 3-month debt for
+     *   one month's money and reset the forced-sale counter.
      */
-    async recordTaxPayment(propertyId, amount) {
+    async recordTaxPayment(propertyId, amount, missesRemaining) {
         const property = this.getItem('properties', propertyId);
         if (!property) return null;
 
         property.totalTaxPaid = (property.totalTaxPaid || 0) + amount;
-        property.taxesMissed = 0; // reset consecutive misses on successful payment
+        property.taxesMissed = (typeof missesRemaining === 'number')
+            ? Math.max(0, missesRemaining)
+            : 0; // reset consecutive misses on successful payment
         await this._save();
 
         console.log(`\u{1f3e0} Tax payment recorded: ${amount} for ${property.name} (total: ${property.totalTaxPaid})`);
@@ -1096,8 +1154,14 @@ class InventoryService {
         });
 
         // Track missed rent payments for eviction (3 misses → eviction)
-        this.eventBus.on('finance.recurringPaymentMissed', async (data) => {
+        //
+        // BUG FIX (step 7): this listened for 'finance.recurringPaymentMissed',
+        // which NOTHING has ever emitted. The cycle emits 'finance.paymentMissed'
+        // with type:'recurring'. So missedRentPayments never incremented and
+        // eviction could never fire. Corrected to the real event name.
+        this.eventBus.on('finance.paymentMissed', async (data) => {
             if (!this._ready || !data) return;
+            if (data.type !== 'recurring') return;
 
             const paymentId = data.id || data.paymentId;
             if (!paymentId) return;
@@ -1115,6 +1179,40 @@ class InventoryService {
                     console.log(`\u{1f4e6} Missed rent payment ${rental.missedRentPayments}/3 for ${rental.name}`);
                 }
             }
+        });
+
+        // Rent caught up → clear the eviction counter.
+        // Rent misses are tracked in two places (finance missedPayments and
+        // this counter). Without this listener, paying an overdue rent bill
+        // clears the finance side but leaves missedRentPayments intact — and a
+        // phantom eviction fires on the next miss.
+        //
+        // Partial catch-up matters here: paying 1 month while 3 behind emits
+        // missCleared:true but leaves 2 misses standing. Mirror the finance
+        // side's remaining count rather than zeroing, or the two counters
+        // desync again — the same bug in the opposite direction.
+        this.eventBus.on('finance.billPaid', async (data) => {
+            if (!this._ready || !data) return;
+            if (data.billType !== 'recurring' || data.subType !== 'rent') return;
+            if (!data.missCleared) return;
+
+            const rental = this._data.properties.find(p =>
+                p.rentPaymentId === data.billId && p.ownership === 'rented'
+            );
+            if (!rental || !rental.missedRentPayments) return;
+
+            const remaining = typeof data.missesRemaining === 'number'
+                ? data.missesRemaining
+                : 0;
+            if (rental.missedRentPayments === remaining) return;
+
+            if (remaining > 0) {
+                console.log(`\u{1f4e6} Rent partially caught up — ${rental.missedRentPayments} \u2192 ${remaining} missed payment(s) for ${rental.name}`);
+            } else {
+                console.log(`\u{1f4e6} Rent caught up — clearing ${rental.missedRentPayments} missed payment(s) for ${rental.name}`);
+            }
+            rental.missedRentPayments = remaining;
+            await this._save();
         });
     }
 

@@ -93,13 +93,18 @@ class Desktop {
             }
         });
 
-        // Desktop context menu - only for actual desktop areas
+        // Desktop context menu - only for actual desktop areas.
+        // This is the single desktop context menu; ThemeService previously registered
+        // a competing one, which is why Personalize used to be inconsistent.
         document.addEventListener('contextmenu', (e) => {
-            const isDesktopArea = e.target.id === 'desktop' || e.target.id === 'wallpaper' ||
-                                  (e.target.closest('#desktop') && !e.target.closest('.desktop-icon') && !e.target.closest('.window'));
-            const isInApp = e.target.closest('#emailInterface, .elxamail-container, .browser-window, .window-content, .window');
+            const target = e.target;
+            const isDesktopArea = target.id === 'desktop' || target.id === 'wallpaper' ||
+                                  (target.closest('#desktop') && !target.closest('.desktop-icon') && !target.closest('.window'));
+            const isInApp = target.closest('#emailInterface, .elxamail-container, .browser-window, .window-content, .window');
+            const isOnWidget = target.closest('.desktop-widget');
+            const isOnTaskbar = target.closest('.taskbar');
 
-            if (isDesktopArea && !isInApp) {
+            if (isDesktopArea && !isInApp && !isOnWidget && !isOnTaskbar) {
                 e.preventDefault();
                 this.showDesktopContextMenu(e);
             }
@@ -547,6 +552,9 @@ class Desktop {
             '<div class="context-separator"></div>' +
             '<div class="context-item" data-action="reset-positions">' +
                 ElxaIcons.renderAction('restore') + ' Arrange Icons' +
+            '</div>' +
+            '<div class="context-item" data-action="refresh">' +
+                ElxaIcons.renderAction('refresh') + ' Refresh Desktop' +
             '</div>';
 
         menu.style.left = e.pageX + 'px';
@@ -580,13 +588,18 @@ class Desktop {
     handleDesktopContextAction(action) {
         switch (action) {
             case 'personalize':
-                if (elxaOS && elxaOS.programs && elxaOS.programs.settings) {
-                    elxaOS.programs.settings.launch();
+                if (elxaOS && elxaOS.themeService) {
+                    elxaOS.themeService.showThemeDialog();
                 }
                 break;
             case 'widgets':
                 if (elxaOS && elxaOS.widgetService) {
                     elxaOS.widgetService.showWidgetPicker();
+                }
+                break;
+            case 'refresh':
+                if (elxaOS && elxaOS.themeService) {
+                    elxaOS.themeService.refreshDesktop();
                 }
                 break;
             case 'reset-positions':

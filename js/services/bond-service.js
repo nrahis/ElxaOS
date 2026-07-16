@@ -133,7 +133,7 @@ class BondService {
 
     async _loadBondData() {
         try {
-            var stored = await this.registry.getUserState('bond');
+            var stored = await this.registry.getState('bond');
             if (stored) {
                 this._data = stored;
             } else {
@@ -151,7 +151,7 @@ class BondService {
     async _save() {
         if (!this._data) return;
         try {
-            await this.registry.setUserState('bond', this._data);
+            await this.registry.setState('bond', this._data);
         } catch (e) {
             console.warn('💛 Failed to save bond data:', e);
         }

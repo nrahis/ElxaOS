@@ -3,6 +3,14 @@
 // Handles email functionality with AI character integration and story progression
 // =================================
 
+// Guard: this file is loaded as a page script by the browser program, which
+// re-executes it on every navigation to elxamail.ex. `class` is a top-level
+// binding — a second execution throws "already been declared". Bail early and
+// just re-init the existing instance against the freshly-injected DOM.
+if (window.elxaMailSystem) {
+    window.elxaMailSystem.init();
+} else {
+
 class ElxaMailSystem {
     constructor() {
         this.currentUser = null;
@@ -1858,3 +1866,5 @@ window.elxaMailSystem = new ElxaMailSystem();
 // Init immediately — DOM is already loaded since this runs
 // inside the browser's executePageScripts() after innerHTML injection
 elxaMailSystem.init();
+
+} // end first-load guard

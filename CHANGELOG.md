@@ -4,6 +4,147 @@
 # When it's time to publish, pick the user-facing highlights
 # and write them up in updates.txt for the boot popup.
 
+## Session 62 — Bill Hub + Optional Autopay (IN PROGRESS)
+
+Making ElxaBooks Pro the central bill-paying hub. Plan lives at
+`project-context/ElxaOS/plans/bill-hub-plan.md`.
+
+Problem being solved: rent and car payments were 100% automatic and invisible —
+rent didn't appear anywhere in the UI at all. And once a payment was missed,
+**nothing in the codebase could un-miss it**; `missedPayments` only ever
+incremented, marching toward eviction/repossession with no catch-up path.
+
+### Step 1 — Data model + migration (DONE)
+- **`finance-core.js`** — Added `_migrateBillFields()`. Backfills `autopay`,
+  `paymentStatus`, `dueSince`, `lastPaidMonth` onto existing recurring payments,
+  loans, and credit cards. Guarded by a one-time `_data.billsMigrated` flag.
+  Called from `_loadFinanceData()` on the already-migrated path.
+  - **Existing bills get `autopay: true`** — they were created under the old
+    always-automatic behavior, so flipping them to manual would silently start
+    racking up misses on a save that worked fine yesterday. Only bills created
+    *after* this update default to OFF.
+- **`finance-core.js`** — `_createDefaultFinanceData()` now explicitly seeds
+  `creditCards`, `loans`, `recurringPayments`, `cycleLog` (previously relied on
+  load-time guards) and sets `billsMigrated: true`. Bank-migration path also
+  sets `billsMigrated: true`.
+- **`finance-cycle.js`** — `addRecurringPayment()` accepts `options.autopay`
+  (default `false`) and stamps the four bill fields.
+- **`finance-loans.js`** — loan creation stamps the four bill fields, `autopay`
+  defaults `false`.
+- **`finance-credit.js`** — `createCreditCard()` stamps the four bill fields,
+  `autopay` defaults `false`. This is the path secured cards go through too.
+- **`finance-score.js`** — secured-card graduation inherits `autopay` from the
+  secured card it replaces, so graduating doesn't silently undo the player's
+  choice.
+
+### Still to do
+Steps 5-10 per the plan: wire Pay Now / Pay All Due → autopay toggle UI +
+`setAutopay()` → cycle rewrite (grace window) → notifications → dashboard badge
+→ reference doc updates. Plus the property-side tax field backfill (see Step 2).
+
+### Step 2 — `getBills()` unified read (DONE)
+- **`finance-bills.js` (NEW)** — Bill hub module. Loaded in `index.html` after
+  `finance-cycle.js`, before `finance-bridge.js`.
+  - Constants: `LATE_FEE_RENT/LOAN/SUBSCRIPTION/TAX`, `MAX_MISSES_PER_LOGIN`,
+    plus a `MISSES_TO_CONSEQUENCE` map so the UI doesn't hardcode "3".
+  - **`getBills()`** — sync, read-only. Merges recurring + loans + CC minimums +
+    property taxes into one array via four `_collect*Bills()` helpers.
+  - **`getBillsSummary()`** — totals, counts, and `shortfall` for the banner.
+  - **`getBill(id, type)`** — lookup convenience for `payBill()`.
+  - Helpers: `_currentBillMonth()`, `_getLateFee()`, `_accountBalance()`.
+- **Decisions:** CC `lateFee` surfaces as 0 (the cycle already adds
+  `CC_LATE_FEE_FIRST/REPEAT` to the card balance — surfacing it again would
+  double-charge). Loans use `Math.min(monthlyPayment, remainingBalance)` so a
+  final payment doesn't overcharge. Tax fields read off the *property* record
+  (`taxAutopay`/`taxPaymentStatus`/`taxDueSince`).
+- **KNOWN GAP:** step 1's migration never backfilled the property-side tax
+  fields. `getBills()` is safe today (defaults via `|| 'paid'` / `=== true`),
+  but the backfill is owed before the step 7 cycle rewrite.
+
+### Step 3 — Bills view UI, read-only (DONE)
+- **`elxabooks.js`** — Bills nav item added at the top of the Finance section
+  with a red overdue badge (`eb-nav-badge`, hidden at zero). New `eb-bills-`
+  view container + `renderView()` case.
+  - **`renderBills()`** — three sections: Past Due, Due This Month, Paid This
+    Month (dimmed). Empty state when no bills exist. Guarded if `getBills`
+    is missing.
+  - **`_renderShortfallBanner()`** — red "You're §X short this month" when
+    `shortfall > 0`, green all-clear otherwise. This is the pre-eviction
+    warning that didn't exist before.
+  - **`_renderBillCard()`** — name, type, source account, amount, late fee,
+    autopay status, and the danger line ("Missed 2× — 1 more until eviction").
+  - Helpers: `_billTypeLabel()`, `_updateBillsBadge()`.
+- **`css/programs/elxabooks.css`** — ~145 lines appended. House style (8px
+  radius, white cards, `#e2e8f0` borders). Status accents on `border-top`:
+  red overdue / amber due / green paid. Paid list dimmed to 0.6 opacity.
+- No buttons yet — read-only per the plan. Pay Now/Pay All Due land in step 5.
+
+### Step 4 — `payBill()` + forgiveness (DONE)
+- **`finance-bills.js`** — `payBill(billId, billType, sourceAccount)`, async. Validates
+  the bill exists, isn't already paid this month, and that funds cover
+  `amount + lateFee`. Routes to one of four payers. Returns
+  `{ success, message, amountPaid, lateFee, missCleared }`.
+  - `_markBillPaid()` — stamps `paymentStatus`/`lastPaidMonth`/`dueSince`, clears misses.
+  - `_chargeLateFee()` — charges the fee as its own transaction so it's visible in
+    history rather than folded into the payment amount.
+  - `_payRecurringBill` — direct balance move (rent, subscriptions).
+  - `_payLoanBill` — delegates to `payLoan()`, which already resets `missedPayments`
+    and applies the on-time score boost. Adds fee + stamping on top.
+  - `_payCreditBill` — delegates to `payCredit()`, which does NOT reset
+    `missedPayments` (the cycle owns that), so this clears it explicitly. No late fee
+    charged — the cycle already added it to the card balance.
+  - `_payTaxBill` — mirrors cycle step 6.25: move the balance here, then
+    `inventoryService.recordTaxPayment()` (which resets `taxesMissed` and saves).
+- **Forgiveness rule applied:** `missedPayments` → 0 outright (not a decrement), late
+  fee charged, credit score hit NOT reversed.
+- **`inventory-service.js`** — new `finance.billPaid` listener resets
+  `missedRentPayments` when rent is caught up, matching on `rentPaymentId` exactly like
+  the existing miss listener. **This is the phantom-eviction fix** — rent misses are
+  tracked in two places and previously only the finance side could clear.
+- **Beyond the plan:** `_payCreditBill` also unfreezes a card frozen for missed
+  minimums. A permanently frozen card is the same dead end as `missedPayments`, and
+  removing that cliff was the point of the feature. Revert if unwanted.
+- Nothing calls `payBill()` yet — buttons are step 5.
+
+### Bug fix — `autorenew` icon was never registered (pre-existing)
+- **`js/icon-config.js`** — `ElxaIcons.renderAction('autorenew')` had no registry
+  entry, and `renderAction` falls back to `mdi-help-circle` for unknown keys. The
+  **Subscriptions nav item has been rendering a `?` icon** since it was written.
+  Added `'autorenew': { mdi: 'mdi-autorenew' }` to the ElxaBooks actions block —
+  fixes the Subscriptions nav and the new autopay indicator.
+
+### Bug fix — Bond service was never persisting (unrelated to bill hub)
+
+- **`js/services/bond-service.js`** — `_loadBondData()` called
+  `registry.getUserState('bond')` and `_save()` called
+  `registry.setUserState('bond', ...)`. **Neither method exists on ElxaRegistry** —
+  it only has `getState`/`setState`. Both calls threw `TypeError` on every login
+  and every save, and the errors were swallowed by the surrounding try/catch, so
+  it failed silently. Renamed both to `getState`/`setState` (signatures match
+  exactly: `getState(key)` / `setState(key, value)`, both async).
+- **Impact:** bond progress has **never** saved since the service was written.
+  `_data` reset to `{ characters: {} }` on every single login. Any bond levels
+  players had built up were already gone — this fix starts persistence from here.
+- **Symptom to watch for (now resolved):**
+  `💛 Failed to load bond data, using defaults: TypeError: this.registry.getUserState is not a function`
+- **Note:** `setState` early-returns if no user is logged in, so bond saves during
+  the login window will silently no-op. Likely fine (the service loads on login),
+  but worth remembering if saves ever look flaky.
+
+### Design decisions locked in
+- **Forgiveness:** paying an overdue bill resets `missedPayments` to 0 outright.
+  Small late fee applies (rent $15 / loan $20 / sub $5 / tax $10 USD). Credit
+  score hit already taken is NOT reversed — consequence stays, cliff removed.
+- **Autopay defaults OFF** for all new bills, uniformly. Player opts in per bill.
+- **Grace window:** the cycle runs on login and processes every elapsed month in
+  a loop. A manual bill goes `due` on its first cycle (no miss, notification
+  fires) and only becomes a miss if a *second* cycle passes unpaid. Plus a hard
+  cap of 1 miss per bill per login batch — otherwise being away 3 months would
+  evict the player before they ever saw a bill.
+- Rent misses are tracked in **two** places (finance `missedPayments` and
+  inventory `missedRentPayments`). Both must reset on catch-up or a phantom
+  eviction fires.
+
 ## Session 61 — Desktop Widgets System
 
 ### Widget Service (NEW)

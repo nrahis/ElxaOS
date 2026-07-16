@@ -167,7 +167,9 @@ var CAREER_LADDER = {
     ]
 };
 
-const CANNED_COMPLETIONS = [
+// `var` (not `const`): this file is re-executed as a page script on every
+// visit, and a top-level `const` would throw "already been declared".
+var CANNED_COMPLETIONS = [
     "Great work! The issue has been resolved and everyone's happy. Well, almost everyone — Pushing Cat still looks suspicious.",
     "Ticket closed! Your approach was spot-on. Mrs. Snake-E sends her regards and a fresh cookie.",
     "Done and done! Mr. Snake-E himself nodded approvingly when he heard. That's basically a standing ovation from him.",
