@@ -1,0 +1,93 @@
+.melody-studio {
+    --ms-edge: #394949;
+    --ms-ink: #f0eee1;
+    --ms-accent: #f3bf70;
+    box-sizing: border-box;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    color: var(--ms-ink);
+    background: #1b2526;
+    font: 14px Barlow, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+    container-type: inline-size;
+}
+.melody-studio * { box-sizing: border-box; }
+.melody-studio button, .melody-studio select, .melody-studio input {
+    border: 1px solid #556363; border-radius: 4px; background: #303e40; color: var(--ms-ink);
+    padding: 5px 9px; font: inherit;
+}
+.melody-studio button { cursor: pointer; }
+.melody-studio button:disabled { opacity: .45; cursor: default; }
+.melody-studio button:not(:disabled):hover, .melody-studio select:hover { border-color: #d3cba9; }
+.melody-studio :focus-visible { outline: 2px solid white; outline-offset: 1px; z-index: 1; }
+.melody-studio label { display: inline-flex; align-items: center; gap: 5px; }
+.ms-library, .ms-transport, .ms-routing, .ms-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ms-settings[hidden] { display: none; }
+.ms-settings input[type=number] { width: 4.5em; }
+.ms-settings { padding: 8px; background: #263233; border: 1px solid var(--ms-edge); border-radius: 4px; }
+.ms-group { display: inline-flex; align-items: center; gap: 4px; }
+.ms-bars { border-left: 1px solid var(--ms-edge); padding-left: 8px; margin-left: auto; }
+.ms-bars select { color: var(--ms-accent); }
+.melody-studio .ms-tool, .melody-studio .ms-loop {
+    display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 4px;
+    border: 1px solid #556363; border-radius: 4px; background: #303e40; color: var(--ms-ink); cursor: pointer;
+}
+.ms-tool svg, .ms-loop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ms-loop { position: relative; }
+.ms-loop input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.ms-loop:has(input:focus-visible) { outline: 2px solid white; }
+.melody-studio .ms-loop:has(input:checked), .ms-transport .ms-tool[aria-expanded=true] { color: #b2efbd; border-color: #85ae91; }
+.ms-library { border-bottom: 1px solid var(--ms-edge); padding-bottom: 9px; }
+.ms-library label { flex: 1 1 180px; }
+.ms-library input { flex: 1; width: 120px; min-width: 60px; }
+.ms-library select { max-width: 180px; }
+.ms-transport { gap: 6px 12px; font-size: 12px; }
+.ms-transport select { height: 28px; padding: 2px 4px; }
+.ms-transport .ms-views { margin-left: auto; }
+.ms-transport output, .ms-scope, .ms-row-label, .ms-ruler { font-family: 'Consolas', monospace; }
+.ms-transport output { font-size: 12px; min-width: 53px; }
+.ms-transport input[type=range] { width: clamp(45px,7cqw,75px); padding: 0; accent-color: var(--ms-accent); }
+.melody-studio [data-action=play] { background: var(--ms-accent); color: #262b27; width: 34px; }
+.ms-tool[data-action=play] svg { fill: currentColor; }
+.ms-transport [aria-expanded=true], .ms-scope [aria-pressed=true] { color: #b2efbd; border-color: #85ae91; }
+.ms-sequence { background: #11191b; border: 1px solid #4b5959; border-radius: 5px; padding: 4px 5px 5px; overflow-x: auto; }
+.ms-grid { display: flex; flex-direction: column; touch-action: none; user-select: none; }
+.ms-row, .ms-ruler, .ms-bar-heads { display: grid; grid-template-columns: 34px repeat(var(--ms-steps),var(--ms-block)); gap: 2px; width: max-content; }
+.ms-row { padding: 1px 0; }
+.melody-studio .ms-bar-heads button { border: 0; border-left: 2px solid #657b79; border-radius: 0; background: #243232; color: #c4d0cb; text-align: left; padding: 3px 6px; font: 600 11px Barlow,'Segoe UI',sans-serif; }
+.melody-studio .ms-bar-heads button[aria-pressed=true] { color: var(--ms-accent); border-color: var(--ms-accent); background: #39382f; }
+.ms-ruler { height: 17px; text-align: center; font-size: 10px; color: #97a6a3; }
+.ms-row-label { font-size: 10px; color: var(--note); align-self: stretch; align-content: center; text-align: right; padding-right: 5px; position: sticky; left: 0; z-index: 1; background: #11191b; }
+.ms-drum:nth-last-child(2) { margin-top: 5px; border-top: 1px solid #4b5959; padding-top: 4px; }
+.melody-studio .ms-cell { width: var(--ms-block); height: var(--ms-block); padding: 0; background: #273233; border: 0; border-radius: 2px; }
+.melody-studio .ms-cell.ms-downbeat { border-left: 1px solid #657b79; }
+.melody-studio .ms-cell.ms-beat { background: #303d3e; }
+.melody-studio .ms-cell.ms-other[aria-pressed=false] { background-image: radial-gradient(circle,var(--note) 1.5px,transparent 2.5px); }
+.melody-studio .ms-cell:hover { box-shadow: inset 0 0 0 1px var(--note); }
+.melody-studio .ms-cell[aria-pressed=true] { background: var(--note); box-shadow: inset 0 -2px 0 #0002; }
+.ms-ruler .ms-lit { color: #fff; background: #526462; border-radius: 2px; }
+.ms-cell.ms-lit { outline: 1px solid #ecf7e68c; outline-offset: -1px; filter: brightness(1.22); }
+.ms-scope { display: flex; align-items: center; position: relative; gap: 12px; background: #10251c; color: #b6efb8; padding: 7px 10px; border: 1px solid #47644f; border-radius: 5px; }
+.ms-scope[hidden] { display: none; }
+.ms-footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.ms-footer .ms-scope { flex: 1.2 1 270px; min-width: 0; }
+.ms-footer .ms-routing { flex: 1 1 270px; gap: 5px; align-content: center; }
+.ms-scope > div { flex: none; display: grid; gap: 3px; }
+.ms-scope-title { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.ms-scope strong { font-size: 14px; }
+.ms-scope button { padding: 2px 6px; background: #284032; font-size: 11px; }
+.ms-scope canvas { flex: 1; min-width: 0; height: 62px; background-image: linear-gradient(#37563d66 1px, transparent 1px), linear-gradient(90deg,#37563d66 1px,transparent 1px); background-size: 10% 25%; }
+.ms-scope small { position: absolute; right: 14px; bottom: 7px; font-size: 9px; background: #10251c; }
+.ms-routing > div { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ms-routing small { font-size: 12px; color: #bdcbc7; }
+.ms-routing [data-action=assign] { border-color: var(--ms-accent); color: #ffda9f; }
+.ms-status { color: #c3cdc9; font-size: 12px; min-height: 15px; }
+@container (max-width: 520px) {
+    .ms-library label { flex-basis: 100%; }
+    .ms-transport { gap: 6px; }
+    .ms-bars { border: 0; padding-left: 0; margin-left: 0; }
+    .ms-routing > div { flex-basis: 100%; }
+}

@@ -387,36 +387,44 @@ class InstallerService {
         const confirmed = confirm(`Are you sure you want to uninstall ${programInfo.name}?`);
         if (!confirmed) return;
 
-        // Remove from installed programs
-        this.installedPrograms.delete(programId);
-        await this.saveInstalledPrograms();
+        if (await this.removeInstalledPrograms(new Set([programId]))) {
+            this.showMessage(`${programInfo.name} has been uninstalled.`, 'success');
+        } else {
+            this.showMessage('Could not finish uninstalling the program.', 'error');
+        }
+    }
 
-        // Find and delete the .lnk shortcut file from Desktop folder
-        const desktopFiles = this.fileSystem.listContents(['root', 'Desktop']);
-        const shortcutFile = desktopFiles.find(file => {
-            if (file.name.endsWith('.lnk')) {
-                try {
-                    const shortcutData = JSON.parse(file.content);
-                    return shortcutData.programId === programId;
-                } catch (e) {
-                    return false;
-                }
+    async removeInstalledPrograms(programIds) {
+        if (!programIds.size) return false;
+        const desktop = ['root', 'Desktop'];
+        for (const file of this.fileSystem.listContents(desktop)) {
+            if (file.type !== 'file' || !file.name.toLowerCase().endsWith('.lnk')) continue;
+            let link;
+            try {
+                link = JSON.parse(file.content);
+            } catch {
+                continue;
             }
+            if (link?.type === 'program_shortcut' && programIds.has(link.programId)) {
+                if (!this.fileSystem.deleteItem(desktop, file.name)) return false;
+            }
+        }
+        if (!await this.fileSystem.whenSaved()) return false;
+
+        const removed = new Map();
+        for (const id of programIds) {
+            if (!this.installedPrograms.has(id)) continue;
+            removed.set(id, this.installedPrograms.get(id));
+            this.installedPrograms.delete(id);
+        }
+        if (!await this.saveInstalledPrograms()) {
+            for (const [id, info] of removed) this.installedPrograms.set(id, info);
             return false;
-        });
-
-        if (shortcutFile) {
-            // Move the shortcut file to Recycle Bin
-            this.fileSystem.deleteItem(['root', 'Desktop'], shortcutFile.name);
         }
-
-        // Unregister from system
-        if (elxaOS.installedPrograms) {
-            delete elxaOS.installedPrograms[programId];
-        }
-
-        this.showMessage(`${programInfo.name} has been uninstalled.`, 'success');
+        const os = this.osInstance || elxaOS;
+        for (const id of programIds) delete os.installedPrograms[id];
         this.eventBus.emit('desktop.changed');
+        return true;
     }
 
     async saveInstalledPrograms() {
@@ -428,8 +436,10 @@ class InstallerService {
             if (this.registry && this.registry.isLoggedIn()) {
                 await this.registry.setState('installedPrograms', data);
             }
+            return true;
         } catch (error) {
             console.error('Failed to save installed programs:', error);
+            return false;
         }
     }
 
@@ -480,10 +490,8 @@ class InstallerService {
             const count = this.installedPrograms.size;
             console.log('\ud83d\udce6 Installed programs loaded: ' + count + ' program' + (count === 1 ? '' : 's'));
 
-            // Single desktop refresh after all programs are registered
-            if (count > 0) {
-                this.eventBus.emit('desktop.changed');
-            }
+            // An empty registry also matters: old store shortcuts may still be on disk.
+            this.eventBus.emit('desktop.changed');
         } catch (error) {
             console.error('Failed to load installed programs:', error);
         }
@@ -519,8 +527,10 @@ class SimpleGame {
     }
 
     launch(programInfo) {
-        // Check game type and launch appropriate game
-        const gameType = this.gameData.type || 'target_game';
+        // The installer ID also identifies Orbit Adders on older saved shortcuts.
+        const gameType = /^installed_orbit_adders_\d+$/.test(programInfo.id)
+            ? 'orbit_adders'
+            : this.gameData.type || 'target_game';
         
         switch (gameType) {
 
@@ -599,6 +609,12 @@ class SimpleGame {
                     return null;
                 }
 
+            case 'orbit_adders':
+                return new OrbitAdders(this.windowManager).launch();
+
+            case 'soda_split':
+                return new SodaSplit(this.windowManager).launch();
+
             case 'paddle_panic':
                 if (typeof PaddlePanic !== 'undefined') {
                     const paddlePanic = new PaddlePanic(this.windowManager, this.gameData);
@@ -618,6 +634,18 @@ class SimpleGame {
                     alert('SnakeTunes not available. Please check if the app files are loaded.');
                     return null;
                 }
+
+            case 'after-hours':
+                return new AfterHoursRadio(elxaOS).launch();
+
+            case 'melody-studio':
+                return new MelodyStudioProgram(elxaOS).launch();
+
+            case 'cursor-workshop':
+                return new CursorWorkshopProgram(elxaOS).launch();
+
+            case 'homepage-builder':
+                return new HomePageBuilderProgram(elxaOS).launch();
 
             case 'pixel-studio':
                 if (typeof PixelStudioProgram !== 'undefined') {
@@ -640,7 +668,6 @@ class SimpleGame {
                 }
 
             case 'target_game':
-            default:
                 // Launch Target game (existing implementation)
                 const windowId = `game-${programInfo.id}-${Date.now()}`;
                 const windowContent = this.createGameInterface();
@@ -654,6 +681,10 @@ class SimpleGame {
                 
                 this.setupGameEvents(windowId);
                 return windowId;
+
+            default:
+                ElxaUI.showMessage(`This desktop cannot launch ${programInfo.name}. Reload ElxaOS and try again.`, 'error');
+                return null;
         }
     }
 

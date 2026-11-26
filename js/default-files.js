@@ -11,6 +11,14 @@ const ELXAOS_DEFAULT_FOLDERS = [
     { path: ['root', 'Pictures'],  name: 'Screenshots' },
 ];
 
+const RMY_WELCOME = `{
+    // Give the duck a name, then click Run.
+    define public string ($name) "Mallard";
+    return "Hello from RMY!";
+    return join($name, " says quack!");
+    return 0;
+}`;
+
 const ELXAOS_DEFAULT_FILES = [
     // --- Desktop files ---
     {
@@ -32,37 +40,28 @@ const ELXAOS_DEFAULT_FILES = [
     },
     {
         path: ['root', 'Documents', 'Code'],
-        name: 'My First Code.elxa',
-        content: `// My First ElxaCode Program! 🚀
-    // Double-click this file or open it with ElxaCode!
-
-    print "Hello, World!"
-    print "I'm learning to code!"
-
-    // Try these special keywords:
-    abby
-    cat
-    duck
-    elxa
-
-    // Let's do some math:
-    add 10 + 5
-    subtract 20 - 3
-
-    // Variables are fun:
-    var myname = "Super Coder"
-    print "Hello, " + myname
-
-    // Conditionals:
-    if myname == "Super Coder"
-        print "You are amazing!"
-        cat
-    else
-        print "Keep coding!"
-    end
-
-    print "Great job coding!"
-    duck`
+        name: 'My First Code.rmy',
+        content: RMY_WELCOME
+    },
+    {
+        path: ['root', 'Documents', 'Code'],
+        name: 'Follow the Mouse.rmy',
+        content: `{
+    // Hold the left mouse button to move the blue box.
+    define public list ($a) [x:20,y:20,right:30,bottom:30];
+    function follow()
+    {
+        if ($3:1) {
+            $a[x]=$4;
+            $a[y]=$5;
+        };
+        $a[right]=math.add($a[x],10);
+        $a[bottom]=math.add($a[y],10);
+    }
+    Create-Element window 2 { -title="Follow the Mouse"; -size (640 480); };
+    Create-Element box ($a[x] $a[y]) ($a[right] $a[bottom]) 2 -fill "3366CC";
+    update { follow(); };
+}`
     },
 
     // --- Desktop shortcuts ---

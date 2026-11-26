@@ -165,7 +165,7 @@ class PixelStudioProgram {
             windowId,
             '<span class="mdi mdi-palette elxa-icon-ui"></span> Pixel Studio',
             content,
-            { width: '920px', height: '660px' }
+            { width: '920px', height: '660px', storeApp: true }
         );
 
         // Handle window close via eventBus
@@ -1424,7 +1424,7 @@ class PixelStudioProgram {
         }
     }
 
-    _doSave(filename) {
+    async _doSave(filename) {
         if (!this.fileSystem) {
             if (typeof elxaOS !== 'undefined' && elxaOS.fileSystem) {
                 this.fileSystem = elxaOS.fileSystem;
@@ -1438,15 +1438,14 @@ class PixelStudioProgram {
         var imageData = this._mainCanvas.toDataURL('image/png');
         var savePath = ['root', 'Pictures'];
 
-        var existingFile = this.fileSystem.getFile(savePath, filename);
-        if (existingFile) {
-            this.fileSystem.updateFileContent(savePath, filename, imageData);
-        } else {
-            this.fileSystem.createFile(savePath, filename, imageData);
+        if (!this.fileSystem.createFile(savePath, filename, imageData)) {
+            ElxaUI.showMessage('Save failed. Check the folder and filename.', 'error');
+            return;
         }
 
         this._filename = filename;
         this._saved = true;
+        if (!await this.fileSystem.whenSaved()) { this._saved = false; return; }
 
         if (typeof elxaOS !== 'undefined' && elxaOS.showToast) {
             elxaOS.showToast('Saved ' + filename, 'success');
@@ -1458,7 +1457,7 @@ class PixelStudioProgram {
         var html = '<div class="ps-new-dialog">' +
             '<h3><span class="mdi mdi-content-save"></span> Save As</h3>' +
             '<label>Filename</label>' +
-            '<input type="text" class="ps-save-filename" value="' + defaultName + '" spellcheck="false">' +
+            '<input type="text" class="ps-save-filename" value="' + ElxaUI.escapeText(defaultName) + '" spellcheck="false">' +
             '<div style="color:#888;font-size:10px;margin-bottom:8px">Saves to Pictures folder as PNG</div>' +
             '<div class="ps-dialog-btns">' +
             '<button class="ps-dialog-btn ps-btn-cancel" data-action="cancel-dialog">Cancel</button>' +
@@ -1504,9 +1503,9 @@ class PixelStudioProgram {
             '<h3><span class="mdi mdi-folder-open"></span> Open from Pictures</h3>' +
             '<div class="ps-open-file-list" style="max-height:200px;overflow-y:auto;margin-bottom:10px">';
         for (var i = 0; i < imageFiles.length; i++) {
-            html += '<div class="ps-open-file-item" data-filename="' + imageFiles[i].name + '" ' +
+            html += '<div class="ps-open-file-item" data-filename="' + ElxaUI.escapeText(imageFiles[i].name) + '" ' +
                 'style="padding:4px 6px;cursor:pointer;border-radius:3px;font-size:11px;display:flex;align-items:center;gap:4px">' +
-                '<span class="mdi mdi-file-image" style="color:#7a7aff"></span> ' + imageFiles[i].name + '</div>';
+                '<span class="mdi mdi-file-image" style="color:#7a7aff"></span> ' + ElxaUI.escapeText(imageFiles[i].name) + '</div>';
         }
         html += '</div>' +
             '<div class="ps-dialog-btns">' +

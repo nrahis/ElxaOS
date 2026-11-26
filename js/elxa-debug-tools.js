@@ -147,7 +147,7 @@ class ElxaOSDebugTools {
             if (typeof elxaOS !== 'undefined' && elxaOS.fileSystem) {
                 elxaOS.fileSystem.root = backup.filesystem;
                 elxaOS.fileSystem.restoreDateObjects(elxaOS.fileSystem.root);
-                elxaOS.fileSystem.saveToStorage();
+                if (!await elxaOS.fileSystem.saveToStorage()) return false;
                 console.log('📦 FileSystem restored');
             }
             if (backup.settings) {
@@ -159,18 +159,18 @@ class ElxaOSDebugTools {
         }
         // v1 backup (localStorage era)
         else if (backup.data) {
-            Object.entries(backup.data).forEach(([key, value]) => {
+            for (const [key, value] of Object.entries(backup.data)) {
                 if (key === 'elxaOS-files' && typeof elxaOS !== 'undefined') {
                     // Put filesystem into memory + IndexedDB
                     elxaOS.fileSystem.root = JSON.parse(value);
                     elxaOS.fileSystem.restoreDateObjects(elxaOS.fileSystem.root);
-                    elxaOS.fileSystem.saveToStorage();
+                    if (!await elxaOS.fileSystem.saveToStorage()) return false;
                     console.log('📦 Migrated v1 FileSystem to IndexedDB');
                 } else {
                     localStorage.setItem(key, value);
                     console.log(`📦 Restored: ${key}`);
                 }
-            });
+            }
         }
 
         console.log('✅ Restore complete — refresh page');

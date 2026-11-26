@@ -1,7 +1,74 @@
-**Your desktop has mail!** Right-click an empty spot on the desktop and choose **Widgets**. Pick a size and drag your widget wherever you like.
+## Firmware & hardware
 
-• **ElxaMail** — See how many messages are waiting, peek at the newest unread subject, or put a mini inbox on your desktop. Sign in to ElxaMail once after updating to connect your mailbox.
-• **ElxaBooks Pro** — Is there enough § in checking for your next bill? Click your balance to open Accounts, or click a bill to jump to Bills.
-• **Music, art, and games** — Find SnakeTunes and Pixel Studio in the ElxaStore. Then see how many hidden snakes you can flag in Scale Sweeper.
-• **Frosted glass** — Open Personalize → Color Schemes, turn on transparency, and move the slider until your wallpaper peeks through.
-• **Notepad** — Pick a font before your first word. If you close a note with unsaved edits, Notepad gives you a chance to save it.
+### Tune the processor
+Open **BIOS → Diagnostics** to set the CPU clock and fan profile. Compare your last two runs to see when the processor starts throttling.
+
+### Swap memory sticks
+Install a DIMM in slot A or B. Compare one 8 GB stick with two 4 GB sticks in the memory benchmark.
+
+### Diagnose a fan warning
+Simulate a disconnected CPU fan to hear the three-beep POST code. Press **Shift+B** to inspect its RPM or **F1** to continue for one boot.
+
+### Set a charge limit
+Choose 80% in BIOS Setup. Battery Center shows when the battery reaches the firmware limit.
+
+### Disable the network adapter
+Turn off ElxaNet in BIOS and the desktop Wi-Fi panel explains why scanning stopped. Your saved networks return when you enable it again.
+
+### Start from the Service USB
+Connect the service stick and use **F8** during startup to boot into ElxaDOS.
+
+## Desktop & personalization
+
+### Draw your own cursor
+Install Cursor Workshop from the ElxaStore, draw a pointer, test its click point, and apply a saved set to your desktop.
+
+### Find a typeface
+Personalize includes twelve new coding, space, and science fonts. Preview numbers and symbols as you choose.
+
+## Web & apps
+
+### Build a home on Xeocities
+In HomePage Builder, give each page its own layout, gallery, and colors. Publish the pages together and find your site in Snoogle.
+
+### Give each page its own address
+Add named pages with navigation links. Visitors can open a page directly from its Snoogle address.
+
+## Games & radio
+
+### Tune in after hours
+Find Snakesia After Hours in the ElxaStore. Tune to **94.3** for The Night Shift, **102.5** for Player Two, or **106.3** for Mr. Snake-e’s Workbench.
+
+### Soda Split 2048
+Split and combine jelly cubes across three courses. Infinity Mode starts at 2048 and saves your last cleared gate.
+
+### Orbit Adders
+Drop tiles into five lanes. Build a chain using the Doubles or Fibonacci rule and try to beat your saved score.
+
+## Files & console
+
+### Pick up where you left off
+File Explorer remembers your Icon or List view. Move files directly and recover items from the Recycle Bin even when another file has the same name.
+
+### Run scripts in D.U.C.K.
+Use expressions, variables, conditions, and loops at the prompt, or save a script in Notepad and run it by filename.
+
+## Previously in 5.1
+
+### Your desktop has mail
+Right-click an empty spot on the desktop and choose **Widgets**. Resize or move ElxaMail to see unread messages. Sign in to ElxaMail once to connect your mailbox.
+
+### ElxaBooks Pro
+Click the balance widget to open Accounts, or choose a bill to jump to Bills.
+
+### Music, art, and games
+Find SnakeTunes and Pixel Studio in the ElxaStore. Flag hidden snakes in Scale Sweeper.
+
+### Make your computer sing
+Install Melody Studio, layer instruments over drums, and use a favorite bar as your startup chime.
+
+### Frosted glass
+Open **Personalize → Color Schemes**, turn on transparency, and adjust how much wallpaper shows through.
+
+### Notepad
+Choose a font before typing. Closing a note with unsaved edits gives you a chance to save it.

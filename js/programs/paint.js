@@ -105,7 +105,7 @@ class PaintProgram {
         
         const window = this.windowManager.createWindow(
             documentId,
-            `${ElxaIcons.render('paint', 'ui')} ${title}`,
+            `${ElxaIcons.render('paint', 'ui')} ${ElxaUI.escapeText(title)}`,
             windowContent,
             { width: '1000px', height: '700px', x: '50px', y: '50px' }
         );
@@ -1477,7 +1477,7 @@ class PaintProgram {
         const title = paintDoc.filename || `Untitled Image ${documentId.split('-').pop()}`;
         const unsavedMarker = paintDoc.saved ? '' : '*';
         
-        titleElement.innerHTML = `${ElxaIcons.render('paint', 'ui')} ${title}${unsavedMarker}`;
+        titleElement.innerHTML = `${ElxaIcons.render('paint', 'ui')} ${ElxaUI.escapeText(title)}${unsavedMarker}`;
     }
 
     // File operations (working implementations)
@@ -1520,8 +1520,8 @@ class PaintProgram {
                                 }
                             }
                             
-                            return `<div class="file-item" data-filename="${file.name}">
-                                ${ElxaIcons.renderFileType('.png', 'ui')} ${file.name}
+                            return `<div class="file-item" data-filename="${ElxaUI.escapeText(file.name)}">
+                                ${ElxaIcons.renderFileType('.png', 'ui')} ${ElxaUI.escapeText(file.name)}
                                 <div class="file-info">Modified: ${modifiedDate}</div>
                             </div>`;
                         }).join('')}
@@ -1632,7 +1632,7 @@ class PaintProgram {
         img.src = imageData;
     }
 
-    saveDocument(documentId) {
+    async saveDocument(documentId) {
         const paintDoc = this.documents.get(documentId);
         
         if (paintDoc.filename) {
@@ -1643,19 +1643,18 @@ class PaintProgram {
             const imageData = canvas.toDataURL('image/png');
             
             const savePath = this.documentPaths.get(documentId) || ['root', 'Pictures'];
-            const existingFile = this.fileSystem.getFile(savePath, paintDoc.filename);
-            
-            if (existingFile) {
-                console.log('🎨 Updating existing image:', paintDoc.filename);
-                this.fileSystem.updateFileContent(savePath, paintDoc.filename, imageData);
-            } else {
-                console.log('🖼️ Creating new image:', paintDoc.filename);
-                this.fileSystem.createFile(savePath, paintDoc.filename, imageData);
+            if (!this.fileSystem.createFile(savePath, paintDoc.filename, imageData)) {
+                this.showMessage('Save failed. Check the folder and filename.', 'error');
+                return;
             }
-            
+
             paintDoc.saved = true;
             this.updateStatus(documentId);
             this.updateWindowTitle(documentId);
+            if (!await this.fileSystem.whenSaved()) {
+                this.markUnsaved(documentId);
+                return;
+            }
             this.showMessage(`Saved ${paintDoc.filename}`, 'success');
         } else {
             this.showSaveAsDialog(documentId);
@@ -1680,7 +1679,7 @@ class PaintProgram {
                 <div class="dialog-body">
                     <div class="save-form">
                         <label>Filename:</label>
-                        <input type="text" class="filename-input" value="${paintDoc.filename || ('Untitled' + defaultExt)}" placeholder="Enter filename">
+                        <input type="text" class="filename-input" value="${ElxaUI.escapeText(paintDoc.filename || ('Untitled' + defaultExt))}" placeholder="Enter filename">
                         <div class="save-location">Save to: ${locationName} folder</div>
                         <div class="format-info">
                             ℹ️ Image will be saved as PNG format
@@ -1707,7 +1706,7 @@ class PaintProgram {
         });
     }
 
-    saveWithFilename(documentId) {
+    async saveWithFilename(documentId) {
         const dialog = document.querySelector('.save-dialog');
         const filename = dialog.querySelector('.filename-input').value.trim();
         
@@ -1732,24 +1731,22 @@ class PaintProgram {
         const savePath = this.documentPaths.get(documentId) || ['root', 'Pictures'];
         const existingFile = this.fileSystem.getFile(savePath, finalFilename);
         
-        if (existingFile) {
-            if (confirm(`File "${finalFilename}" already exists. Do you want to overwrite it?`)) {
-                console.log('🎨 Overwriting existing image:', finalFilename);
-                this.fileSystem.updateFileContent(savePath, finalFilename, imageData);
-            } else {
-                return;
-            }
-        } else {
-            console.log('🖼️ Creating new image:', finalFilename);
-            this.fileSystem.createFile(savePath, finalFilename, imageData);
+        if (existingFile && !confirm('Overwrite "' + finalFilename + '"?')) return;
+        if (!this.fileSystem.createFile(savePath, finalFilename, imageData)) {
+            this.showMessage('Save failed. Check the folder and filename.', 'error');
+            return;
         }
-        
+
         paintDoc.filename = finalFilename;
         paintDoc.saved = true;
         this.updateStatus(documentId);
         this.updateWindowTitle(documentId);
         
         dialog.remove();
+        if (!await this.fileSystem.whenSaved()) {
+            this.markUnsaved(documentId);
+            return;
+        }
         this.showMessage(`Saved as ${finalFilename}`, 'success');
     }
 
@@ -1915,7 +1912,7 @@ class PaintProgram {
                 <div class="dialog-body">
                     <div class="save-form">
                         <label>Filename:</label>
-                        <input type="text" class="filename-input export-filename" value="${baseName}" spellcheck="false">
+                        <input type="text" class="filename-input export-filename" value="${ElxaUI.escapeText(baseName)}" spellcheck="false">
                         <label>Scale:</label>
                         <select class="export-scale-select" style="padding:4px 6px;font-size:11px;border:1px inset var(--windowBorder,#c0c0c0);background:var(--windowBg,white);color:var(--menuText,#333)">
                             ${scales.map(s => {

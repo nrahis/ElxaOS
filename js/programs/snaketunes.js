@@ -44,7 +44,7 @@ class SnakeTunesProgram {
             windowId,
             '<span class="mdi mdi-music elxa-icon-ui"></span> SnakeTunes',
             '<div class="snaketunes-app" id="' + windowId + '-app">Loading...</div>',
-            { width: '820px', height: '560px' }
+            { width: '820px', height: '560px', storeApp: true }
         );
 
         // Detach UI listeners when the window closes.

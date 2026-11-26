@@ -266,10 +266,10 @@ class Taskbar {
 
         // --- Top-level pinned items ---
         html += this._menuItem('computer', 'mdi-monitor', 'My Computer');
-        html += this._menuItemBrowser('browser', 'mdi-web', 'Snoogle Browser');
+        html += this._menuItem('browser', 'browser', 'Snoogle Browser');
         html += this._menuItem('messenger', 'mdi-chat', 'Messenger');
         html += this._menuItemSite('elxamail.ex', 'mdi-email', 'ElxaMail');
-        html += this._menuItemSite('fsb.ex', 'mdi-bank', 'First Snakesian Bank');
+        html += this._menuItemSite('fsb.ex', 'fsb', 'First Snakesian Bank');
         html += this._menuItemSite('snakesian-cards.ex', 'mdi-cards-outline', 'Card Exchange');
         html += this._menuItemSite('snake-e.corp.ex/portal', 'mdi-badge-account', 'Employee Portal');
 
@@ -297,16 +297,16 @@ class Taskbar {
     }
 
     _menuItem(program, icon, label) {
-        return `<div class="start-menu-item" data-program="${program}"><span class="mdi ${icon} elxa-icon-ui"></span> ${label}</div>`;
+        return `<div class="start-menu-item" data-program="${program}">${this._menuIcon(icon)} ${label}</div>`;
     }
 
-    _menuItemBrowser(program, icon, label) {
-        // For programs that are actual registered programs (like 'browser')
-        return `<div class="start-menu-item" data-program="${program}"><span class="mdi ${icon} elxa-icon-ui"></span> ${label}</div>`;
+    _menuIcon(icon) {
+        if (ElxaIcons.customIcons[icon]) return ElxaIcons.render(icon, 'desktop');
+        return `<span class="mdi ${icon} elxa-icon-ui"></span>`;
     }
 
     _menuItemSite(url, icon, label) {
-        return `<div class="start-menu-item" data-browser-url="${url}"><span class="mdi ${icon} elxa-icon-ui"></span> ${label}</div>`;
+        return `<div class="start-menu-item" data-browser-url="${url}">${this._menuIcon(icon)} ${label}</div>`;
     }
 
     _menuAction(action, icon, label) {

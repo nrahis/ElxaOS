@@ -13,6 +13,13 @@
         return '<span class="mdi ' + cls + ' elxa-icon-ui"></span>';
     }
 
+    function appIcon(app) {
+        if (typeof ElxaIcons !== 'undefined' && ElxaIcons.customIcons[app.id]) {
+            return ElxaIcons.render(app.id, 'desktop');
+        }
+        return '<span class="mdi ' + app.icon + '"></span>';
+    }
+
     // ===== CATEGORIES =====
     var CATEGORIES = [
         { id: 'all', label: 'All Apps', icon: 'mdi-apps' },
@@ -100,18 +107,17 @@
         },
 
         // ===== OWNERSHIP =====
-        isInstalled: function(appId) {
-            var app = this.getApp(appId);
-            if (!app) return false;
-            var appType = app.installerData.gameData.type;
-            if (this._installerReady()) {
-                try {
-                    for (var entry of elxaOS.installerService.installedPrograms) {
-                        if (entry[1].gameData && entry[1].gameData.type === appType) return true;
-                    }
-                } catch (e) { /* fall through */ }
+        installedIds: function(app) {
+            var ids = new Set();
+            if (!app || !this._installerReady()) return ids;
+            var type = app.installerData.gameData.type;
+            for (var [id, info] of elxaOS.installerService.installedPrograms) {
+                if (info.gameData?.type === type && (!info.source || info.source === 'elxastore')) ids.add(id);
             }
-            return false;
+            return ids;
+        },
+        isInstalled: function(appId) {
+            return this.installedIds(this.getApp(appId)).size > 0;
         },
         isOwned: function(appId) {
             var app = this.getApp(appId);
@@ -274,7 +280,7 @@
 
             return '<div class="es-app-card" data-id="' + app.id + '">' +
                 '<div class="es-card-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' +
-                    '<span class="mdi ' + app.icon + '"></span>' +
+                    appIcon(app) +
                 '</div>' +
                 '<div class="es-card-info">' +
                     '<div class="es-card-name">' + app.name + statusBadge + '</div>' +
@@ -291,7 +297,7 @@
         _renderComingSoonCard: function(app) {
             return '<div class="es-app-card es-coming-soon">' +
                 '<div class="es-card-icon" style="background:' + (app.heroColor || '#666') + '">' +
-                    '<span class="mdi ' + app.icon + '"></span>' +
+                    appIcon(app) +
                 '</div>' +
                 '<div class="es-card-info">' +
                     '<div class="es-card-name">' + app.name + ' <span class="es-badge es-badge-soon">' + mdi('clock-outline') + ' Coming Soon</span></div>' +
@@ -327,7 +333,7 @@
 
             // Hero
             html += '<div class="es-detail-hero" style="background:' + (app.heroColor || '#1a73e8') + '">' +
-                '<div class="es-detail-hero-icon"><span class="mdi ' + app.icon + '"></span></div>' +
+                '<div class="es-detail-hero-icon">' + appIcon(app) + '</div>' +
                 '<div class="es-detail-hero-info">' +
                     '<h1 class="es-detail-name">' + app.name + '</h1>' +
                     '<div class="es-detail-author">' + app.author + '</div>' +
@@ -451,7 +457,7 @@
                         var app = installed[i];
                         html += '<div class="es-library-item" data-id="' + app.id + '">' +
                             '<div class="es-library-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' +
-                                '<span class="mdi ' + app.icon + '"></span>' +
+                                appIcon(app) +
                             '</div>' +
                             '<div class="es-library-info">' +
                                 '<div class="es-library-name">' + app.name + '</div>' +
@@ -473,7 +479,7 @@
                         var oapp = ownedNotInstalled[j];
                         html += '<div class="es-library-item" style="opacity:0.75" data-id="' + oapp.id + '">' +
                             '<div class="es-library-icon" style="background:' + (oapp.heroColor || '#1a73e8') + '">' +
-                                '<span class="mdi ' + oapp.icon + '"></span>' +
+                                appIcon(oapp) +
                             '</div>' +
                             '<div class="es-library-info">' +
                                 '<div class="es-library-name">' + oapp.name + '</div>' +
@@ -593,7 +599,7 @@
             var self = this;
             var appType = app.installerData.gameData.type;
             var fakeSize = (Math.random() * 20 + 5).toFixed(1);
-            var iconDisplay = '<span class="mdi ' + app.icon + '"></span>';
+            var iconDisplay = appIcon(app);
 
             var overlay = document.createElement('div');
             overlay.className = 'es-inst-overlay';
@@ -680,23 +686,20 @@
             setTimeout(advanceStep, 400);
         },
 
-        _doInstall: function(overlay, app) {
+        _doInstall: async function(overlay, app) {
             var self = this;
             var success = false;
 
             if (typeof elxaOS !== 'undefined' && elxaOS.installerService) {
                 try {
-                    elxaOS.installerService.installProgram(app.installerData).then(function(result) {
-                        if (result) console.log('[ElxaStore] App installed:', app.name);
-                    });
-                    success = true;
+                    success = this.isInstalled(app.id) || await elxaOS.installerService.installProgram(app.installerData);
                 } catch (e) {
                     console.error('[ElxaStore] Install error:', e);
                 }
             }
 
             if (success) {
-                var iconDisplay = '<span class="mdi ' + app.icon + '"></span>';
+                var iconDisplay = appIcon(app);
                 var body = overlay.querySelector('#esInstBody');
                 body.innerHTML =
                     '<div class="es-inst-success">' +
@@ -755,7 +758,7 @@
 
         _showUninstallDialog: function(app) {
             var self = this;
-            var iconDisplay = '<span class="mdi ' + app.icon + '"></span>';
+            var iconDisplay = appIcon(app);
 
             var overlay = document.createElement('div');
             overlay.className = 'es-inst-overlay';
@@ -794,43 +797,14 @@
             });
         },
 
-        _doUninstall: function(overlay, app) {
+        _doUninstall: async function(overlay, app) {
             var self = this;
             var success = false;
-            var appType = app.installerData.gameData.type;
+            overlay.querySelector('#esUninstGo').disabled = true;
 
-            if (typeof elxaOS !== 'undefined' && elxaOS.installerService) {
+            if (this._installerReady()) {
                 try {
-                    var programId = null;
-                    for (var entry of elxaOS.installerService.installedPrograms) {
-                        if (entry[1].gameData && entry[1].gameData.type === appType) {
-                            programId = entry[0];
-                            break;
-                        }
-                    }
-                    if (programId) {
-                        elxaOS.installerService.installedPrograms.delete(programId);
-                        elxaOS.installerService.saveInstalledPrograms();
-                        // Remove .lnk shortcut
-                        if (elxaOS.fileSystem) {
-                            var files = elxaOS.fileSystem.listContents(['root', 'Desktop']);
-                            for (var i = 0; i < files.length; i++) {
-                                if (files[i].name && files[i].name.endsWith('.lnk')) {
-                                    try {
-                                        var data = JSON.parse(files[i].content);
-                                        if (data.programId === programId) {
-                                            elxaOS.fileSystem.deleteItem(['root', 'Desktop'], files[i].name);
-                                            break;
-                                        }
-                                    } catch (e) {}
-                                }
-                            }
-                        }
-                        if (elxaOS.installedPrograms) delete elxaOS.installedPrograms[programId];
-                        elxaOS.eventBus.emit('desktop.changed');
-                        success = true;
-                        console.log('[ElxaStore] Uninstalled:', app.name);
-                    }
+                    success = await elxaOS.installerService.removeInstalledPrograms(this.installedIds(app));
                 } catch (e) {
                     console.error('[ElxaStore] Uninstall error:', e);
                 }
@@ -855,7 +829,7 @@
                     '<div class="es-inst-error">' +
                         '<div class="es-inst-error-icon">' + mdi('close-circle') + '</div>' +
                         '<div class="es-inst-error-title">Uninstall Failed</div>' +
-                        '<div class="es-inst-error-msg">Could not find the installed app.</div>' +
+                        '<div class="es-inst-error-msg">Could not finish removing the app. Please try again.</div>' +
                         '<div class="es-inst-actions"><button class="es-inst-btn es-inst-btn-cancel" id="esUninstDone">Close</button></div>' +
                     '</div>';
             }

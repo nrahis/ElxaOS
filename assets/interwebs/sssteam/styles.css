@@ -16,6 +16,7 @@
 .sssteam-body * { box-sizing: border-box; }
 
 .sssteam-root {
+    container: sssteam / inline-size;
     background: #1b2838 !important;
     min-height: 100vh !important;
     width: 100% !important;
@@ -133,9 +134,9 @@
     overflow: hidden;
 }
 .sst-featured-img img {
+    display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
 }
 .sst-featured-info {
     padding: 20px;
@@ -188,7 +189,7 @@
 /* --- Game Grid --- */
 .sst-game-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
     gap: 12px;
     margin-bottom: 32px;
 }
@@ -205,7 +206,7 @@
     box-shadow: 0 4px 16px rgba(0,0,0,0.4);
 }
 .sst-card-img {
-    height: 100px;
+    aspect-ratio: 2 / 1;
     background: linear-gradient(135deg, #1e3a5f, #16202c);
     display: flex;
     align-items: center;
@@ -217,7 +218,7 @@
 .sst-card-img img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
 }
 .sst-card-body {
     padding: 10px 12px;
@@ -284,10 +285,10 @@
 }
 .sst-detail-hero {
     width: 55%;
+    align-self: flex-start;
     border-radius: 4px;
     overflow: hidden;
     background: linear-gradient(135deg, #1e3a5f, #0d1b2a);
-    min-height: 260px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -295,9 +296,9 @@
     position: relative;
 }
 .sst-detail-hero img {
+    display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
 }
 .sst-detail-sidebar {
     flex: 1;
@@ -391,6 +392,13 @@
     display: grid;
     grid-template-columns: 2fr 1fr;
     gap: 24px;
+}
+
+/* Snoogle's window can be much narrower than the desktop viewport. */
+@container sssteam (max-width: 580px) {
+    .sst-detail-header, .sst-featured { flex-direction: column; }
+    .sst-detail-hero, .sst-featured-img { width: 100%; }
+    .sst-detail-body { grid-template-columns: 1fr; }
 }
 .sst-detail-desc {
     background: rgba(0,0,0,0.15);

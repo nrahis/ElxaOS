@@ -390,11 +390,11 @@
     border: 1px outset var(--windowBorder, #808080);
 }
 
-.bdialog-btn:hover {
+.bdialog-btn:hover:enabled {
     transform: translateY(-1px);
 }
 
-.bdialog-btn:active {
+.bdialog-btn:active:enabled {
     border: 1px inset var(--windowBorder, #808080);
     transform: translateY(0);
 }
@@ -402,6 +402,12 @@
 .bdialog-btn-recharge {
     background: linear-gradient(to bottom, #ff6b35, #f7931e);
     color: white;
+}
+
+.bdialog-btn:disabled {
+    background: var(--buttonBg, #c0c0c0);
+    color: var(--disabledText, #555);
+    cursor: default;
 }
 
 .bdialog-btn-calibrate {

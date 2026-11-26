@@ -59,6 +59,7 @@ class NotepadProgram {
             path: path || ['root', 'Documents'],
             saved: !!filename,
             dirty: false,
+            editRevision: 0,
             hasFormatting: false,
             zoom: 100,
             listeners: new AbortController(),
@@ -70,7 +71,7 @@ class NotepadProgram {
         const html = this._buildUI(wid);
         this.windowManager.createWindow(
             wid,
-            ElxaIcons.render('notepad', 'ui') + ' ' + title,
+            ElxaIcons.render('notepad', 'ui') + ' ' + ElxaUI.escapeText(title),
             html,
             { width: '920px', height: '680px', x: '60px', y: '40px', beforeClose: () => this._confirmClose(wid) }
         );
@@ -677,6 +678,7 @@ class NotepadProgram {
     _markDirty(wid) {
         const doc = this._doc(wid);
         if (!doc) return;
+        doc.editRevision++;
         if (doc.dirty) return;
         doc.dirty = true;
         doc.saved = false;
@@ -690,7 +692,7 @@ class NotepadProgram {
         if (!winEl) return;
         const titleEl = winEl.querySelector('.window-title');
         const name = doc.filename || ('Untitled ' + wid.split('-').pop());
-        titleEl.innerHTML = ElxaIcons.render('notepad', 'ui') + ' ' + name + (doc.saved ? '' : '*');
+        titleEl.innerHTML = ElxaIcons.render('notepad', 'ui') + ' ' + ElxaUI.escapeText(name) + (doc.saved ? '' : '*');
     }
 
     // ===========================
@@ -701,6 +703,12 @@ class NotepadProgram {
         const editor = this._editor(wid);
         if (!editor) return;
         const doc = this._doc(wid);
+
+        if (/\.(ps1|bat)$/i.test(doc.filename || '') || (doc.path[1] === window.elxaOS?.serviceUsb?.name && /\.txt$/i.test(doc.filename))) {
+            editor.innerText = content;
+            this._updateStatusBar(wid);
+            return;
+        }
 
         // Try .enote JSON wrapper first
         if (content.trimStart().startsWith('{')) {
@@ -904,7 +912,7 @@ class NotepadProgram {
     _showOpenDialog(wid) {
         const files = this.fileSystem.listContents(['root', 'Documents']);
         const textFiles = files.filter(f =>
-            f.name.endsWith('.enote') || f.name.endsWith('.txt') || f.name.endsWith('.html') || f.name.endsWith('.rtf')
+            /\.(enote|txt|html|rtf|ps1)$/i.test(f.name)
         );
 
         if (textFiles.length === 0) {
@@ -917,9 +925,9 @@ class NotepadProgram {
             if (f.modified) {
                 try { modified = new Date(f.modified).toLocaleDateString(); } catch(e) {}
             }
-            return '<div class="np-dlg-file" data-fname="' + f.name + '">' +
+            return '<div class="np-dlg-file" data-fname="' + ElxaUI.escapeText(f.name) + '">' +
                 '<span class="np-dlg-file-icon">' + ElxaIcons.getFileIcon(f.name, 'ui') + '</span>' +
-                '<span class="np-dlg-file-name">' + f.name + '</span>' +
+                '<span class="np-dlg-file-name">' + ElxaUI.escapeText(f.name) + '</span>' +
                 '<span class="np-dlg-file-date">' + modified + '</span>' +
             '</div>';
         }).join('');
@@ -1020,7 +1028,7 @@ class NotepadProgram {
         return this._showSaveAsDialog(wid);
     }
 
-    _writeFile(wid, filename, path) {
+    async _writeFile(wid, filename, path) {
         const editor = this._editor(wid);
         const doc = this._doc(wid);
         if (!editor || !doc) return;
@@ -1036,7 +1044,7 @@ class NotepadProgram {
         if (finalName.endsWith('.enote')) {
             // Native format: JSON wrapper around HTML content
             content = JSON.stringify({ v: 1, content: editor.innerHTML });
-        } else if (finalName.endsWith('.txt')) {
+        } else if (/\.(txt|ps1|bat)$/i.test(finalName)) {
             // Plain text — strip all formatting
             content = editor.innerText || '';
         } else {
@@ -1044,6 +1052,7 @@ class NotepadProgram {
             content = editor.innerHTML;
         }
 
+        const revision = doc.editRevision;
         let written;
         try {
             const existing = this.fileSystem.getFile(path, finalName);
@@ -1058,13 +1067,14 @@ class NotepadProgram {
             return false;
         }
 
+        if (!await this.fileSystem.whenSaved()) return false;
         doc.filename = finalName;
         doc.path = path;
-        doc.dirty = false;
-        doc.saved = true;
+        doc.dirty = revision !== doc.editRevision;
+        doc.saved = !doc.dirty;
         this._updateTitle(wid);
         ElxaUI.showMessage('Saved ' + finalName, 'success');
-        return true;
+        return doc.saved;
     }
 
     // ===========================
@@ -1101,7 +1111,7 @@ class NotepadProgram {
         const nameInput = dialog.querySelector('.np-save-name');
         nameInput.value = doc.filename || 'Untitled.enote';
         dialog.querySelector('.np-save-location').textContent = 'Save to: ' + doc.path.at(-1) + ' folder';
-        dialog.querySelector('form').addEventListener('submit', event => {
+        dialog.querySelector('form').addEventListener('submit', async event => {
             event.preventDefault();
             const error = dialog.querySelector('.np-save-error');
             let name = nameInput.value.trim();
@@ -1113,7 +1123,7 @@ class NotepadProgram {
             }
             if (!name.includes('.')) name += '.enote';
             if (this.fileSystem.getFile(doc.path, name) && !confirm('Overwrite "' + name + '"?')) return;
-            if (this._writeFile(wid, name, doc.path)) {
+            if (await this._writeFile(wid, name, doc.path)) {
                 dialog.close('saved');
             } else {
                 error.textContent = 'Could not save this note. Check the folder and filename.';

@@ -20,6 +20,7 @@ class ElxaSheetsProgram {
         this.maxCols = 26; // A-Z
         this.maxRows = 100;
         this.currentFile = null;
+        this.filePath = ['root', 'Documents'];
         this.isDirty = false;
         
         // Column resize state
@@ -30,6 +31,12 @@ class ElxaSheetsProgram {
     }
 
     launch(args) {
+        // Each workbook owns its file path, grid and event handlers.
+        const workbook = new ElxaSheetsProgram(this.windowManager, this.fileSystem, this.eventBus);
+        return workbook.openWindow(args);
+    }
+
+    openWindow(args) {
         const windowId = `elxasheets-${Date.now()}`;
         const windowContent = this.createInterface(windowId);
         
@@ -44,7 +51,7 @@ class ElxaSheetsProgram {
         this.selectCell(windowId, 0, 0);
         
         // If launched with a file argument, try to open it
-        if (args && typeof args === 'string') {
+        if (Array.isArray(args) || typeof args === 'string') {
             this.openFileByPath(windowId, args);
         }
         
@@ -1197,6 +1204,7 @@ class ElxaSheetsProgram {
         this.sheets = [{ name: 'Sheet1', data: {}, colWidths: {}, styles: {} }];
         this.activeSheet = 0;
         this.currentFile = null;
+        this.filePath = ['root', 'Documents'];
         this.isDirty = false;
         this.undoStack = [];
         this.redoStack = [];
@@ -1206,7 +1214,7 @@ class ElxaSheetsProgram {
         this.setStatus(windowId, 'New spreadsheet');
     }
 
-    saveFile(windowId) {
+    async saveFile(windowId) {
         // Build CSV from active sheet
         const sheet = this.sheets[this.activeSheet];
         let maxRow = 0, maxCol = 0;
@@ -1235,49 +1243,36 @@ class ElxaSheetsProgram {
         const fileName = this.currentFile || prompt('Save as (filename.csv):', 'spreadsheet.csv');
         if (!fileName) return;
         
-        // Save to ElxaOS filesystem — Documents folder
-        try {
-            const docsFolder = this.fileSystem.getFolder(['root', 'Documents']);
-            if (docsFolder) {
-                // Check if file already exists
-                const existingFile = docsFolder.contents?.find(f => f.name === fileName);
-                if (existingFile) {
-                    this.fileSystem.updateFileContent(existingFile, csv);
-                } else {
-                    this.fileSystem.createFile(docsFolder, fileName, csv);
-                }
-                this.currentFile = fileName;
-                this.isDirty = false;
-                this.updateTitle(windowId, `ElxaSheets - ${fileName}`);
-                this.setStatus(windowId, `Saved: ${fileName}`);
-                ElxaUI.showToast(`Saved ${fileName}`, 'success');
-            }
-        } catch (e) {
-            console.error('Save failed:', e);
-            this.setStatus(windowId, 'Save failed!');
+        if (!this.currentFile && this.fileSystem.getFile(this.filePath, fileName) && !confirm('Overwrite "' + fileName + '"?')) return;
+        if (!this.fileSystem.createFile(this.filePath, fileName, csv, 'csv')) {
+            ElxaUI.showMessage('Could not save ' + fileName + '. Check the folder and filename.', 'error');
+            return;
         }
+        this.currentFile = fileName;
+        this.isDirty = false;
+        this.updateTitle(windowId, 'ElxaSheets - ' + fileName);
+        if (!await this.fileSystem.whenSaved()) {
+            this.isDirty = true;
+            this.setStatus(windowId, 'Changes are unsaved');
+            return;
+        }
+        this.setStatus(windowId, 'Saved: ' + fileName);
+        ElxaUI.showMessage('Saved ' + fileName, 'success');
     }
 
     openFile(windowId) {
         // Show a simple file picker dialog listing CSV files from Documents
         try {
-            const docsFolder = this.fileSystem.getFolder(['root', 'Documents']);
-            if (!docsFolder || !docsFolder.contents) {
-                this.setStatus(windowId, 'No files found');
-                return;
-            }
-            
-            const csvFiles = docsFolder.contents.filter(f => 
-                f.type === 'file' && (f.name.endsWith('.csv') || f.name.endsWith('.txt'))
-            );
-            
+            const path = ['root', 'Documents'];
+            const csvFiles = this.fileSystem.listContents(path).filter(f => f.type === 'file' && /\.(csv|txt)$/i.test(f.name));
+
             if (csvFiles.length === 0) {
-                ElxaUI.showToast('No CSV files found in Documents', 'info');
+                ElxaUI.showMessage('No CSV files found in Documents', 'info');
                 return;
             }
             
             // Build file picker dialog
-            const fileList = csvFiles.map(f => `<div class="sheets-file-item" data-filename="${f.name}">${ElxaIcons.getFileIcon(f.name, 'ui')} ${f.name}</div>`).join('');
+            const fileList = csvFiles.map(f => `<div class="sheets-file-item" data-filename="${ElxaUI.escapeText(f.name)}">${ElxaIcons.getFileIcon(f.name, 'ui')} ${ElxaUI.escapeText(f.name)}</div>`).join('');
             
             const dialog = document.createElement('div');
             dialog.className = 'sheets-dialog-overlay';
@@ -1300,7 +1295,7 @@ class ElxaSheetsProgram {
                 item.addEventListener('click', () => {
                     const fileName = item.dataset.filename;
                     dialog.remove();
-                    this.loadCSV(windowId, fileName, docsFolder);
+                    this.loadCSV(windowId, fileName, path);
                 });
             });
         } catch (e) {
@@ -1308,20 +1303,20 @@ class ElxaSheetsProgram {
         }
     }
 
-    loadCSV(windowId, fileName, folder) {
-        const file = folder.contents.find(f => f.name === fileName);
-        if (!file || !file.content) {
+    loadCSV(windowId, fileName, path) {
+        const file = this.fileSystem.getFile(path, fileName);
+        if (file?.type !== 'file' || typeof file.content !== 'string') {
             this.setStatus(windowId, 'Could not read file');
             return;
         }
         
         // Parse CSV
-        const lines = file.content.split('\n').filter(l => l.trim());
+        const rows = this.parseCSV(file.content);
         const newData = {};
         
-        for (let r = 0; r < lines.length; r++) {
-            const cells = this.parseCSVLine(lines[r]);
-            for (let c = 0; c < cells.length && c < this.maxCols; c++) {
+        for (let r = 0; r < rows.length; r++) {
+            const cells = rows[r];
+            for (let c = 0; c < cells.length; c++) {
                 if (cells[c]) {
                     newData[this.cellKey(r, c)] = cells[c];
                 }
@@ -1330,6 +1325,7 @@ class ElxaSheetsProgram {
         
         this.sheets = [{ name: 'Sheet1', data: newData, colWidths: {}, styles: {} }];
         this.activeSheet = 0;
+        this.filePath = [...path];
         this.currentFile = fileName;
         this.isDirty = false;
         this.undoStack = [];
@@ -1343,22 +1339,21 @@ class ElxaSheetsProgram {
     openFileByPath(windowId, filePath) {
         // Try to open a file from the filesystem by path string
         try {
-            const parts = filePath.split('/').filter(p => p);
+            const parts = Array.isArray(filePath) ? filePath : filePath.split('/').filter(Boolean);
             const fileName = parts[parts.length - 1];
             const folderPath = parts.slice(0, -1);
             if (folderPath.length === 0) folderPath.push('root', 'Documents');
             
-            const folder = this.fileSystem.getFolder(folderPath);
-            if (folder) {
-                this.loadCSV(windowId, fileName, folder);
-            }
+            if (folderPath[0] !== 'root') folderPath.unshift('root');
+            this.loadCSV(windowId, fileName, folderPath);
         } catch (e) {
             console.error('Could not open file:', filePath, e);
         }
     }
 
-    parseCSVLine(line) {
-        const cells = [];
+    parseCSV(line) {
+        const rows = [];
+        let cells = [];
         let current = '';
         let inQuotes = false;
         
@@ -1376,6 +1371,12 @@ class ElxaSheetsProgram {
             } else {
                 if (ch === '"') {
                     inQuotes = true;
+                } else if (ch === '\n' || ch === '\r') {
+                    if (ch === '\r' && line[i + 1] === '\n') i++;
+                    cells.push(current);
+                    rows.push(cells);
+                    cells = [];
+                    current = '';
                 } else if (ch === ',') {
                     cells.push(current);
                     current = '';
@@ -1384,8 +1385,8 @@ class ElxaSheetsProgram {
                 }
             }
         }
-        cells.push(current);
-        return cells;
+        if (cells.length || current) rows.push([...cells, current]);
+        return rows;
     }
 
     // =================================
@@ -1462,7 +1463,7 @@ class ElxaSheetsProgram {
         const windowElement = document.getElementById(`window-${windowId}`);
         if (!windowElement) return;
         const titleEl = windowElement.querySelector('.window-title');
-        if (titleEl) titleEl.innerHTML = `${ElxaIcons.render('elxasheets', 'ui')} ${title}`;
+        if (titleEl) titleEl.innerHTML = `${ElxaIcons.render('elxasheets', 'ui')} ${ElxaUI.escapeText(title)}`;
     }
 
     setStatus(windowId, text) {

@@ -152,6 +152,7 @@ var EmployeePortalSystem = class {
 
             // Populate Priority Tasks card with real active tickets
             this.updatePriorityTasksCard();
+            this.renderEmployeeDispatches();
         }
 
         this.updateStats();
@@ -453,15 +454,19 @@ var EmployeePortalSystem = class {
     }
 
     // ===== TICKET SYSTEM UI =====
-    openTicketSystem() {
+    openTicketSystem(ticketId) {
         if (!this.ticketSystem) return;
         this.renderCareerBar();
         this.renderTicketList();
         this.renderTicketFooter();
         document.getElementById('ticketOverlay').classList.remove('hidden');
+        if (ticketId) this.openTicketDetail(ticketId);
     }
 
     closeTickets() {
+        this.ticketSystem.currentTicket = null;
+        document.querySelector('#ticketContent video')?.pause();
+        document.getElementById('ticketContent').replaceChildren();
         document.getElementById('ticketOverlay').classList.add('hidden');
     }
 
@@ -490,7 +495,9 @@ var EmployeePortalSystem = class {
 
     renderTicketList() {
         var ts = this.ticketSystem;
-        var tickets = ts.data.activeTickets || [];
+        ts.currentTicket = null;
+        document.getElementById('ticketFooter').hidden = false;
+        var tickets = ts.getOpenTickets();
         var container = document.getElementById('ticketContent');
 
         if (tickets.length === 0) {
@@ -508,14 +515,14 @@ var EmployeePortalSystem = class {
         for (var i = 0; i < tickets.length; i++) {
             var t = tickets[i];
             html +=
-                '<div class="ticket-item" onclick="portalSystem.openTicketDetail(\'' + t.id + '\')">' +
+                '<button class="ticket-item portal-ticket-row" onclick="portalSystem.openTicketDetail(\'' + t.id + '\')">' +
                     '<div class="ticket-item-header">' +
                         '<span class="ticket-item-title">' + t.title + '</span>' +
                         '<span class="ticket-priority tp-' + t.priority + '">' + t.priority + '</span>' +
                     '</div>' +
-                    '<div class="ticket-item-meta">From: ' + t.submitter + '</div>' +
+                    '<div class="ticket-item-meta">' + this.workLabel(t) + 'From: ' + t.submitter + '</div>' +
                     '<div class="ticket-cookie-hint">Reward: ' + cookieMap[t.priority] + '</div>' +
-                '</div>';
+                '</button>';
         }
         html += '</div>';
         container.innerHTML = html;
@@ -530,9 +537,20 @@ var EmployeePortalSystem = class {
 
     openTicketDetail(ticketId) {
         var ts = this.ticketSystem;
-        var ticket = ts.data.activeTickets.find(function(t) { return t.id === ticketId; });
+        var ticket = ts.getOpenTickets().find(function(t) { return t.id === ticketId; });
         if (!ticket) return;
         ts.currentTicket = ticket;
+        document.getElementById('ticketFooter').hidden = true;
+        const shift = DepartmentShifts.identify(ticket);
+        if (shift) {
+            this.showDepartmentShift(ticket, shift);
+            return;
+        }
+        var caseKey = PortalWorkstations.identify(ticket);
+        if (caseKey) {
+            this.showWorkOrder(ticket, caseKey);
+            return;
+        }
 
         var approaches = ticket.approaches || ['Handle it', 'Escalate', 'Investigate', 'Defer'];
         var optionsHtml = '<option value="" disabled selected>Choose your approach...</option>';
@@ -559,7 +577,143 @@ var EmployeePortalSystem = class {
             '</div>';
     }
 
-    async submitTicketResolution() {
+    workLabel(ticket) {
+        const shift = DepartmentShifts.identify(ticket);
+        if (shift) return DepartmentShifts.jobs[shift].department + ' &bull; ';
+        return PortalWorkstations.identify(ticket) ? 'Help Desk &bull; ' : '';
+    }
+
+    showDepartmentShift(ticket, key, record) {
+        const ts = this.ticketSystem;
+        const job = DepartmentShifts.jobs[key];
+        const content = document.getElementById('ticketContent');
+        const title = record ? job.record : job.title;
+        content.innerHTML = '<div class="ticket-detail"><button class="ticket-detail-back" onclick="portalSystem.renderTicketList()">← Back to tickets</button>' +
+            '<h3 class="ticket-detail-title">' + title + '</h3><p class="ticket-detail-submitter">' + job.department + ' · ' + job.submitter + '</p>' +
+            '<blockquote class="ticket-detail-desc">' + (record ? job.reply : job.description) + '</blockquote>' +
+            '<div class="shift-session"></div><p class="ws-feedback" role="status"></p><div class="shift-finish"></div></div>';
+        const session = content.querySelector('.shift-session');
+        const state = record?.state || ticket?.workState;
+        if (!state) {
+            session.innerHTML = '<button class="ticket-completion-btn">Open workstation</button>';
+            session.firstChild.onclick = () => {
+                ticket.workState = DepartmentShifts.initial(key, ts.data.workRecords[key]?.count || 0);
+                ts.save();
+                this.showDepartmentShift(ticket,key);
+                content.querySelector('.shift-session button')?.focus();
+            };
+            return;
+        }
+        const feedback = msg => { content.querySelector('.ws-feedback').textContent = msg; };
+        const pass = msg => {
+            state.passed = true;
+            ts.save();
+            this.showDepartmentShift(ticket,key);
+            feedback(msg);
+            content.querySelector('.ticket-submit-btn')?.focus();
+        };
+        DepartmentShifts.mount(session,key,state,{save:() => ts.save(),feedback,pass},!!record || !!state.passed);
+        if (state.passed && !record) {
+            const finish = content.querySelector('.shift-finish');
+            finish.innerHTML = '<button class="ticket-submit-btn">Resolve ticket</button>';
+            finish.firstChild.onclick = () => this.finishTicket(ticket,job.approach,'',job.reply);
+        }
+    }
+
+    showWorkOrder(ticket, key) {
+        const item = PortalWorkstations.cases[key];
+        const content = document.getElementById('ticketContent');
+        content.innerHTML = '<div class="ticket-detail"><button class="ticket-detail-back" onclick="portalSystem.renderTicketList()">← Back to tickets</button>' +
+            '<h3 class="ticket-detail-title">' + item.title + '</h3><p class="ticket-detail-submitter">Help Desk · ' + item.submitter + '</p>' +
+            '<blockquote class="ticket-detail-desc">' + item.description + '</blockquote><div class="ws-session"></div></div>';
+        const session = content.querySelector('.ws-session');
+        const state = ticket.workState;
+        if (!state) {
+            session.innerHTML = '<button class="ticket-completion-btn">Open workstation</button>';
+            session.firstChild.onclick = () => {
+                ticket.workState = { view: item.start };
+                this.ticketSystem.save();
+                this.showWorkOrder(ticket, key);
+                content.querySelector('.ws-console button, .ws-console select')?.focus();
+            };
+            return;
+        }
+
+        session.innerHTML = '<div class="ws-screen"></div><p class="ws-feedback" role="status"></p>' +
+            '<button class="ticket-submit-btn" hidden>Resolve ticket</button>';
+        const screen = session.querySelector('.ws-screen');
+        const feedback = session.querySelector('.ws-feedback');
+        const finish = session.querySelector('.ticket-submit-btn');
+        const draw = () => {
+            screen.innerHTML = PortalWorkstations.render(key, state);
+            feedback.textContent = state.message || '';
+            finish.hidden = !state.passed;
+            if (state.passed) screen.querySelectorAll('button, select').forEach(el => { el.disabled = true; });
+        };
+        draw();
+        screen.onclick = event => {
+            const trigger = event.target.closest('[data-work-action]');
+            if (!trigger || state.passed) return;
+            const action = trigger.dataset.workAction;
+            state.message = '';
+            if (action === 'test') {
+                Object.assign(state, PortalWorkstations.test(key, state));
+            } else if (action === 'shortcut') {
+                state.shortcut = true;
+                state.view = 'desktop';
+                state.message = 'Shortcut created. Open it to check where it leads.';
+            } else {
+                state.view = action;
+            }
+            this.ticketSystem.save();
+            draw();
+            if (state.passed) finish.focus();
+            else (screen.querySelector('[data-work-action="' + action + '"]') || screen.querySelector('button, select'))?.focus();
+        };
+        screen.onchange = event => {
+            if (!event.target.matches('[data-work-setting]') || state.passed) return;
+            state.setting = event.target.value;
+            state.message = '';
+            this.ticketSystem.save();
+            draw();
+            screen.querySelector('select').focus();
+        };
+        finish.onclick = () => this.finishTicket(ticket, item.approach, '', item.reply);
+    }
+
+    renderEmployeeDispatches() {
+        const records = document.getElementById('employeeWorkRecords');
+        records.replaceChildren();
+        for (const [key,record] of Object.entries(this.ticketSystem.data.workRecords)) {
+            const job = DepartmentShifts.jobs[key];
+            if (!job) continue;
+            const btn = document.createElement('button');
+            btn.className = 'ws-button shift-record';
+            btn.textContent = job.record;
+            btn.onclick = () => {
+                this.openTicketSystem();
+                document.getElementById('ticketFooter').hidden = true;
+                this.showDepartmentShift(null,key,record);
+            };
+            records.append(btn);
+        }
+        const board = document.getElementById('employeeDispatches');
+        board.replaceChildren();
+        for (const key of this.ticketSystem.data.shiftNotes || []) {
+            const item = PortalWorkstations.cases[key];
+            if (!item) continue;
+            const entry = document.createElement('div');
+            entry.className = 'news-item ws-news';
+            const author = document.createElement('strong');
+            author.textContent = item.submitter + ' · Help Desk follow-up';
+            const message = document.createElement('span');
+            message.textContent = item.reply;
+            entry.append(author, message);
+            board.append(entry);
+        }
+    }
+
+    submitTicketResolution() {
         var ts = this.ticketSystem;
         var ticket = ts.currentTicket;
         if (!ticket) return;
@@ -580,13 +734,23 @@ var EmployeePortalSystem = class {
         btn.disabled = true;
         btn.innerHTML = '<span class="mdi mdi-loading mdi-spin"></span> Resolving...';
 
-        // Complete the ticket
-        var result = ts.completeTicket(ticket.id, approach, notes);
-        if (!result) { btn.disabled = false; return; }
+        this.finishTicket(ticket, approach, notes);
+    }
 
-        // Try LLM response, fall back to canned
-        var responseMsg = await ts.generateLLMCompletionResponse(result.ticket, approach, notes);
-        if (!responseMsg) responseMsg = ts.getCannedCompletion();
+    async finishTicket(ticket, approach, notes, responseMsg) {
+        var ts = this.ticketSystem;
+        var result = ts.completeTicket(ticket.id, approach, notes);
+        if (!result) return;
+
+        if (ts.data.activeTickets.length === 0) ts.drawNewTickets();
+        this.updatePriorityTasksCard();
+        this.renderEmployeeDispatches();
+        this.renderCareerBar();
+        this.updateStats();
+        if (result.promoted) this.showPromotionToast(result.newLevel);
+
+        if (!responseMsg) responseMsg = await ts.generateLLMCompletionResponse(ticket, approach, notes) || ts.getCannedCompletion();
+        if (this.ticketSystem !== ts || ts.currentTicket !== ticket || window.portalSystem !== this || !document.getElementById('ticketContent')) return;
 
         // Show completion screen
         document.getElementById('ticketContent').innerHTML =
@@ -594,32 +758,12 @@ var EmployeePortalSystem = class {
                 '<div class="ticket-completion-icon">\u2705</div>' +
                 '<div class="ticket-completion-title">Ticket Resolved!</div>' +
                 '<div class="ticket-completion-reward">+' + result.cookieReward + ' \u{1F36A} earned</div>' +
-                '<div class="ticket-completion-msg">' + responseMsg + '</div>' +
+                '<div class="ticket-completion-msg"></div>' +
                 '<button class="ticket-completion-btn" onclick="portalSystem.returnToTicketList()">Continue</button>' +
             '</div>';
 
-        // Update footer stats
+        document.querySelector('#ticketContent .ticket-completion-msg').textContent = responseMsg;
         this.renderTicketFooter();
-        this.renderCareerBar();
-
-        // Update dashboard stats
-        this.updateStats();
-        if (this.employeeData) {
-            document.getElementById('cookieCredits').textContent = this.employeeData.getTotalCookies() + ' \u{1F36A}';
-        }
-
-        // If no more active tickets, auto-draw
-        if (ts.data.activeTickets.length === 0) {
-            ts.drawNewTickets();
-        }
-
-        // Update Priority Tasks card
-        this.updatePriorityTasksCard();
-
-        // Show promotion toast if promoted
-        if (result.promoted && result.newLevel) {
-            this.showPromotionToast(result.newLevel);
-        }
     }
 
     returnToTicketList() {
@@ -636,7 +780,9 @@ var EmployeePortalSystem = class {
 
         // Try to generate one LLM ticket to add variety
         var llmTicket = await ts.generateLLMTicket();
+        if (this.ticketSystem !== ts || !btn.isConnected) return;
 
+        ts.assignDepartmentTicket(true);
         ts.drawNewTickets();
 
         // If we got an LLM ticket, inject it into the active list
@@ -650,21 +796,16 @@ var EmployeePortalSystem = class {
             ts.save();
         }
 
-        // Brief delay for visual feedback
-        setTimeout(() => {
-            btn.classList.remove('spinning');
-            btn.disabled = false;
-            this.renderTicketList();
-            this.renderTicketFooter();
-            this.updatePriorityTasksCard();
-        }, 600);
+        if (!ts.currentTicket || !ts.getOpenTickets().includes(ts.currentTicket)) this.renderTicketList();
+        this.renderTicketFooter();
+        this.updatePriorityTasksCard();
     }
 
     updatePriorityTasksCard() {
         var container = document.getElementById('tasksContainer');
         if (!container || !this.ticketSystem) return;
 
-        var tickets = this.ticketSystem.data.activeTickets || [];
+        var tickets = this.ticketSystem.getOpenTickets();
         if (tickets.length === 0) {
             container.innerHTML =
                 '<div style="text-align:center;color:var(--ec-text-dim);font-size:13px;padding:12px;">' +
@@ -681,10 +822,10 @@ var EmployeePortalSystem = class {
             var t = tickets[i];
             var cls = priorityClassMap[t.priority] || 'ticket-sus';
             html +=
-                '<div class="ticket ' + cls + '" style="cursor:pointer" onclick="portalSystem.openTicketSystem()">' +
+                '<button class="ticket portal-ticket-row ' + cls + '" onclick="portalSystem.openTicketSystem(\'' + t.id + '\')">' +
                     '<div class="ticket-title">' + (t.priority === 'high' ? '<span class="mdi mdi-alert"></span> ' : '') + t.title + '</div>' +
-                    '<div class="ticket-meta">From ' + t.submitter + ' &bull; ' + priorityLabelMap[t.priority] + '</div>' +
-                '</div>';
+                    '<div class="ticket-meta">' + this.workLabel(t) + 'From ' + t.submitter + ' &bull; ' + priorityLabelMap[t.priority] + '</div>' +
+                '</button>';
         }
         container.innerHTML = html;
     }
@@ -892,6 +1033,9 @@ var EmployeePortalSystem = class {
         this.currentUser.position.department = pos.department;
         this.currentUser.position.salary = salaryDisplay;
         this.currentUser.position.manager = pos.manager;
+        this.employeeData.annualSalary = pos.annualSalary;
+        this.ticketSystem = new TicketSystem(this.employeeData, pos.department);
+        this.updatePriorityTasksCard();
 
         // Send transfer confirmation email
         this._sendTransferEmail(pos);

@@ -692,21 +692,6 @@
     color: #ff6b6b;
 }
 
-/* ----- Scrollbar ----- */
-.snaketunes-main::-webkit-scrollbar,
-.snaketunes-sidebar::-webkit-scrollbar {
-    width: 6px;
-}
-.snaketunes-main::-webkit-scrollbar-track,
-.snaketunes-sidebar::-webkit-scrollbar-track {
-    background: transparent;
-}
-.snaketunes-main::-webkit-scrollbar-thumb,
-.snaketunes-sidebar::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,0.12);
-    border-radius: 3px;
-}
-
 /* ----- Confirm Dialog (purchase) ----- */
 .snaketunes-confirm-overlay {
     position: absolute;

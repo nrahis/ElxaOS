@@ -2,8 +2,9 @@
 // ENHANCED WIFI SERVICE
 // =================================
 class WiFiService {
-    constructor(eventBus) {
+    constructor(eventBus, adapterEnabled = true) {
         this.eventBus = eventBus;
+        this.adapterEnabled = adapterEnabled;
         this.isConnected = false;
         this.currentNetwork = null;
         this.signalStrength = 0;
@@ -105,7 +106,24 @@ class WiFiService {
         this.loadWiFiData();
         this.setupEvents();
         this.updateWiFiIcon();
-        this.startNetworkScan();
+        if (this.adapterEnabled) this.startNetworkScan();
+    }
+
+    setAdapterEnabled(enabled) {
+        if (this.adapterEnabled === enabled) return;
+        this.adapterEnabled = enabled;
+        if (enabled) {
+            this.startNetworkScan();
+        } else {
+            clearInterval(this.scanInterval);
+            this.scanInterval = null;
+            clearTimeout(this.pendingConnection);
+            clearTimeout(this.pendingScan);
+            this.isScanning = false;
+            this.disconnect(false, 'Adapter disabled in BIOS');
+        }
+        this.updateWiFiIcon();
+        if (this._wifiWindowId) this.showWiFiDialog();
     }
 
     // =================================
@@ -198,7 +216,10 @@ class WiFiService {
         const iconSpan = wifiIcon.querySelector('.mdi');
         if (!iconSpan) return;
 
-        if (!this.isConnected) {
+        if (!this.adapterEnabled) {
+            iconSpan.className = 'mdi mdi-wifi-strength-off-outline elxa-icon-ui';
+            wifiIcon.title = 'ElxaNet adapter disabled in BIOS';
+        } else if (!this.isConnected) {
             iconSpan.className = 'mdi mdi-wifi-off elxa-icon-ui';
             wifiIcon.title = 'WiFi: Disconnected';
         } else {
@@ -217,6 +238,7 @@ class WiFiService {
     // =================================
 
     getAllNetworks() {
+        if (!this.adapterEnabled) return [];
         return [...this.availableNetworks, ...this.userNetworks]
             .sort((a, b) => b.signalStrength - a.signalStrength);
     }
@@ -277,6 +299,12 @@ class WiFiService {
     }
 
     _renderWiFiBody() {
+        if (!this.adapterEnabled) {
+            return `<div class="wifi-status-panel">
+                <div class="wifi-status-header">ElxaNet adapter disabled in BIOS</div>
+                <p>Restart, open BIOS Setup, and enable Network on the Advanced tab.</p>
+            </div>` + this.renderControlPanel();
+        }
         return this.renderConnectionStatus()
             + this.renderTabs()
             + this.renderTabContent()
@@ -537,7 +565,7 @@ class WiFiService {
     renderControlPanel() {
         return `
             <div class="wifi-control-panel">
-                <button class="wifi-btn-primary" onclick="elxaOS.wifiService.refreshNetworks()">
+                <button class="wifi-btn-primary" ${this.adapterEnabled ? '' : 'disabled'} onclick="elxaOS.wifiService.refreshNetworks()">
                     ${ElxaIcons.renderAction('refresh')} Refresh Networks
                 </button>
                 <button class="wifi-btn-secondary" onclick="elxaOS.wifiService.hideWiFiDialog()">
@@ -671,13 +699,15 @@ class WiFiService {
     }
 
     connectToNetwork(network, password = null) {
+        if (!this.adapterEnabled || !network) return;
         ElxaUI.showMessage('Establishing connection...', 'info');
 
         if (this.networkAnalytics[network.name]) {
             this.networkAnalytics[network.name].connectionAttempts++;
         }
 
-        setTimeout(() => {
+        clearTimeout(this.pendingConnection);
+        this.pendingConnection = setTimeout(() => {
             let success = false;
 
             if (network.type === 'open') {
@@ -737,10 +767,10 @@ class WiFiService {
         }, 2000);
     }
 
-    disconnect(showMessage = true) {
+    disconnect(showMessage = true, reason = 'Disconnected by user') {
         if (this.isConnected) {
             const networkName = this.currentNetwork.name;
-            this.recordConnectionHistory(networkName, false, 'Disconnected by user');
+            this.recordConnectionHistory(networkName, false, reason);
 
             this.isConnected = false;
             this.currentNetwork = null;
@@ -941,6 +971,7 @@ class WiFiService {
     }
 
     createUserNetwork(name, password = null, options = {}) {
+        if (!this.adapterEnabled) return;
         const newNetwork = {
             name: name,
             password: password,
@@ -973,6 +1004,7 @@ class WiFiService {
     // =================================
 
     runNetworkScan() {
+        if (!this.adapterEnabled || this.isScanning) return;
         ElxaUI.showMessage('Starting deep network scan...', 'info');
         this.isScanning = true;
 
@@ -980,7 +1012,7 @@ class WiFiService {
             this.showWiFiDialog();
         }
 
-        setTimeout(() => {
+        this.pendingScan = setTimeout(() => {
             if (Math.random() < 0.6) {
                 const randomNetworks = [
                     'PublicWiFi', 'Hotel_Guest', 'Airport_Free', 'Library_WiFi',
@@ -1341,6 +1373,8 @@ class WiFiService {
     // =================================
 
     destroy() {
+        clearTimeout(this.pendingConnection);
+        clearTimeout(this.pendingScan);
         if (this.scanInterval) {
             clearInterval(this.scanInterval);
             this.scanInterval = null;

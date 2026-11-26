@@ -75,84 +75,112 @@
    ELXAOS LOGO SCREEN
 ================================= */
 .elxaos-logo-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    position:fixed;
+    inset:0;
+    box-sizing:border-box;
+    font-family:"Segoe UI",sans-serif;
+    isolation:isolate;
+    display:grid;
+    grid-template-rows:auto 1fr auto;
+    overflow:hidden;
+    padding:clamp(22px,4vw,64px);
+    background:var(--blueberry-background);
+    color:#fff;
 }
 
-.elxaos-logo {
-    text-align: center;
-    animation: logoAppear 2s ease-out;
+.elxaos-logo-container:before {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    z-index:-1;
+    background:repeating-linear-gradient(0deg,transparent 0 3px,#08052318 3px 4px);
 }
 
-.logo-icon {
-    width: 120px;
-    height: 120px;
-    margin-bottom: 20px;
-    animation: logoGlow 3s ease-in-out infinite alternate;
-    object-fit: contain;
+.splash-brand {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:600;
+    letter-spacing:.02em;
 }
 
-.logo-text {
-    font-size: 48px;
-    font-weight: bold;
-    margin-bottom: 16px;
-    background: linear-gradient(45deg, #00aaff, #0077cc, #004499);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+.splash-center {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:34px 0;
+    min-height:0;
 }
 
-.logo-subtitle {
-    font-size: 16px;
-    color: #cccccc;
-    margin-bottom: 40px;
+.splash-art {
+    width:min(39vw,405px);
+    filter:brightness(0) invert(93%) sepia(7%) saturate(600%) hue-rotate(213deg);
 }
 
-.loading-bar {
-    width: 300px;
-    height: 8px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.3);
+.splash-status {
+    margin:27px 0 9px;
+    font:14px Consolas,monospace;
+    color:#f0edff;
 }
 
-.loading-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #00aaff, #0077cc);
-    border-radius: 3px;
-    transition: width 3s ease-in-out;
-    box-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
+.splash-meter {
+    height:6px;
+    width:168px;
+    background:#ffffff24;
+    overflow:hidden;
 }
 
-@keyframes logoAppear {
+.splash-meter i {
+    display:block;
+    width:100%;
+    height:100%;
+    background:repeating-linear-gradient(90deg,#c9c6ff 0 9px,transparent 9px 12px);
+    transform-origin:left;
+    animation:blueberry-startup 3s ease-out forwards;
+}
+
+@keyframes blueberry-startup {
     from {
-        opacity: 0;
-        transform: translateY(50px);
+        transform:scaleX(.03);
     }
     to {
-        opacity: 1;
-        transform: translateY(0);
+        transform:scaleX(1);
     }
 }
 
-@keyframes logoGlow {
-    from {
-        filter: drop-shadow(0 0 20px rgba(0, 170, 255, 0.5));
+.splash-footer {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    color:#d2d1ed;
+    border-top:1px solid #ffffff3d;
+    padding-top:13px;
+    font:13px Consolas,monospace;
+}
+
+.splash-brand img {
+    width:30px;
+    height:18px;
+    object-fit:cover;
+}
+
+.splash-center .splash-art {
+    height:auto;
+    max-height:54vh;
+    object-fit:contain;
+}
+
+@media(max-width:600px) {
+    .splash-art {
+        width:min(72vw,330px);
     }
-    to {
-        filter: drop-shadow(0 0 30px rgba(0, 170, 255, 0.8)) drop-shadow(0 0 40px rgba(0, 170, 255, 0.3));
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .splash-meter i {
+        animation:none;
     }
 }
 
@@ -202,6 +230,7 @@
 }
 
 .bios-content {
+    min-height: 0;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -217,6 +246,7 @@
 }
 
 .bios-tab {
+    font-family: inherit;
     padding: 8px 16px;
     cursor: pointer;
     background: #c0c0c0;
@@ -256,6 +286,25 @@
 
 .bios-section {
     margin-bottom: 24px;
+}
+
+.bios-benchmark-table {
+    margin-top: 12px;
+    width: 100%;
+    max-width: 620px;
+    border-collapse: collapse;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+
+.bios-benchmark-table :is(th, td) {
+    padding: 5px 8px;
+    border-bottom: 1px solid #ccc;
+}
+
+.bios-benchmark-table thead {
+    background: #eee;
+    color: #111;
 }
 
 .section-title {
@@ -301,9 +350,9 @@
 }
 
 .fun-button {
-    background: linear-gradient(to bottom, #00aa00, #008800);
-    border: 2px outset #00aa00;
-    color: white;
+    background: #ddd;
+    border: 2px outset #ccc;
+    color: #111;
     padding: 6px 12px;
     cursor: pointer;
     font-weight: bold;
@@ -313,13 +362,11 @@
 }
 
 .fun-button:hover {
-    background: linear-gradient(to bottom, #00cc00, #00aa00);
-    transform: translateY(-1px);
+    background: #eee;
 }
 
 .fun-button:active {
-    border: 2px inset #00aa00;
-    transform: translateY(0);
+    border-style: inset;
 }
 
 .fun-description {
@@ -632,18 +679,6 @@
         max-height: 90vh;
     }
     
-    .elxaos-logo-container .logo-text {
-        font-size: 36px;
-    }
-    
-    .elxaos-logo-container .logo-icon {
-        width: 80px;
-        height: 80px;
-    }
-    
-    .loading-bar {
-        width: 250px;
-    }
 }
 
 @media (max-width: 480px) {
@@ -674,18 +709,6 @@
         gap: 4px;
     }
     
-    .elxaos-logo-container .logo-text {
-        font-size: 28px;
-    }
-    
-    .elxaos-logo-container .logo-icon {
-        width: 60px;
-        height: 60px;
-    }
-    
-    .loading-bar {
-        width: 200px;
-    }
 }
 
 /* =================================
@@ -696,18 +719,9 @@
         animation: none;
     }
     
-    .logo-icon {
-        animation: none;
-    }
-    
-    .loading-fill {
-        transition: none;
-    }
-    
     .test-result,
     .resultAppear,
-    .messageSlide,
-    .logoAppear {
+    .messageSlide {
         animation: none;
     }
 

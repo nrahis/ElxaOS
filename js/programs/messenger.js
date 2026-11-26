@@ -1548,7 +1548,7 @@ class MessengerProgram {
     showFirstTimeSetup() {
         const modal = document.getElementById('messengerSetupModal');
         if (modal) {
-            this.setupAIForm = new AIProviderForm(document.getElementById('setupAIFields'), this.settings, 'messenger', true);
+            this.setupAIForm = new AIProviderForm(document.getElementById('setupAIFields'), this.settings, 'messenger');
             modal.style.display = 'flex';
         }
     }

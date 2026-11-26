@@ -73,7 +73,7 @@ class ElxaCalendarProgram {
             this._windowId,
             '<span class="mdi mdi-calendar-month elxa-icon-ui"></span> ElxaCalendar',
             content,
-            { width: '870px', height: '600px', x: '120px', y: '60px' }
+            { width: '870px', height: '600px', x: '120px', y: '60px', storeApp: true }
         );
 
         this._win = winEl;

@@ -44,6 +44,7 @@ class WindowManager {
     createWindow(id, title, content, options = {}) {
         const window = document.createElement('div');
         window.className = 'window';
+        if (options.storeApp) window.classList.add('store-app-window');
         window.id = `window-${id}`;
 
         // Parse dimensions and clamp position to keep window within viewport
@@ -371,203 +372,216 @@ class FileSystem {
             }
         };
         this.currentPath = ['root'];
-        this.ready = false; // true after async load completes
+        this.systemFolders = new Set(Object.keys(this.root.children));
+        this.storage = new FileSystemStorage();
+        this.pendingPaths = new Map();
+        this.saving = null;
+        this.ready = false;
+        this.warnBeforeUnload = event => { event.preventDefault(); event.returnValue = ''; };
+    }
+
+    validName(name) {
+        return typeof name === 'string' && !!name.trim() && name !== '.' && name !== '..' && !/[\\/\0]/.test(name);
+    }
+
+    getFolder(path) {
+        if (!Array.isArray(path) || path[0] !== 'root') return null;
+        let folder = this.root;
+        for (const part of path.slice(1)) {
+            if (!Object.hasOwn(folder.children, part)) return null;
+            folder = folder.children[part];
+            if (folder.type !== 'folder' || (folder.serviceUsb && !this.usbConnected)) return null;
+        }
+        return folder;
+    }
+
+    getFile(path, name) {
+        const children = this.getFolder(path)?.children;
+        const item = children && Object.hasOwn(children, name) ? children[name] : null;
+        return item?.serviceUsb && !this.usbConnected ? null : item;
+    }
+
+    listContents(path) {
+        const items = Object.values(this.getFolder(path)?.children || {});
+        return path.length === 1 && !this.usbConnected ? items.filter(item => !item.serviceUsb) : items;
+    }
+
+    putChild(folder, name, item) {
+        Object.defineProperty(folder.children, name, { value: item, enumerable: true, writable: true, configurable: true });
+    }
+
+    changed(paths, event) {
+        this.saveToStorage(paths);
+        const bus = window.elxaOS?.eventBus;
+        bus?.emit('filesystem.changed', paths);
+        const entry = paths[0];
+        if (event) bus?.emit(event, { path: entry.slice(0, -1), name: entry.at(-1) });
+        if (paths.some(p => p.length === 3 && p[1] === 'Desktop')) bus?.emit('desktop.changed');
     }
 
     createFile(path, name, content, type = 'txt') {
         const folder = this.getFolder(path);
-        if (folder) {
-            folder.children[name] = {
-                type: 'file',
-                name: name,
-                content: content,
-                fileType: type,
-                created: new Date(),
-                modified: new Date()
-            };
-            
-            // SAVE TO STORAGE AFTER CREATING FILE
-            this.saveToStorage();
-            
-            // Emit event when file is created
-            if (elxaOS && elxaOS.eventBus) {
-                elxaOS.eventBus.emit('file.created', { path, name });
-                
-                // Special handling for Desktop folder
-                if (path.length === 2 && path[1] === 'Desktop') {
-                    elxaOS.eventBus.emit('desktop.changed');
-                }
-            }
-            
-            return true;
-        }
-        return false;
+        if (!folder || !this.validName(name)) return false;
+        const existing = this.getFile(path, name);
+        // Services use createFile to update their own saved data.
+        if (existing) return this.updateFileContent(path, name, content);
+        if (Object.hasOwn(folder.children, name)) return false;
+        const now = new Date();
+        this.putChild(folder, name, { type: 'file', name, content, fileType: type, created: now, modified: now });
+        this.changed([[...path, name]], 'file.created');
+        return true;
     }
 
     createFolder(path, name) {
         const folder = this.getFolder(path);
-        if (folder) {
-            folder.children[name] = {
-                type: 'folder',
-                name: name,
-                children: {},
-                created: new Date()
-            };
-            
-            // SAVE TO STORAGE AFTER CREATING FOLDER
-            this.saveToStorage();
-            
-            // Emit event when folder is created
-            if (elxaOS && elxaOS.eventBus) {
-                elxaOS.eventBus.emit('folder.created', { path, name });
-                
-                // Special handling for Desktop folder
-                if (path.length === 2 && path[1] === 'Desktop') {
-                    elxaOS.eventBus.emit('desktop.changed');
-                }
-            }
-            
-            return true;
-        }
-        return false;
+        if (!folder || !this.validName(name) || Object.hasOwn(folder.children, name)) return false;
+        this.putChild(folder, name, { type: 'folder', name, children: {}, created: new Date() });
+        this.changed([[...path, name]], 'folder.created');
+        return true;
     }
 
-    getFolder(path) {
-        let current = this.root;
-        for (let i = 1; i < path.length; i++) {
-            if (current.children[path[i]]) {
-                current = current.children[path[i]];
-            } else {
-                return null;
-            }
-        }
-        return current;
+    updateFileContent(path, name, content) {
+        const file = this.getFile(path, name);
+        if (file?.type !== 'file') return false;
+        file.content = content;
+        file.modified = new Date();
+        this.changed([[...path, name]]);
+        return true;
     }
 
-    getFile(path, filename) {
-        const folder = this.getFolder(path);
-        return folder ? folder.children[filename] : null;
+    uniqueName(folder, name) {
+        const dot = name.lastIndexOf('.');
+        const base = dot > 0 ? name.slice(0, dot) : name;
+        const ext = dot > 0 ? name.slice(dot) : '';
+        let candidate = name;
+        for (let n = 2; Object.hasOwn(folder.children, candidate); n++) candidate = base + ' (' + n + ')' + ext;
+        return candidate;
+    }
+
+    isSystemFolder(path, name) {
+        return path.length === 1 && (this.systemFolders.has(name) || this.getFile(path, name)?.serviceUsb);
+    }
+
+    transfer(sourcePath, name, targetPath, { copy = false, targetName = name } = {}) {
+        const source = this.getFile(sourcePath, name);
+        const destination = this.getFolder(targetPath);
+        if (!source || source.serviceUsb || !destination || (!copy && this.isSystemFolder(sourcePath, name))) return false;
+        const from = [...sourcePath, name];
+        if (source.type === 'folder' && from.every((part, i) => targetPath[i] === part)) return false;
+        const sameFolder = sourcePath.length === targetPath.length && sourcePath.every((part, i) => targetPath[i] === part);
+        if (!copy && sameFolder && name === targetName) return true;
+        const bin = targetPath.length === 2 && targetPath[1] === 'RecycleBin';
+        const inBin = sourcePath[1] === 'RecycleBin';
+        const original = inBin && source.recycled && !bin ? source.recycled.name : targetName;
+        let preferred = original;
+        if (copy && !bin && Object.hasOwn(destination.children, preferred)) preferred = 'Copy of ' + preferred;
+        const finalName = this.uniqueName(destination, preferred);
+        const item = copy ? structuredClone(source) : source;
+        if (bin && !inBin) item.recycled = { path: [...sourcePath], name };
+        if (!bin) delete item.recycled;
+        item.name = finalName;
+        this.putChild(destination, finalName, item);
+        const changed = [[...targetPath, finalName]];
+        if (!copy) {
+            delete this.getFolder(sourcePath).children[name];
+            changed.unshift(from);
+        }
+        this.changed(changed, bin && !copy ? 'item.deleted' : null);
+        return true;
+    }
+
+    restoreItem(name) {
+        const binPath = ['root', 'RecycleBin'];
+        const item = this.getFile(binPath, name);
+        if (!item) return null;
+        let path = item.recycled?.path;
+        if (!this.getFolder(path) || path[1] === 'RecycleBin') {
+            path = this.getFolder(['root', 'Documents']) ? ['root', 'Documents'] : ['root'];
+        }
+        return this.transfer(binPath, name, path) ? path : null;
     }
 
     deleteItem(path, name) {
+        if (!this.getFile(path, name) || this.isSystemFolder(path, name)) return false;
+        if (path[1] !== 'RecycleBin') return this.transfer(path, name, ['root', 'RecycleBin']);
+        delete this.getFolder(path).children[name];
+        this.changed([[...path, name]], 'item.deleted');
+        return true;
+    }
+
+    renameItem(path, name, newName) {
         const folder = this.getFolder(path);
-        if (folder && folder.children[name]) {
-            const item = folder.children[name];
-            // Move to recycle bin
-            this.root.children['RecycleBin'].children[name] = item;
-            delete folder.children[name];
-            
-            // SAVE TO STORAGE AFTER DELETING
-            this.saveToStorage();
-            
-            // Emit event when item is deleted
-            if (elxaOS && elxaOS.eventBus) {
-                elxaOS.eventBus.emit('item.deleted', { path, name });
-                
-                // Special handling for Desktop folder
-                if (path.length === 2 && path[1] === 'Desktop') {
-                    elxaOS.eventBus.emit('desktop.changed');
+        const item = this.getFile(path, name);
+        if (!item || this.isSystemFolder(path, name) || !this.validName(newName) || Object.hasOwn(folder.children, newName)) return false;
+        this.putChild(folder, newName, item);
+        item.name = newName;
+        if (item.recycled) item.recycled.name = newName;
+        delete folder.children[name];
+        this.changed([[...path, name], [...path, newName]]);
+        return true;
+    }
+
+    saveToStorage(paths = [['root']]) {
+        for (const path of paths) this.pendingPaths.set(JSON.stringify(path), path);
+        window.addEventListener('beforeunload', this.warnBeforeUnload);
+        if (!this.saving) {
+            this.saving = Promise.resolve().then(() => this.flushChanges());
+        }
+        return this.saving;
+    }
+
+    whenSaved() {
+        return this.saving || (this.pendingPaths.size ? this.saveToStorage([]) : Promise.resolve(true));
+    }
+
+    async flushChanges() {
+        while (this.pendingPaths.size) {
+            const pending = this.pendingPaths;
+            this.pendingPaths = new Map();
+            try {
+                if (!this.ready) throw new Error('Storage could not be loaded. Copy unsaved work before reloading.');
+                const changes = [];
+                for (const path of pending.values()) {
+                    // A parent replacement includes all its pending children.
+                    if (path.some((_, i) => i && pending.has(JSON.stringify(path.slice(0, i))))) continue;
+                    // Persistence includes removable media even when the desktop has ejected it.
+                    const item = path.slice(1).reduce((entry, key) => entry && Object.hasOwn(entry.children || {}, key) ? entry.children[key] : null, this.root);
+                    changes.push({ path, item: item && structuredClone(item) });
                 }
+                await this.storage.write(changes);
+                this.lastSaveError = null;
+            } catch (error) {
+                for (const [id, path] of pending) this.pendingPaths.set(id, path);
+                if (this.lastSaveError !== error.message) ElxaUI.showMessage('Filesystem changes are unsaved. ' + error.message, 'error');
+                this.lastSaveError = error.message;
+                console.error('Filesystem save failed', error);
+                this.saving = null;
+                return false;
             }
-            
-            return true;
         }
-        return false;
+        window.removeEventListener('beforeunload', this.warnBeforeUnload);
+        this.saving = null;
+        return true;
     }
 
-    // NEW METHOD: Update file content (for when Notepad saves)
-    updateFileContent(path, filename, newContent) {
-        const file = this.getFile(path, filename);
-        if (file && file.type === 'file') {
-            file.content = newContent;
-            file.modified = new Date();
-            
-            // SAVE TO STORAGE AFTER UPDATING
-            this.saveToStorage();
-            
-            return true;
-        }
-        return false;
-    }
-
-    // NEW METHOD: Rename file or folder
-    renameItem(path, oldName, newName) {
-        const folder = this.getFolder(path);
-        if (folder && folder.children[oldName] && !folder.children[newName]) {
-            const item = folder.children[oldName];
-            item.name = newName;
-            folder.children[newName] = item;
-            delete folder.children[oldName];
-            
-            // SAVE TO STORAGE AFTER RENAMING
-            this.saveToStorage();
-            
-            return true;
-        }
-        return false;
-    }
-
-    listContents(path) {
-        const folder = this.getFolder(path);
-        return folder ? Object.values(folder.children) : [];
-    }
-
-    saveToStorage() {
-        // Fire-and-forget async save to IndexedDB.
-        // The in-memory tree is always the source of truth.
-        elxaDB.put('elxaOS-files', this.root).then(() => {
-            console.log('💾 FileSystem saved to IndexedDB');
-        }).catch(error => {
-            console.error('❌ Failed to save to IndexedDB:', error);
-        });
-    }
-
-    // Async load — call once at startup, before using the filesystem.
-    // Automatically migrates from localStorage on first run.
     async loadFromStorage() {
         try {
-            // Try IndexedDB first
-            const saved = await elxaDB.get('elxaOS-files');
-            if (saved) {
-                this.root = saved;
-                // IndexedDB preserves Date objects via structured clone,
-                // but run restore just in case of migrated data
-                this.restoreDateObjects(this.root);
-                console.log('📂 FileSystem loaded from IndexedDB');
-                this.ready = true;
-                return;
-            }
-
-            // No IndexedDB data — check localStorage for migration
-            const legacy = localStorage.getItem('elxaOS-files');
-            if (legacy) {
-                this.root = JSON.parse(legacy);
-                this.restoreDateObjects(this.root);
-                console.log('📂 FileSystem migrated from localStorage → IndexedDB');
-
-                // Save to IndexedDB so future loads are fast
-                await elxaDB.put('elxaOS-files', this.root);
-
-                // Remove from localStorage to free space
-                localStorage.removeItem('elxaOS-files');
-                console.log('🗑️ Cleared legacy localStorage filesystem data');
-            } else {
-                console.log('📂 No saved FileSystem found, using defaults');
-            }
-
+            this.root = await this.storage.load(this.root);
+            this.restoreDateObjects(this.root);
             this.ready = true;
         } catch (error) {
-            console.error('❌ Failed to load FileSystem:', error);
-            // Fall back to defaults (already set in constructor)
-            this.ready = true;
+            this.ready = false;
+            console.error('Filesystem load failed', error);
+            ElxaUI.showMessage('Could not load the saved filesystem. Changes in this session cannot be saved.', 'error');
         }
     }
 
-    // Clear all filesystem data
     async clearStorage() {
-        await elxaDB.delete('elxaOS-files');
-        localStorage.removeItem('elxaOS-files'); // clean up legacy too
-        console.log('🗑️ FileSystem storage cleared');
+        if (this.saving) await this.saving;
+        await this.storage.clear();
+        this.pendingPaths.clear();
+        window.removeEventListener('beforeunload', this.warnBeforeUnload);
+        localStorage.removeItem('elxaOS-files');
     }
 
     // NEW METHOD: Recursively restore Date objects from strings

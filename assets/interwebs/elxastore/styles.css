@@ -188,6 +188,15 @@
     border-color: #e8e8e8;
 }
 
+.elxastore-root .elxa-icon-custom,
+.es-inst-overlay .elxa-icon-custom {
+    width: 90%;
+    height: 90%;
+}
+.es-inst-success-app .elxa-icon-custom {
+    width: 24px;
+    height: 24px;
+}
 .es-card-icon {
     width: 64px;
     height: 64px;

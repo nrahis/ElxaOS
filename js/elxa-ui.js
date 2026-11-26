@@ -12,7 +12,12 @@ const ElxaUI = {
     // Usage: ElxaUI.showMessage('Saved!', 'success')
     // Types: 'info', 'success', 'warning', 'error'
 
-    showMessage(text, type = 'info') {
+    escapeText(value) {
+        return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    },
+
+    showMessage(text, type = 'info', soundPatch) {
+        if (type === 'error') MelodySound.playEvent('error', soundPatch);
         const message = document.createElement('div');
         message.className = `elxa-toast elxa-toast-${type}`;
         message.textContent = text;
@@ -106,20 +111,21 @@ const ElxaUI = {
 
         // Close helper
         function close() {
+            document.removeEventListener('keydown', onKey);
             if (wrapper.parentNode) wrapper.remove();
         }
 
         // Wire up close button & Escape key
-        header.querySelector('.elxa-dialog-close').addEventListener('click', close);
+        const handle = { dialog: wrapper, dialogBox, bodyEl, close };
+        header.querySelector('.elxa-dialog-close').addEventListener('click', () => handle.close());
         const onKey = (e) => {
             if (e.key === 'Escape') {
-                close();
-                document.removeEventListener('keydown', onKey);
+                handle.close();
             }
         };
         document.addEventListener('keydown', onKey);
 
-        return { dialog: wrapper, dialogBox, bodyEl, close };
+        return handle;
     },
 
     // =========================================================
@@ -143,7 +149,7 @@ const ElxaUI = {
 
             const inputHtml = `
                 <label class="elxa-dialog-label">${label}</label>
-                <input type="text" class="elxa-dialog-input" value="${value.replace(/"/g, '&quot;')}" placeholder="${placeholder}">
+                <input type="text" class="elxa-dialog-input" value="${ElxaUI.escapeText(value)}" placeholder="${placeholder}">
             `;
 
             const confirm = () => {
@@ -176,8 +182,6 @@ const ElxaUI = {
                 if (!resolved) { resolved = true; resolve(null); }
                 origClose();
             };
-            // Re-wire the header close button
-            dlg.dialogBox.querySelector('.elxa-dialog-close').onclick = dlg.close;
 
             // Focus and select the input
             const input = dlg.bodyEl.querySelector('.elxa-dialog-input');
@@ -246,7 +250,6 @@ const ElxaUI = {
                 if (!resolved) { resolved = true; resolve(false); }
                 origClose();
             };
-            dlg.dialogBox.querySelector('.elxa-dialog-close').onclick = dlg.close;
         });
     }
 };

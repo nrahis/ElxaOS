@@ -1,0 +1,49 @@
+/* Front-panel hardware and the service disk's text console. */
+#serviceUsbIcon { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+#serviceUsbIcon.connected { color: #196a43; }
+.usb-port-dialog { width: min(340px, 90vw); padding: 0; color: #242925; background: #e6e4db; border: 2px outset #efeee8; font: 14px Arial, sans-serif; box-shadow: 4px 6px 18px #0005; }
+.usb-port-dialog header { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; font-weight: bold; color: white; background: #283f49; }
+.usb-port-dialog header span { font-weight: normal; }
+.usb-hardware { position: relative; height: 112px; margin: 12px; border: 1px solid #a5a49b; background: repeating-linear-gradient(0deg,#d5d2c6 0 2px,#dbd8ce 2px 4px); overflow: hidden; }
+.usb-socket { position: absolute; top: 32px; left: 26px; width: 30px; height: 46px; background: #242824; border: 4px inset #99998c; }
+.usb-stick { position: absolute; left: 90px; top: 34px; height: 50px; width: 144px; border: 2px outset #b64440; border-radius: 4px 12px 12px 4px; background: #9a2d31; color: #fff4dc; display: grid; place-content: center; cursor: pointer; transition: transform .22s; }
+.usb-stick:before { content: ''; position: absolute; left: -23px; top: 7px; width: 21px; height: 29px; background: linear-gradient(90deg,#9d9d97,#e0ded1); border: 1px solid #76786e; }
+.usb-stick b { font: bold 17px 'Courier New', monospace; }
+.usb-stick small { font: 8px 'Courier New', monospace; letter-spacing: 1px; }
+.usb-stick i { position: absolute; right: 7px; top: 8px; width: 5px; height: 5px; background: #48202a; border-radius: 50%; }
+.connected .usb-stick { transform: translateX(-42px); }
+.connected .usb-stick:before { width: 3px; left: -5px; }
+.connected .usb-stick i { background: #9effaa; }
+.usb-status { margin: 0 14px 12px; }
+.usb-port-dialog footer { display: flex; gap: 6px; justify-content: flex-end; padding: 10px; border-top: 1px solid #b5b3a9; }
+.usb-port-dialog footer button { font: inherit; padding: 4px 9px; cursor: pointer; }
+.post-actions, .boot-chooser, .elxados, .dos-panel { font-family: 'Courier New', monospace; }
+.post-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.boot-content { box-sizing: border-box; }
+.post-actions button, .boot-chooser button, .elxados button, .dos-panel button, .bios-help button { appearance: none; padding: 6px 10px; font: inherit; border: 1px solid currentColor; cursor: pointer; color: inherit; background: transparent; }
+.post-actions button:hover, .boot-chooser button:focus-visible { color: #000; background: #9ad397; }
+.boot-chooser { max-width: 34em; margin: 12vh auto; padding: 20px; border: 1px solid #44924e; }
+.boot-chooser h1 { font-size: 20px; }
+.boot-chooser > button { display: block; width: 100%; margin: 8px 0; text-align: left; }
+.boot-chooser button:disabled { opacity: .45; cursor: default; }
+.boot-chooser > div { display: flex; gap: 8px; margin-top: 18px; }
+.elxados { position: fixed; inset: 0; box-sizing: border-box; padding: clamp(12px, 3vw, 36px); background: #101513; color: #e1eadc; z-index: 100000; display: flex; flex-direction: column; gap: 10px; font-size: clamp(14px, 1.5vw, 18px); }
+.elxados header, .elxados footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; color: #98d9aa; }
+.elxados header { justify-content: space-between; border-bottom: 1px solid #577765; padding-bottom: 10px; }
+.dos-output { flex: 1; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.elxados form { display: flex; align-items: center; gap: 8px; }
+.elxados input, .elxados textarea { font: inherit; color: inherit; background: #0a100e; }
+.elxados form input { flex: 1; min-width: 0; border: none; padding: 6px; outline: 1px solid #48594a; }
+.elxados footer { border-top: 1px solid #577765; padding-top: 8px; font-size: .85em; }
+.dos-panel { box-sizing: border-box; width: min(480px, 95vw); max-height: 90vh; padding: 18px; border: 3px double #a9e5c2; color: #e4eddc; background: #192c28; font-size: 15px; color-scheme: dark; }
+.dos-panel::backdrop { background: #030906ab; }
+.dos-panel h2 { font-family: inherit; font-size: 19px; margin: 0 0 12px; color: #a5e5b9; }
+.dos-panel pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+.dos-panel button { margin: 4px; background: #223c34; }
+.dos-panel button:hover, .elxados button:focus-visible { background: #b5d6b8; color: #10271d; }
+.dos-panel textarea, .dos-panel input { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid #91a899; }
+.dos-panel textarea { min-height: min(40vh, 18em); resize: vertical; }
+.dos-panel .dos-snake-board { margin: 10px auto; width: max-content; border: 1px solid #80ae90; padding: 4px; background: #07130d; color: #aceb9e; font: 17px/1 'Courier New', monospace; white-space: pre; }
+.dos-arrows { display: flex; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .usb-stick { transition: none; } }
+

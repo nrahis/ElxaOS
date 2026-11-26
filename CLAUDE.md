@@ -5,7 +5,7 @@ ElxaOS is a web-based operating system simulator built with vanilla HTML, CSS, a
 
 **Author:** nrahis  
 **License:** MIT  
-**Software release:** v5.1.0. The `application-version` meta tag in `index.html` supplies the release number for the boot update popup and Task Manager. The editable login-screen version, build, and codename belong to the player.
+**Software release:** v6.0.0-beta.1 (Blueberry Beta). The `application-version` meta tag in `index.html` supplies the release number for the boot release reader and Task Manager. The editable login-screen version, build, and codename belong to the player.
 **Repo:** Git-tracked (origin remote exists)
 
 ## How to Run
@@ -13,6 +13,8 @@ ElxaOS is a web-based operating system simulator built with vanilla HTML, CSS, a
 - **Recommended:** Use a local server (`python -m http.server 8000` or VS Code Live Server) — needed for JSON fetches (email system, website registry) and the LLM email service
 
 ## Architecture Overview
+
+ElxaCode loads its bundled Pyodide 0.29.3 worker on Run. Use the local server or a hosted copy for RMY. The browser port of the interpreter lives in assets/rmy. Windows process, shell, server and screen-capture commands require native RMY.
 
 ### Entry Point
 `index.html` — loads all CSS/JS via `<link>` and `<script>` tags. No build tools, no bundler, no npm. Pure vanilla.
@@ -77,7 +79,7 @@ Simple pub/sub. Key events:
 
 ### Boot System (`boot-system.js`)
 - Shows POST-style boot messages, then ElxaOS logo with loading bar
-- SHIFT+B during boot enters BIOS setup (tabs: Main, Advanced, Boot, Fun Stuff)
+- SHIFT+B during boot enters BIOS setup (Main, Advanced, Boot, Diagnostics). Diagnostics compares CPU clock and fan profiles. Advanced controls the desktop network adapter.
 - BIOS settings saved to `localStorage` under `elxaOS-bios-settings`
 - After boot → checks for update popup → shows login screen
 
@@ -111,7 +113,7 @@ class SomethingProgram {
 | notepad | NotepadProgram | Rich text editor (WordPad-style) with font/color/formatting |
 | paint | PaintProgram | Drawing program |
 | calculator | CalculatorProgram | Calculator |
-| elxacode | ElxaCodeProgram | Code editor for `.elxa` files (custom toy language) |
+| elxacode | ElxaCodeProgram | RMY 0.22 editor for .rmy programs, .rs pages and .m modules |
 | elxabooks | ElxaBooksProgram | Accounting software |
 | browser | BrowserProgram | "Snoogle Browser" — loads in-universe websites from `assets/interwebs/` |
 | messenger | MessengerProgram | Chat with Snakesia characters (supports Gemini LLM integration) |
@@ -174,7 +176,7 @@ The browser loads fake websites from `assets/interwebs/`. Each site is a self-co
 ## File Types
 - `.enote` → Opens in Notepad (native format: JSON wrapper around HTML content)
 - `.txt`, `.html`, `.rtf` → Opens in Notepad (legacy/plain text)
-- `.elxa` → Opens in ElxaCode (custom toy language)
+- `.rmy`, `.rs`, `.m` → Opens in ElxaCode (RMY). Existing `.elxa` programs open in classic mode.
 - `.abby` → JSON installer package (games/programs)
 - `.png`, `.jpg`, `.gif` → Opens in Paint
 - `.lnk` → Program shortcut (JSON with `type: 'program_shortcut'`)

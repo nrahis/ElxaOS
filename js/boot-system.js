@@ -2,56 +2,83 @@
 // BOOT SYSTEM - ElxaOS Boot Sequence & BIOS (Enhanced with Startup Sound)
 // =================================
 class BootSystem {
+    static processor = 'Elxa E4-3700';
+    // Maximum sustained clock (GHz) at the thermal limit for each cooling profile.
+    static coolingLimits = { Quiet: 3.8, Balanced: 4.5, Performance: 5.6 };
+
     constructor() {
         this.isBooting = false;
         this.biosAccessed = false;
         this.bootKeyPressed = false;
-        this.bootMessages = [
+        this.biosSettings = this.loadBiosSettings();
+        this.post = new BiosPost();
+        this.memory = new BiosMemory();
+        this.benchmarkRuns = [];
+        try {
+            const runs = JSON.parse(localStorage.getItem('elxaOS-cpu-benchmarks'));
+            if (Array.isArray(runs)) {
+                this.benchmarkRuns = runs.slice(0, 2).filter(run =>
+                    Number.isFinite(run?.clock) && run.clock >= 1 && run.clock <= 10 &&
+                    Object.hasOwn(BootSystem.coolingLimits, run.profile));
+            }
+        } catch { /* Diagnostics also work without persistent storage. */ }
+        this.setupEventListeners();
+    }
+
+    get bootMessages() {
+        const settings = this.biosSettings;
+        return [
             'ElxaBIOS v3.14 (C) 2024 ElxaCorp',
-            'CPU: KitKat Processor 3.7GHz (4 cores)',
-            'Memory Test: 8192MB OK',
-            'USB Device(s): 2 found',
+            `CPU: ${BootSystem.processor} · 4 cores · ${settings.cpuSpeed} GHz`,
+            `CPU_FAN: ${BiosPost.fanSpeed(settings.fanProfile, settings.fanFailed)} RPM`,
+            `Memory Test: ${settings.ramAmount} MB OK · ${BiosMemory.summary(settings.ramSlots)}`,
+            `USB storage: ${elxaOS.serviceUsb.connected ? 'ElxaDOS field service USB detected' : 'No media'}`,
             'Hard Drive: ElxaDrive 1TB detected',
             'Graphics: ElxaGraphics HD 2024',
-            'Network: ElxaNet adapter found',
+            `Network: ElxaNet adapter ${settings.networkEnabled ? 'found' : 'disabled in setup'}`,
             'Audio: ElxaSound Pro initialized',
             'Keyboard: ElxaKeys v2.0 detected',
             'Mouse: ElxaMouse Pro connected',
             '',
-            'Press SHIFT + B to enter BIOS Setup',
+            'F8: One-time boot menu    Shift+B: BIOS Setup',
             'Press any key or click to continue...',
             '',
-            'Starting ElxaOS...'
+            'Ready.'
         ];
-        
-        this.biosSettings = this.loadBiosSettings();
-        this.setupEventListeners();
     }
 
     // Load saved BIOS settings or use defaults
     loadBiosSettings() {
+        let saved;
         try {
-            const saved = localStorage.getItem('elxaOS-bios-settings');
-            if (saved) {
-                return JSON.parse(saved);
-            }
+            saved = JSON.parse(localStorage.getItem('elxaOS-bios-settings'));
         } catch (error) {
             console.warn('Could not load BIOS settings');
         }
         
+        const devices = ['HDD', 'USB', 'Network'];
+        const previousOrder = Array.isArray(saved?.bootOrder) ? saved.bootOrder : [];
+        const ramSlots = BiosMemory.loadSlots(saved);
         return {
             systemName: 'ElxaOS Computer',
-            cpuSpeed: '3.7',
-            ramAmount: '8192',
             bootDelay: '3',
             biosPassword: '',
             soundEnabled: true,
             networkEnabled: true,
             fastBoot: false,
-            bootOrder: ['HDD', 'USB', 'Network'],
             dateTime: new Date().toISOString(),
             colorScheme: 'blue',
-            startupSoundEnabled: true  // NEW: Control startup sound
+            startupSoundEnabled: true,
+            ...saved,
+            haltOnWarnings: saved?.haltOnWarnings !== false,
+            fanFailed: saved?.fanFailed === true,
+            chargeLimit: saved?.chargeLimit === 80 ? 80 : 100,
+            ramSlots,
+            ramAmount: String(BiosMemory.configuration(ramSlots).total * 1024),
+            cpuSpeed: Number(saved?.cpuSpeed) >= 1 && Number(saved.cpuSpeed) <= 10
+                ? Number(saved.cpuSpeed).toFixed(1) : '3.7',
+            fanProfile: Object.hasOwn(BootSystem.coolingLimits, saved?.fanProfile) ? saved.fanProfile : 'Balanced',
+            bootOrder: [...new Set([...previousOrder.filter(device => devices.includes(device)), ...devices])]
         };
     }
 
@@ -74,9 +101,13 @@ class BootSystem {
     // Handle click on boot screen (same as pressing a key)
     handleBootClick(event) {
         if (!this.isBooting) return;
+        this.post.soundPendingWarning();
         event.preventDefault();
         this.bootKeyPressed = true;
-        this.continueBoot();
+        const action = event.target.closest('button')?.dataset.boot;
+        if (action === 'menu') this.showBootMenu();
+        else if (action === 'bios') this.enterBios();
+        else this.continueBoot();
     }
 
     // Remove click listener from boot screen
@@ -90,7 +121,14 @@ class BootSystem {
     // Handle keyboard input during boot
     handleKeyPress(event) {
         if (!this.isBooting) return;
+        this.post.soundPendingWarning();
         
+        if (event.key === 'F8') {
+            event.preventDefault();
+            this.showBootMenu();
+            return;
+        }
+        if (event.key === 'Tab' || (event.target.closest?.('button') && [' ', 'Enter'].includes(event.key))) return;
         // Check for SHIFT + B combination
         if (event.shiftKey && (event.key === 'B' || event.key === 'b')) {
             event.preventDefault();
@@ -104,13 +142,14 @@ class BootSystem {
     }
 
     // NEW: Play ElxaOS startup sound
-    async playStartupSound() {
+    async playStartupSound(patch) {
         if (!this.biosSettings.soundEnabled || !this.biosSettings.startupSoundEnabled) {
             console.log('🔇 Startup sound disabled');
             return;
         }
 
         try {
+            if (MelodySound.playEvent('startup', patch)) return;
             const audioContext = new (window.AudioContext || window.webkitAudioContext)();
             
             // Create a pleasant startup sound sequence
@@ -163,19 +202,7 @@ class BootSystem {
             // Hide everything
             this.hideAllUI();
             
-            // Create boot screen
-            this.createBootScreen();
-            
-            // Add keyboard and click listeners
-            document.addEventListener('keydown', this.boundKeyHandler);
-            
-            var bootScreen = document.getElementById('bootScreen');
-            if (bootScreen) {
-                bootScreen.addEventListener('click', this.boundClickHandler);
-            }
-            
-            // Start displaying boot messages
-            await this.displayBootMessages();
+            await this.runPost(true);
             
             // Boot screen stays up until user clicks or presses a key
             // The click/keypress handlers will call continueBoot()
@@ -183,6 +210,31 @@ class BootSystem {
             console.error('❌ Error in boot sequence:', error);
             // Fallback to login screen
             this.completeBoot();
+        }
+    }
+
+    async runPost(showStartupPrompt = false) {
+        this.createBootScreen();
+        const halted = this.post.check(this.biosSettings,
+            () => this.finishPost(false),
+            () => {
+                this.enterBios();
+                this.switchBiosTab('diagnostics');
+                document.getElementById('fanSpeed').focus();
+            });
+        if (!halted) await this.finishPost(showStartupPrompt);
+    }
+
+    async finishPost(showStartupPrompt) {
+        if (sessionStorage.getItem('elxaOS-once-boot-menu')) {
+            sessionStorage.removeItem('elxaOS-once-boot-menu');
+            this.showBootMenu();
+        } else if (showStartupPrompt) {
+            document.addEventListener('keydown', this.boundKeyHandler);
+            document.getElementById('bootScreen').addEventListener('click', this.boundClickHandler);
+            await this.displayBootMessages();
+        } else {
+            await this.continueBoot();
         }
     }
 
@@ -217,7 +269,7 @@ class BootSystem {
             <div class="boot-content">
                 <div class="boot-messages" id="bootMessages"></div>
                 <div class="boot-cursor">_</div>
-                <div class="boot-skip-prompt">Click or press any key to continue</div>
+                <nav class="post-actions" aria-label="Startup options"><button data-boot="normal">Continue</button><button data-boot="menu">F8 · Boot menu</button><button data-boot="bios">Shift+B · BIOS setup</button></nav>
             </div>
         `;
         
@@ -228,10 +280,11 @@ class BootSystem {
     async displayBootMessages() {
         const messagesContainer = document.getElementById('bootMessages');
         
-        for (let i = 0; i < this.bootMessages.length; i++) {
-            if (this.bootKeyPressed) break;
+        const messages = this.bootMessages;
+        for (let i = 0; i < messages.length; i++) {
+            if (this.bootKeyPressed || !messagesContainer.isConnected) break;
             
-            const message = this.bootMessages[i];
+            const message = messages[i];
             const messageElement = document.createElement('div');
             messageElement.className = 'boot-message';
             messageElement.textContent = message;
@@ -257,33 +310,76 @@ class BootSystem {
         
         bootScreen.innerHTML = `
             <div class="elxaos-logo-container">
-                <div class="elxaos-logo">
-                    <img src="assets/logo.png" alt="ElxaOS Logo" class="logo-icon">
-                    <div class="logo-text">ElxaOS</div>
-                    <div class="logo-subtitle">Starting your computer...</div>
+                <div class="splash-brand"><img src="assets/logo.png" alt="">ElxaOS</div>
+                <div class="splash-center">
+                    <img class="splash-art" src="assets/blueberry-badge.webp" width="900" height="705" alt="ElxaOS 6 Blueberry Beta DEV">
+                    <p class="splash-status" role="status">Starting ElxaOS…</p>
+                    <div class="splash-meter" aria-hidden="true"><i></i></div>
                 </div>
-                <div class="loading-bar">
-                    <div class="loading-fill"></div>
-                </div>
+                <div class="splash-footer">ElxaOS 6 · Blueberry Beta</div>
             </div>
         `;
         
         // Play the startup sound as logo appears
         this.playStartupSound();
         
-        // Animate loading bar
-        const loadingFill = document.querySelector('.loading-fill');
-        if (loadingFill) {
-            loadingFill.style.width = '100%';
-        }
-        
         await this.sleep(3000);
     }
 
     // Continue boot sequence (without BIOS)
-    async continueBoot() {
+    showBootMenu() {
+        this.bootKeyPressed = true;
         document.removeEventListener('keydown', this.boundKeyHandler);
         this.removeBootClickListener();
+        const screen = document.getElementById('bootScreen');
+        const render = () => {
+            const usb = elxaOS.serviceUsb;
+            screen.innerHTML = `<section class="boot-chooser"><h1>One-time boot menu</h1>
+                <button data-device="HDD">C: &nbsp; ElxaDrive · ElxaOS</button>
+                <button data-device="USB" ${usb.connected ? '' : 'disabled'}>D: &nbsp; ElxaDOS USB · ${usb.connected ? 'Connected' : 'No media'}</button>
+                <div><button data-port> ${usb.connected ? 'Eject' : 'Connect'} USB</button><button data-setup>BIOS setup</button></div>
+                <p>This choice lasts for one boot.</p></section>`;
+            screen.querySelector('[data-device]').focus();
+        };
+        render();
+        screen.onclick = async event => {
+            const button = event.target.closest('button');
+            if (!button || button.disabled || elxaOS.serviceUsb.changing) return;
+            this.post.soundPendingWarning();
+            if (button.hasAttribute('data-port')) {
+                await elxaOS.serviceUsb.setConnected(!elxaOS.serviceUsb.connected);
+                render();
+            } else {
+                screen.onclick = null;
+                if (button.hasAttribute('data-setup')) this.enterBios();
+                else this.continueBoot(button.dataset.device);
+            }
+        };
+    }
+
+    async continueBoot(device) {
+        document.removeEventListener('keydown', this.boundKeyHandler);
+        this.removeBootClickListener();
+        this.bootKeyPressed = true;
+        const order = device ? [device] : this.biosSettings.bootOrder;
+        const attempts = this.biosSettings.fanFailed && !this.biosSettings.haltOnWarnings
+            ? ['POST 0511: CPU cooling warning.'] : [];
+        for (const target of order) {
+            if (target === 'HDD') break;
+            if (target === 'USB' && elxaOS.serviceUsb.connected) {
+                document.getElementById('bootScreen')?.remove();
+                this.isBooting = false;
+                new ElxaDOS(elxaOS).start();
+                return;
+            }
+            if (target === 'USB') attempts.push('USB: No media found.');
+            else attempts.push(this.biosSettings.networkEnabled ? 'Network: No boot server available.' : 'Network: Adapter disabled in BIOS.');
+        }
+        if (attempts.length) {
+            const screen = document.getElementById('bootScreen');
+            screen.textContent = attempts.join(' ') + ' Booting from ElxaDrive…';
+            await this.sleep(1000);
+        }
         await this.showElxaOSLogo();
         this.completeBoot();
     }
@@ -340,6 +436,7 @@ class BootSystem {
 
     // Enter BIOS setup
     enterBios() {
+        this.savedBios = structuredClone(this.biosSettings);
         this.biosAccessed = true;
         document.removeEventListener('keydown', this.boundKeyHandler);
         this.removeBootClickListener();
@@ -368,10 +465,10 @@ class BootSystem {
                 
                 <div class="bios-content">
                     <div class="bios-tabs">
-                        <div class="bios-tab active" data-tab="main">Main</div>
-                        <div class="bios-tab" data-tab="advanced">Advanced</div>
-                        <div class="bios-tab" data-tab="boot">Boot</div>
-                        <div class="bios-tab" data-tab="fun">Fun Stuff</div>
+                        <button class="bios-tab active" data-tab="main">Main</button>
+                        <button class="bios-tab" data-tab="advanced">Advanced</button>
+                        <button class="bios-tab" data-tab="boot">Boot</button>
+                        <button class="bios-tab" data-tab="diagnostics">Diagnostics</button>
                     </div>
                     
                     <div class="bios-panels">
@@ -384,23 +481,15 @@ class BootSystem {
                                     <input type="text" class="bios-input" id="systemName" value="${this.biosSettings.systemName}" maxlength="30">
                                 </div>
                                 <div class="bios-item">
-                                    <span class="item-label">CPU Speed:</span>
-                                    <input type="number" class="bios-input" id="cpuSpeed" value="${this.biosSettings.cpuSpeed}" min="1" max="10" step="0.1"> GHz
-                                </div>
-                                <div class="bios-item">
-                                    <span class="item-label">RAM Amount:</span>
-                                    <select class="bios-select" id="ramAmount">
-                                        <option value="4096" ${this.biosSettings.ramAmount === '4096' ? 'selected' : ''}>4 GB</option>
-                                        <option value="8192" ${this.biosSettings.ramAmount === '8192' ? 'selected' : ''}>8 GB</option>
-                                        <option value="16384" ${this.biosSettings.ramAmount === '16384' ? 'selected' : ''}>16 GB</option>
-                                        <option value="32768" ${this.biosSettings.ramAmount === '32768' ? 'selected' : ''}>32 GB</option>
-                                    </select>
+                                    <span class="item-label">Processor:</span>
+                                    <span>${BootSystem.processor} · 4 cores · 3.7 GHz base</span>
                                 </div>
                                 <div class="bios-item">
                                     <span class="item-label">Date & Time:</span>
                                     <input type="datetime-local" class="bios-input" id="dateTime" value="${new Date().toISOString().slice(0, 16)}">
                                 </div>
                             </div>
+                            ${this.memory.section(this.biosSettings.ramSlots)}
                         </div>
                         
                         <!-- Advanced Panel -->
@@ -429,6 +518,13 @@ class BootSystem {
                                     </select>
                                 </div>
                                 <div class="bios-item">
+                                    <label class="item-label" for="chargeLimit">Battery charge limit:</label>
+                                    <select class="bios-select" id="chargeLimit">
+                                        <option value="100" ${this.biosSettings.chargeLimit === 100 ? 'selected' : ''}>100% · Full charge</option>
+                                        <option value="80" ${this.biosSettings.chargeLimit === 80 ? 'selected' : ''}>80% · Limited charge</option>
+                                    </select>
+                                </div>
+                                <div class="bios-item">
                                     <span class="item-label">BIOS Password:</span>
                                     <input type="password" class="bios-input" id="biosPassword" value="${this.biosSettings.biosPassword}" placeholder="Leave empty for no password">
                                 </div>
@@ -447,6 +543,13 @@ class BootSystem {
                         <div class="bios-panel" id="bootPanel">
                             <div class="bios-section">
                                 <div class="section-title">Boot Configuration</div>
+                                <div class="bios-item">
+                                    <label class="item-label" for="haltOnWarnings">Halt on boot warnings:</label>
+                                    <select class="bios-select" id="haltOnWarnings">
+                                        <option value="true" ${this.biosSettings.haltOnWarnings ? 'selected' : ''}>Enabled · Wait for F1</option>
+                                        <option value="false" ${this.biosSettings.haltOnWarnings ? '' : 'selected'}>Disabled · Continue</option>
+                                    </select>
+                                </div>
                                 <div class="bios-item">
                                     <span class="item-label">Fast Boot:</span>
                                     <select class="bios-select" id="fastBoot">
@@ -473,33 +576,61 @@ class BootSystem {
                             </div>
                         </div>
                         
-                        <!-- Fun Panel -->
-                        <div class="bios-panel" id="funPanel">
+                        <div class="bios-panel" id="diagnosticsPanel">
                             <div class="bios-section">
-                                <div class="section-title">🎮 Fun Computer Stuff</div>
+                                <div class="section-title">Hardware monitor</div>
                                 <div class="bios-item">
-                                    <button class="fun-button" onclick="elxaOS.bootSystem.runCPUTest()">🔥 CPU Stress Test</button>
-                                    <span class="fun-description">Make the CPU work really hard!</span>
+                                    <span class="item-label">CPU_FAN tachometer</span>
+                                    <output id="fanSpeed" tabindex="-1" aria-live="polite"></output>
                                 </div>
                                 <div class="bios-item">
-                                    <button class="fun-button" onclick="elxaOS.bootSystem.runMemoryTest()">🧠 Memory Test</button>
-                                    <span class="fun-description">Check if RAM is working properly</span>
+                                    <button class="fun-button" id="toggleFan" data-failed="${this.biosSettings.fanFailed}"></button>
+                                    <span class="fun-description">F10 saves the simulated connection and runs POST again.</span>
+                                </div>
+                            </div>
+                            <div class="bios-section">
+                                <div class="section-title">${BootSystem.processor} · CPU benchmark</div>
+                                <div class="bios-item">
+                                    <label class="item-label" for="cpuSpeed">Target clock (GHz)</label>
+                                    <input type="number" class="bios-input" id="cpuSpeed" value="${this.biosSettings.cpuSpeed}" min="1" max="10" step="0.1" required>
                                 </div>
                                 <div class="bios-item">
-                                    <button class="fun-button" onclick="elxaOS.bootSystem.showSystemStats()">📊 System Stats</button>
-                                    <span class="fun-description">See cool computer information</span>
+                                    <label class="item-label" for="fanProfile">Fan profile</label>
+                                    <select class="bios-select" id="fanProfile">
+                                        ${Object.keys(BootSystem.coolingLimits).map(profile =>
+                                            `<option ${this.biosSettings.fanProfile === profile ? 'selected' : ''}>${profile}</option>`).join('')}
+                                    </select>
                                 </div>
                                 <div class="bios-item">
-                                    <button class="fun-button" onclick="elxaOS.bootSystem.playBiosSound()">🔊 BIOS Beep Test</button>
-                                    <span class="fun-description">Play the classic computer beep!</span>
+                                    <button class="fun-button" id="runBenchmark" onclick="elxaOS.bootSystem.runCPUTest()">Run benchmark</button>
+                                    <span class="fun-description">Simulated all-core load using the selected clock and fan profile.</span>
+                                </div>
+                                <div id="benchmarkResults" aria-live="polite"></div>
+                            </div>
+                            <div class="bios-section">
+                                <div class="section-title">Hardware diagnostics</div>
+                                <div class="bios-item">
+                                    <button class="fun-button" onclick="elxaOS.bootSystem.switchBiosTab('main'); document.getElementById('dimm0').focus()">Memory benchmark</button>
+                                    <span class="fun-description">Configure the DIMMs and compare read bandwidth.</span>
                                 </div>
                                 <div class="bios-item">
-                                    <button class="fun-button" onclick="elxaOS.bootSystem.testStartupSound()">🎵 Test Startup Sound</button>
-                                    <span class="fun-description">Preview the ElxaOS startup sound!</span>
+                                    <button class="fun-button" onclick="elxaOS.bootSystem.runMemoryTest()">Memory test</button>
+                                    <span class="fun-description">Run address and pattern checks.</span>
                                 </div>
                                 <div class="bios-item">
-                                    <button class="fun-button" onclick="elxaOS.bootSystem.showEasterEgg()">🥚 Secret Easter Egg</button>
-                                    <span class="fun-description">Find the hidden surprise!</span>
+                                    <button class="fun-button" onclick="elxaOS.bootSystem.showSystemStats()">System information</button>
+                                    <span class="fun-description">View the active hardware configuration.</span>
+                                </div>
+                                <div class="bios-item">
+                                    <button class="fun-button" onclick="elxaOS.bootSystem.playBiosSound()">Speaker test</button>
+                                    <span class="fun-description">Sound the firmware speaker.</span>
+                                </div>
+                                <div class="bios-item">
+                                    <button class="fun-button" onclick="elxaOS.bootSystem.testStartupSound()">Startup audio test</button>
+                                    <span class="fun-description">Preview the configured startup sound.</span>
+                                </div>
+                                <div class="bios-item">
+                                    <button class="fun-button" onclick="elxaOS.bootSystem.showEasterEgg()">Firmware extras</button>
                                 </div>
                             </div>
                         </div>
@@ -508,8 +639,8 @@ class BootSystem {
                 
                 <div class="bios-footer">
                     <div class="bios-help">
-                        <span>F10: Save & Exit</span>
-                        <span>ESC: Exit Without Saving</span>
+                        <button onclick="elxaOS.bootSystem.saveBiosAndExit()">F10: Save &amp; Exit</button>
+                        <button onclick="elxaOS.bootSystem.exitBiosWithoutSaving()">Esc: Discard &amp; Exit</button>
                         <span>F9: Reset to Defaults</span>
                     </div>
                 </div>
@@ -517,6 +648,15 @@ class BootSystem {
         `;
         
         document.body.appendChild(biosScreen);
+        const toggleFan = document.getElementById('toggleFan');
+        toggleFan.onclick = () => {
+            toggleFan.dataset.failed = String(toggleFan.dataset.failed !== 'true');
+            this.updateFanMonitor();
+        };
+        document.getElementById('fanProfile').onchange = () => this.updateFanMonitor();
+        this.updateFanMonitor();
+        this.memory.bind();
+        this.renderBenchmarkResults();
         this.setupBiosEvents();
         this.applyBiosColorScheme();
     }
@@ -537,6 +677,8 @@ class BootSystem {
         });
         
         // Keyboard shortcuts
+        this.biosKeys?.abort();
+        this.biosKeys = new AbortController();
         document.addEventListener('keydown', (e) => {
             if (e.key === 'F10') {
                 e.preventDefault();
@@ -548,7 +690,7 @@ class BootSystem {
                 e.preventDefault();
                 this.resetBiosDefaults();
             }
-        });
+        }, { signal: this.biosKeys.signal });
         
         // Color scheme change
         const colorSchemeSelect = document.getElementById('colorScheme');
@@ -617,69 +759,118 @@ class BootSystem {
         `).join('');
     }
 
-    // Fun functions for the kids!
-    runCPUTest() {
-        this.showTestDialog('CPU Stress Test', '🔥 Running CPU at maximum power!', [
-            'CPU Core 1: 100% load',
-            'CPU Core 2: 100% load', 
-            'CPU Core 3: 100% load',
-            'CPU Core 4: 100% load',
-            'Temperature: 65°C (Safe)',
-            'Performance: EXCELLENT!',
-            'Your CPU is super fast! 🚀'
-        ]);
+    updateFanMonitor() {
+        const toggle = document.getElementById('toggleFan');
+        const failed = toggle.dataset.failed === 'true';
+        const rpm = BiosPost.fanSpeed(document.getElementById('fanProfile').value, failed);
+        document.getElementById('fanSpeed').textContent = failed
+            ? '0 RPM · No tachometer signal · POST 0511' : rpm + ' RPM · OK';
+        toggle.textContent = failed ? 'Reconnect CPU fan' : 'Simulate fan failure';
+    }
+
+    async runCPUTest() {
+        const input = document.getElementById('cpuSpeed');
+        const button = document.getElementById('runBenchmark');
+        if (button.disabled || !input.reportValidity()) return;
+        if (document.getElementById('toggleFan').dataset.failed === 'true') {
+            this.showMessage('Benchmark unavailable: CPU_FAN has no tachometer signal.', 'warning');
+            return;
+        }
+        const run = { clock: input.valueAsNumber, profile: document.getElementById('fanProfile').value };
+        button.disabled = true;
+        button.textContent = 'Running benchmark…';
+        await this.sleep(650);
+        if (!button.isConnected) return;
+        this.benchmarkRuns = [run, ...this.benchmarkRuns].slice(0, 2);
+        try {
+            localStorage.setItem('elxaOS-cpu-benchmarks', JSON.stringify(this.benchmarkRuns));
+        } catch { /* Keep the comparison available for this session. */ }
+        this.renderBenchmarkResults();
+        button.textContent = 'Run benchmark';
+        button.disabled = false;
+    }
+
+    benchmarkMetrics({ clock, profile }) {
+        const limit = BootSystem.coolingLimits[profile];
+        let sustained = clock;
+        let temperature = 32;
+        let peak = temperature;
+        let throttled = false;
+        // Model one minute of load. The governor holds a cooler clock after a thermal trip.
+        for (let second = 0; second < 60; second++) {
+            const equilibrium = 32 + 58 * (sustained / limit) ** 2;
+            temperature += Math.min(6, (equilibrium - temperature) * 0.16);
+            peak = Math.max(temperature, peak);
+            if (!throttled && temperature >= 90) {
+                throttled = true;
+                sustained = Math.floor(limit * 0.95 * 10) / 10;
+            }
+        }
+        return [`${clock.toFixed(1)} GHz`, profile, `${sustained.toFixed(1)} GHz`,
+            `${peak.toFixed(1)} °C`, throttled ? 'Throttled' : 'Stable', Math.round(sustained * 400)];
+    }
+
+    renderBenchmarkResults() {
+        if (!this.benchmarkRuns.length) return;
+        const columns = this.benchmarkRuns.map(run => this.benchmarkMetrics(run));
+        const labels = ['Target clock', 'Fan profile', 'Sustained clock', 'Peak temperature', 'Thermal status', 'Score (points)'];
+        BootSystem.renderComparison('benchmarkResults', labels, columns);
+    }
+
+    static renderComparison(targetId, labels, columns) {
+        const table = document.createElement('table');
+        table.className = 'bios-benchmark-table';
+        table.innerHTML = '<thead><tr><th>Measurement</th><th>Latest run</th><th>Previous run</th></tr></thead>';
+        const body = table.createTBody();
+        labels.forEach((label, index) => {
+            const row = body.insertRow();
+            const heading = document.createElement('th');
+            heading.scope = 'row';
+            heading.textContent = label;
+            row.append(heading);
+            row.insertCell().textContent = columns[0][index];
+            row.insertCell().textContent = columns[1]?.[index] ?? '—';
+        });
+        document.getElementById(targetId).replaceChildren(table);
     }
 
     runMemoryTest() {
-        this.showTestDialog('Memory Test', '🧠 Testing RAM memory...', [
+        const slots = this.memory.selectedSlots;
+        if (!BiosMemory.validSlots(slots)) {
+            this.showMessage('Install a DIMM on the Main tab to test memory.', 'warning');
+            return;
+        }
+        this.showTestDialog('Memory Test', BiosMemory.summary(slots), [
             'Testing address 0x00000000... OK',
             'Testing address 0x10000000... OK',
             'Testing address 0x20000000... OK',
             'Testing address 0x30000000... OK',
             'Pattern test: 0xAAAA5555... OK',
             'Random pattern test... OK',
-            'All 8192 MB tested successfully! ✅'
+            `${BiosMemory.configuration(slots).total * 1024} MB checked · Pass`
         ]);
     }
 
     showSystemStats() {
         const stats = [
             `Computer Name: ${this.biosSettings.systemName}`,
-            `CPU: KitKat Processor ${this.biosSettings.cpuSpeed}GHz`,
-            `RAM: ${Math.round(this.biosSettings.ramAmount / 1024)} GB`,
+            `CPU: ${BootSystem.processor} · 4 cores · ${this.biosSettings.cpuSpeed} GHz`,
+            `Fan profile: ${this.biosSettings.fanProfile}`,
+            `CPU_FAN: ${BiosPost.fanSpeed(this.biosSettings.fanProfile, this.biosSettings.fanFailed)} RPM`,
+            `RAM: ${BiosMemory.summary(this.biosSettings.ramSlots)}`,
             `Graphics: ElxaGraphics HD 2024`,
             `Storage: 1TB ElxaDrive SSD`,
-            `Network: ElxaNet Gigabit`,
+            `Network: ElxaNet Gigabit (${this.biosSettings.networkEnabled ? 'enabled' : 'disabled in BIOS'})`,
             `USB Ports: 4 available`,
-            `Operating System: ElxaOS`,
-            `Uptime: ${Math.floor(Math.random() * 100)} minutes`,
-            `Temperature: ${Math.floor(Math.random() * 20) + 45}°C`
+            `Operating System: ElxaOS`
         ];
         
-        this.showTestDialog('System Statistics', '📊 Your computer specs:', stats);
+        this.showTestDialog('System Information', 'Active configuration', stats);
     }
 
     playBiosSound() {
-        // Create a simple beep sound using Web Audio API
-        try {
-            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const oscillator = audioContext.createOscillator();
-            const gainNode = audioContext.createGain();
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(audioContext.destination);
-            
-            oscillator.frequency.value = 800; // Beep frequency
-            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-            
-            oscillator.start(audioContext.currentTime);
-            oscillator.stop(audioContext.currentTime + 0.5);
-            
-            this.showMessage('🔊 BEEP! Classic computer sound played!', 'success');
-        } catch (error) {
-            this.showMessage('🔊 BEEP! (Sound not available in this browser)', 'info');
-        }
+        const played = this.post.playTones(1);
+        this.showMessage(played ? 'Firmware speaker test.' : 'Speaker audio unavailable.', 'info');
     }
 
     showEasterEgg() {
@@ -738,8 +929,22 @@ class BootSystem {
     saveBiosAndExit() {
         // Collect all settings from the form
         const systemName = document.getElementById('systemName')?.value || this.biosSettings.systemName;
-        const cpuSpeed = document.getElementById('cpuSpeed')?.value || this.biosSettings.cpuSpeed;
-        const ramAmount = document.getElementById('ramAmount')?.value || this.biosSettings.ramAmount;
+        const clockInput = document.getElementById('cpuSpeed');
+        if (!clockInput.validity.valid) {
+            this.switchBiosTab('diagnostics');
+            clockInput.reportValidity();
+            return;
+        }
+        const cpuSpeed = clockInput.valueAsNumber.toFixed(1);
+        const fanProfile = document.getElementById('fanProfile').value;
+        const ramSlots = this.memory.selectedSlots;
+        if (!BiosMemory.validSlots(ramSlots)) {
+            this.switchBiosTab('main');
+            document.getElementById('dimm0').focus();
+            this.showMessage('Install at least one DIMM before saving.', 'warning');
+            return;
+        }
+        const ramAmount = String(BiosMemory.configuration(ramSlots).total * 1024);
         const dateTime = document.getElementById('dateTime')?.value || this.biosSettings.dateTime;
         const soundEnabled = document.getElementById('soundEnabled')?.value === 'true';
         const startupSoundEnabled = document.getElementById('startupSoundEnabled')?.value === 'true';
@@ -753,11 +958,16 @@ class BootSystem {
         this.biosSettings = {
             systemName,
             cpuSpeed,
+            fanProfile,
+            fanFailed: document.getElementById('toggleFan').dataset.failed === 'true',
+            haltOnWarnings: document.getElementById('haltOnWarnings').value === 'true',
+            ramSlots,
             ramAmount,
             dateTime,
             soundEnabled,
             startupSoundEnabled,
             networkEnabled,
+            chargeLimit: Number(document.getElementById('chargeLimit').value),
             biosPassword,
             colorScheme,
             fastBoot,
@@ -767,6 +977,8 @@ class BootSystem {
         
         // Save to storage
         this.saveBiosSettings();
+        elxaOS.wifiService.setAdapterEnabled(networkEnabled);
+        elxaOS.batteryService.setChargeLimit(this.biosSettings.chargeLimit);
         
         // Show save message
         this.showMessage('💾 BIOS settings saved successfully!', 'success');
@@ -777,6 +989,7 @@ class BootSystem {
 
     // Exit BIOS without saving
     exitBiosWithoutSaving() {
+        this.biosSettings = this.savedBios;
         this.showMessage('🚫 Exiting BIOS without saving changes', 'info');
         this.exitBiosAndContinue();
     }
@@ -787,12 +1000,17 @@ class BootSystem {
             this.biosSettings = {
                 systemName: 'ElxaOS Computer',
                 cpuSpeed: '3.7',
+                fanProfile: 'Balanced',
+                fanFailed: false,
+                haltOnWarnings: true,
+                ramSlots: [8, 0],
                 ramAmount: '8192',
                 bootDelay: '3',
                 biosPassword: '',
                 soundEnabled: true,
                 startupSoundEnabled: true,
                 networkEnabled: true,
+                chargeLimit: 100,
                 fastBoot: false,
                 bootOrder: ['HDD', 'USB', 'Network'],
                 dateTime: new Date().toISOString(),
@@ -815,11 +1033,8 @@ class BootSystem {
             biosScreen.remove();
         }
         
-        // Continue with boot sequence
-        setTimeout(async () => {
-            await this.showElxaOSLogo();
-            this.completeBoot();
-        }, 1000);
+        this.biosKeys?.abort();
+        this.runPost();
     }
 
     // Show message

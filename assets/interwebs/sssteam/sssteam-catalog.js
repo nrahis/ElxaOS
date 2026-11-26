@@ -16,6 +16,8 @@ window.SSSTEAM_CATALOG = [
         reviewCount: 3247,
         tags: ['Arcade', 'Classic', 'Free'],
         heroColor: '#1a5c2a',
+        heroImage: './assets/interwebs/sssteam/images/classic-snake/hero.webp',
+        cardImage: './assets/interwebs/sssteam/images/classic-snake/card.webp',
         screenshots: [],
         features: [
             'Classic arcade gameplay',
@@ -55,6 +57,8 @@ window.SSSTEAM_CATALOG = [
         reviewCount: 1523,
         tags: ['Arcade', 'Casual', 'Free'],
         heroColor: '#5c1a1a',
+        heroImage: './assets/interwebs/sssteam/images/target-practice/hero.webp',
+        cardImage: './assets/interwebs/sssteam/images/target-practice/card.webp',
         screenshots: [],
         features: [
             '30-second challenge mode',
@@ -94,7 +98,8 @@ window.SSSTEAM_CATALOG = [
         reviewCount: 876,
         tags: ['Action', 'Arcade', 'Workplace'],
         heroColor: '#1a3b5c',
-        heroImage: './assets/interwebs/sssteam/images/mrm/mrm_cover.png',
+        heroImage: './assets/interwebs/sssteam/images/mrm/hero.webp',
+        cardImage: './assets/interwebs/sssteam/images/mrm/card.webp',
         screenshots: [
             { src: './assets/interwebs/sssteam/images/mrm/mrm1.png', caption: 'Sorting the Mail' },
             { src: './assets/interwebs/sssteam/images/mrm/mrm2.png', caption: 'Pushing Cat Chaos' },
@@ -146,6 +151,7 @@ window.SSSTEAM_CATALOG = [
         tags: ['Stealth', 'Adventure', 'Family'],
         heroColor: '#2a1f4f',
         heroImage: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat_cover.png',
+        cardImage: './assets/interwebs/sssteam/images/sussy-cat/card.webp',
         screenshots: [
             { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat1.png', caption: 'Start Screen' },
             { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat2.png', caption: 'Kitchen Level' },
@@ -198,6 +204,8 @@ window.SSSTEAM_CATALOG = [
         reviewCount: 567,
         tags: ['Strategy', 'Business', 'Premium'],
         heroColor: '#1a1a2e',
+        heroImage: './assets/interwebs/sssteam/images/snake-deluxe/hero.webp',
+        cardImage: './assets/interwebs/sssteam/images/snake-deluxe/card.webp',
         screenshots: [],
         features: [
             'Premium "executive-grade" snake gameplay',
@@ -244,7 +252,8 @@ window.SSSTEAM_CATALOG = [
         reviewCount: 1247,
         tags: ['Strategy', 'Board Game', 'Educational'],
         heroColor: '#5d4037',
-        heroImage: './assets/interwebs/sssteam/images/chess/chess_cover.png',
+        heroImage: './assets/interwebs/sssteam/images/chess/hero.webp',
+        cardImage: './assets/interwebs/sssteam/images/chess/card.webp',
         screenshots: [
             { src: './assets/interwebs/sssteam/images/chess/chess1.png', caption: 'Game Setup' },
             { src: './assets/interwebs/sssteam/images/chess/chess2.png', caption: 'Opening Board' },
@@ -302,6 +311,7 @@ window.SSSTEAM_CATALOG = [
         tags: ['Simulation', 'Casual', 'Collecting'],
         heroColor: '#2e7d32',
         heroImage: './assets/interwebs/sssteam/images/quacker/quacker-pond_cover.png',
+        cardImage: './assets/interwebs/sssteam/images/quacker/card.webp',
         screenshots: [
             { src: './assets/interwebs/sssteam/images/quacker/quacker-pond_1.png', caption: 'Duck Pond Gameplay' }
         ],
@@ -353,7 +363,8 @@ window.SSSTEAM_CATALOG.push({
     reviewCount: 1876,
     tags: ['Puzzle', 'Classic', 'Free'],
     heroColor: '#3d5a3a',
-    heroImage: './assets/interwebs/sssteam/images/scale-sweeper/cover.png',
+    heroImage: './assets/interwebs/sssteam/images/scale-sweeper/hero.webp',
+    cardImage: './assets/interwebs/sssteam/images/scale-sweeper/card.webp',
     screenshots: [],
     features: [
         'Classic Minesweeper gameplay with Sussy Snakes',
@@ -386,6 +397,64 @@ window.SSSTEAM_CATALOG.push({
     }
 });
 
+window.SSSTEAM_CATALOG.push({
+    id: 'orbit_adders',
+    name: 'Orbit Adders',
+    description: 'The Snakesian space program has put an adder in charge of addition. Pick a lane and drop a number into orbit. Each match adds two tiles together, and the new number can match again before your next drop. See how big a number you can build!',
+    shortDesc: 'Drop numbers, double them up, or chase the Fibonacci sequence.',
+    price: 0,
+    priceDisplay: 'Free to Play',
+    icon: '<img src="./assets/games/orbit-adders/icon.png" style="width:1em;height:1em;image-rendering:pixelated" alt="">',
+    iconEmoji: '🚀',
+    author: 'ElxaOS Games Studio',
+    version: '1.0',
+    rating: 5,
+    reviewCount: 1,
+    tags: ['Puzzle', 'Math', 'Free'],
+    heroColor: '#233e54',
+    heroImage: './assets/interwebs/sssteam/images/orbit-adders/cover.png',
+    screenshots: [
+        { src: './assets/interwebs/sssteam/images/orbit-adders/gameplay.png', caption: 'A Doubles board in orbit' }
+    ],
+    features: [
+        'Two merge rules with their own saved boards',
+        'A flight log showing every addition in your last chain',
+        'Next-number preview, one-move undo, and no timer',
+        'Click, tap, or use the arrow keys and Enter to drop'
+    ],
+    sysReqs: { os: 'ElxaOS 1.0+', ram: '8 MB', disk: '1 MB', display: 'VGA (640x480)' },
+    reviews: [
+        { author: 'Rita_In_Orbit', rating: 5, text: 'I put a 3 next to a 5 and got an 8. There was already a 13 waiting. I am taking full credit for that 21.', helpful: 3 }
+    ],
+    installerData: {
+        id: 'orbit_adders', name: 'Orbit Adders', source: 'sssteam',
+        description: 'A space puzzle about doubles, Fibonacci numbers, and addition chains.',
+        icon: '<img src="./assets/games/orbit-adders/icon.png" style="width:1em;height:1em;image-rendering:pixelated" alt="">',
+        version: '1.0', author: 'ElxaOS Games Studio', gameData: { type: 'orbit_adders' }
+    }
+});
+
+window.SSSTEAM_CATALOG.push({
+    id: 'soda_split', name: 'Soda Split 2048',
+    shortDesc: 'Roll to 2048, then keep doubling on the Infinity Mode runway.',
+    description: 'Roll through the soda hills of Snakesia. Split an 8 into two wobbly 4s to catch a matching pair, or join them back together to squeeze between candy-striped barriers. Each double carries you closer to 2048.',
+    price: 0, priceDisplay: 'Free to Play',
+    icon: '<img src="./assets/games/soda-split/icon.png" style="width:1em;height:1em" alt="">',
+    iconEmoji: '🍬', author: 'ElxaOS Games Studio', version: '1.2',
+    rating: 5, reviewCount: 1, tags: ['Runner', 'Math', 'Free'],
+    heroColor: '#e78894', heroImage: './assets/interwebs/sssteam/images/soda-split/cover.png',
+    screenshots: [{ src: './assets/interwebs/sssteam/images/soda-split/gameplay.png', caption: 'Splitting a jelly in Strawberry Springs' }],
+    features: ['Three candy courses from 2 to 2048', 'Infinity Mode with an endless runway and saved gates', 'Number discoveries with powers of two to explore on pause', 'Squishy jelly merges with optional sound', 'Retry any missed gate', 'Mouse, touch, and keyboard controls'],
+    sysReqs: { os: 'ElxaOS 1.0+', ram: '8 MB', disk: '1 MB', display: 'VGA (640x480)' },
+    reviews: [{ author: 'Rita_In_Orbit', rating: 5, text: 'Split my 512 into two 256s and sent them around a block. I want to try this with my lunch jelly.', helpful: 2 }],
+    installerData: {
+        id: 'soda_split', name: 'Soda Split 2048', source: 'sssteam', version: '1.2', author: 'ElxaOS Games Studio',
+        description: 'Split, roll, and double your jelly along three candy runways.',
+        icon: '<img src="./assets/games/soda-split/icon.png" style="width:1em;height:1em" alt="">',
+        gameData: { type: 'soda_split' }
+    }
+});
+
 /* PADDLE_PANIC_ENTRY_START */
 window.SSSTEAM_CATALOG.push({
     id: 'paddle_panic',
@@ -402,7 +471,8 @@ window.SSSTEAM_CATALOG.push({
     reviewCount: 2341,
     tags: ['Arcade', 'Classic', 'Free'],
     heroColor: '#1a1a2e',
-    heroImage: './assets/interwebs/sssteam/images/paddle-panic/cover.png',
+    heroImage: './assets/interwebs/sssteam/images/paddle-panic/hero.webp',
+    cardImage: './assets/interwebs/sssteam/images/paddle-panic/card.webp',
     screenshots: [],
     features: [
         'Classic Pong gameplay with pixel art style',

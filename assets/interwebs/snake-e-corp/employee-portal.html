@@ -147,7 +147,7 @@
                     </div>
                     <div class="card-body">
                         <div class="action-grid">
-                            <button class="action-btn" onclick="portalSystem.openTicketSystem()"><span class="act-icon mdi mdi-ticket-outline"></span>Tickets</button>
+                            <button class="action-btn" onclick="portalSystem.openTicketSystem()"><span class="act-icon mdi mdi-ticket-outline"></span>Help Desk &amp; Tickets</button>
                             <button class="action-btn" onclick="portalSystem.openTimeClock()"><span class="act-icon mdi mdi-clock-outline"></span>Time Clock</button>
                             <button class="action-btn" onclick="portalSystem.openDirectory()"><span class="act-icon mdi mdi-phone-classic"></span>Directory</button>
                             <button class="action-btn" onclick="portalSystem.openBenefits()"><span class="act-icon mdi mdi-hospital-box-outline"></span>Benefits</button>
@@ -164,6 +164,8 @@
                         <h3>Company News</h3>
                     </div>
                     <div class="card-body">
+                        <div id="employeeDispatches"></div>
+                        <div id="employeeWorkRecords"></div>
                         <div class="news-item"><span class="news-date">Today</span><span>Mrs. Snake-E's fresh cookies in the break room!</span></div>
                         <div class="news-item"><span class="news-date">Yesterday</span><span>ElxaOS 11.1 security update deployed</span></div>
                         <div class="news-item"><span class="news-date">This Week</span><span>Remi's YouTube channel hit 2M subscribers!</span></div>
@@ -265,8 +267,8 @@
     <div id="ticketOverlay" class="portal-overlay hidden">
         <div class="overlay-panel ticket-overlay-panel">
             <div class="overlay-header">
-                <h3><span class="mdi mdi-ticket-outline"></span> Tickets</h3>
-                <button class="overlay-close" onclick="portalSystem.closeTickets()">&times;</button>
+                <h3><span class="mdi mdi-ticket-outline"></span> Help Desk &amp; Tickets</h3>
+                <button class="overlay-close" aria-label="Close tickets" onclick="portalSystem.closeTickets()">&times;</button>
             </div>
             <div class="overlay-body">
                 <div class="career-bar" id="careerBar"></div>
@@ -571,6 +573,9 @@
     </div>
 
     <script src="ticket-data.js"></script>
+    <script src="workstations.js"></script>
+    <script src="shift-security.js"></script>
+    <script src="department-shifts.js"></script>
     <script src="employee-data.js"></script>
     <script src="ticket-system.js"></script>
     <script src="employee-portal.js"></script>

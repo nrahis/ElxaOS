@@ -364,7 +364,12 @@ class NotificationService {
     // TOAST POPUPS
     // =================================
 
-    _showToast(notification) {
+    previewSound(patch) {
+        this._showToast({ title: 'Melody Studio', body: 'Test notification', urgency: 'info', icon: 'mdi-waveform' }, patch);
+    }
+
+    _showToast(notification, soundPatch) {
+        MelodySound.playEvent('notification', soundPatch);
         const toast = document.createElement('div');
         toast.className = `notification-toast notification-toast-${notification.urgency}`;
         toast.innerHTML = `
@@ -380,6 +385,7 @@ class NotificationService {
         // Click to open panel (or execute action)
         toast.addEventListener('click', () => {
             this._removeToast(toast);
+            if (!notification.id) return;
             if (notification.action) {
                 this._executeAction(notification.action);
             } else {

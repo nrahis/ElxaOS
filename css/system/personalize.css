@@ -62,55 +62,6 @@
     min-height: 0;
 }
 
-/* =================================
-   THEMED SCROLLBARS (MATCHING BROWSER)
-================================= */
-.widget-picker-list::-webkit-scrollbar,
-.personalize-content::-webkit-scrollbar,
-.paint-files-grid::-webkit-scrollbar,
-.preview-area::-webkit-scrollbar {
-    width: 16px;
-}
-
-.widget-picker-list::-webkit-scrollbar-track,
-.personalize-content::-webkit-scrollbar-track,
-.paint-files-grid::-webkit-scrollbar-track,
-.preview-area::-webkit-scrollbar-track {
-    background: var(--windowBg, #c0c0c0);
-    border: 1px inset var(--windowBorder, #c0c0c0);
-}
-
-.widget-picker-list::-webkit-scrollbar-thumb,
-.personalize-content::-webkit-scrollbar-thumb,
-.paint-files-grid::-webkit-scrollbar-thumb,
-.preview-area::-webkit-scrollbar-thumb {
-    background: var(--buttonBg, #c0c0c0);
-    border: 1px outset var(--windowBorder, #c0c0c0);
-}
-
-.widget-picker-list::-webkit-scrollbar-thumb:hover,
-.personalize-content::-webkit-scrollbar-thumb:hover,
-.paint-files-grid::-webkit-scrollbar-thumb:hover,
-.preview-area::-webkit-scrollbar-thumb:hover {
-    background: var(--buttonHoverBg, #d4d0c8);
-}
-
-.widget-picker-list::-webkit-scrollbar-button,
-.personalize-content::-webkit-scrollbar-button,
-.paint-files-grid::-webkit-scrollbar-button,
-.preview-area::-webkit-scrollbar-button {
-    background: var(--buttonBg, #c0c0c0);
-    border: 1px outset var(--windowBorder, #c0c0c0);
-    height: 16px;
-}
-
-.widget-picker-list::-webkit-scrollbar-button:hover,
-.personalize-content::-webkit-scrollbar-button:hover,
-.paint-files-grid::-webkit-scrollbar-button:hover,
-.preview-area::-webkit-scrollbar-button:hover {
-    background: var(--buttonHoverBg, #d4d0c8);
-}
-
 .personalize-panel {
     display: none;
     padding: 12px;
@@ -818,13 +769,26 @@
     font-style: italic;
 }
 
+.font-group + .font-group {
+    margin-top: 18px;
+}
+
+.font-group-title {
+    margin: 0 0 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--windowBorder, #808080);
+    font-size: 12px;
+    color: var(--menuText, #333);
+}
+
 .personalize-font-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
     gap: 10px;
 }
 
 .font-option {
+    font: inherit;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -835,7 +799,13 @@
     background: var(--buttonBg, #c0c0c0);
     position: relative;
     transition: all 0.2s ease;
-    min-height: 80px;
+    min-width: 0;
+    min-height: 100px;
+}
+
+.font-option:focus-visible {
+    outline: 2px solid var(--menuHoverBg, #316AC5);
+    outline-offset: 2px;
 }
 
 .font-option:hover {
@@ -851,10 +821,20 @@
 }
 
 .font-preview-sample {
-    font-size: 28px;
+    font-size: 24px;
     line-height: 1;
     color: var(--menuText, #333);
     margin-bottom: 6px;
+    font-weight: 400;
+}
+
+.font-preview-detail {
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--menuText, #333);
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
     font-weight: 400;
 }
 

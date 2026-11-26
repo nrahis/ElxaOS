@@ -18,11 +18,47 @@ class VirusSystem {
         this.loadCustomViruses();
         this.loadVirusSelection();
         this.setupEventHandlers();
+        this.restoreAfterReboot();
+        window.addEventListener('pagehide', () => this.saveForReboot());
         
         // Start the virus system after a delay
         setTimeout(() => {
             this.startRandomInfections();
         }, 30000); // Start infections after 30 seconds
+    }
+
+    // Preserve this tab's simulated disk state across a reboot. Desktop effects
+    // only resume after login, so the service USB stays clean during a scan.
+    saveForReboot() {
+        const records = map => Array.from(map.values(), ({ id, infectedAt, quarantinedAt, dismissed, active }) =>
+            ({ id, infectedAt, quarantinedAt, dismissed, active }));
+        const key = 'elxaOS-reboot-threats';
+        if (this.infections.size || this.quarantine.size) {
+            sessionStorage.setItem(key, JSON.stringify({ infections: records(this.infections), quarantine: records(this.quarantine), health: this.systemHealth }));
+        } else sessionStorage.removeItem(key);
+    }
+
+    restoreAfterReboot() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem('elxaOS-reboot-threats'));
+            if (!saved) return;
+            for (const name of ['infections', 'quarantine']) {
+                for (const record of saved[name] || []) {
+                    const definition = this.virusDefinitions.get(record.id);
+                    if (definition) this[name].set(record.id, { ...record, definition });
+                }
+            }
+            this.systemHealth = saved.health ?? 100;
+            const resume = () => {
+                this.eventBus.off('desktop.ready', resume);
+                for (const infection of this.infections.values()) {
+                    if (infection.active && !infection.dismissed) this.activateVirus(infection.id);
+                }
+            };
+            this.eventBus.on('desktop.ready', resume);
+        } catch (error) {
+            console.warn('Could not restore ElxaGuard reboot state', error);
+        }
     }
 
     initializeVirusDefinitions() {
@@ -547,7 +583,7 @@ class VirusSystem {
         });
     }
 
-    quarantineVirus(virusId) {
+    quarantineVirus(virusId, { offline = false } = {}) {
         const infection = this.infections.get(virusId);
         if (!infection) return false;
 
@@ -604,6 +640,7 @@ class VirusSystem {
         this.systemHealth = Math.min(100, this.systemHealth + 20);
 
         this.eventBus.emit('virus.quarantined', {
+            offline,
             virusId: virusId,
             virusName: infection.definition.name
         });

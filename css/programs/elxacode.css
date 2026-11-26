@@ -731,3 +731,30 @@
         border: 1px solid black;
     }
 }
+/* ElxaOS windows created by an RMY program. */
+.rmy-window .window-content {
+    padding: 0;
+    overflow: hidden;
+}
+.rmy-window .window-control[hidden], .rmy-overlay .window-titlebar {
+    display: none;
+}
+.rmy-stage {
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: white;
+}
+.rmy-canvas {
+    display: block;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    touch-action: none;
+    outline: none;
+}
+.rmy-overlay { z-index: 99999 !important; }
+.rmy-controls input, .rmy-controls button {
+    margin: 3px;
+}

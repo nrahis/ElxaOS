@@ -803,7 +803,8 @@ class ThemeService {
             spacegrotesk: {
                 name: 'Space Grotesk',
                 stack: "'Space Grotesk', sans-serif",
-                source: 'google'
+                source: 'google',
+                category: 'tech'
             },
             poppins: {
                 name: 'Poppins',
@@ -823,14 +824,76 @@ class ThemeService {
             exo2: {
                 name: 'Exo 2',
                 stack: "'Exo 2', sans-serif",
-                source: 'google'
+                source: 'google',
+                category: 'tech'
             },
             barlow: {
                 name: 'Barlow',
                 stack: "'Barlow', sans-serif",
                 source: 'google'
+            },
+            jetbrainsmono: {
+                name: 'JetBrains Mono',
+                stack: "'JetBrains Mono', Consolas, monospace",
+                source: 'google', category: 'code', googleFamily: 'JetBrains Mono:wght@400;700'
+            },
+            firacode: {
+                name: 'Fira Code',
+                stack: "'Fira Code', Consolas, monospace",
+                source: 'google', category: 'code', googleFamily: 'Fira Code:wght@400;700'
+            },
+            sourcecodepro: {
+                name: 'Source Code Pro',
+                stack: "'Source Code Pro', Consolas, monospace",
+                source: 'google', category: 'code', googleFamily: 'Source Code Pro:wght@400;700'
+            },
+            ibmplexmono: {
+                name: 'IBM Plex Mono',
+                stack: "'IBM Plex Mono', Consolas, monospace",
+                source: 'google', category: 'code', googleFamily: 'IBM Plex Mono:wght@400;700'
+            },
+            spacemono: {
+                name: 'Space Mono',
+                stack: "'Space Mono', Consolas, monospace",
+                source: 'google', category: 'code', googleFamily: 'Space Mono:wght@400;700'
+            },
+            sharetechmono: {
+                name: 'Share Tech Mono',
+                stack: "'Share Tech Mono', Consolas, monospace",
+                source: 'google', category: 'code', googleFamily: 'Share Tech Mono:wght@400'
+            },
+            orbitron: {
+                name: 'Orbitron',
+                stack: "'Orbitron', 'Segoe UI', sans-serif",
+                source: 'google', category: 'tech', googleFamily: 'Orbitron:wght@400;700'
+            },
+            rajdhani: {
+                name: 'Rajdhani',
+                stack: "'Rajdhani', 'Segoe UI', sans-serif",
+                source: 'google', category: 'tech', googleFamily: 'Rajdhani:wght@400;700'
+            },
+            chakrapetch: {
+                name: 'Chakra Petch',
+                stack: "'Chakra Petch', 'Segoe UI', sans-serif",
+                source: 'google', category: 'tech', googleFamily: 'Chakra Petch:wght@400;700'
+            },
+            oxanium: {
+                name: 'Oxanium',
+                stack: "'Oxanium', 'Segoe UI', sans-serif",
+                source: 'google', category: 'tech', googleFamily: 'Oxanium:wght@400;700'
+            },
+            stixtwotext: {
+                name: 'STIX Two Text',
+                stack: "'STIX Two Text', Cambria, Georgia, serif",
+                source: 'google', category: 'science', googleFamily: 'STIX Two Text:wght@400;700'
+            },
+            ibmplexserif: {
+                name: 'IBM Plex Serif',
+                stack: "'IBM Plex Serif', Cambria, Georgia, serif",
+                source: 'google', category: 'science', googleFamily: 'IBM Plex Serif:wght@400;700'
             }
         };
+        this._requestedFontStyles = new Set();
         
         this.customWallpapers = {}; // Store imported images and Paint creations
         this.assetWallpapers = {}; // Store wallpapers from assets/backgrounds folder
@@ -845,48 +908,60 @@ class ThemeService {
     loadAssetBackgrounds() {
         
         // 🎨 SIMPLE APPROACH: Just list your actual background images here
-        // Add the relative path from js/services/ to your assets/backgrounds/
+        // Background URLs resolve relative to the ElxaOS page.
         const assetBackgrounds = {
             // Add your actual background files here like this:
             'ElxaOS': {
                  name: 'ElxaOS',
-                 path: '../../assets/backgrounds/elxaos.png'
+                 path: 'assets/backgrounds/elxaos.png'
              },
             'ElxaOS Dark': {
                  name: 'ElxaOS Dark', 
-                 path: '../../assets/backgrounds/elxaos_dark.png'
+                 path: 'assets/backgrounds/elxaos_dark.png'
              },
              'Buggy Elephant': {
                  name: 'Buggy Elephant',
-                 path: '../../assets/backgrounds/buggy.png'
+                 path: 'assets/backgrounds/buggy.png'
              },
              'ElxaOS Pastel': {
                  name: 'ElxaOS Pastel',
-                 path: '../../assets/backgrounds/elxaos_pastel.png'
+                 path: 'assets/backgrounds/elxaos_pastel.png'
              },
 			 'ElxaOS Strawberry': {
                  name: 'ElxaOS Strawberry',
-                 path: '../../assets/backgrounds/elxaos_strawberry.png'
+                 path: 'assets/backgrounds/elxaos_strawberry.png'
              },
 			 'ElxaOS Pink': {
                  name: 'ElxaOS Pink',
-                 path: '../../assets/backgrounds/elxaos_palepink.png'
+                 path: 'assets/backgrounds/elxaos_palepink.png'
              },
 			 'ElxaOS Witchy': {
                  name: 'ElxaOS Witchy',
-                 path: '../../assets/backgrounds/elxaos_witchy.png'
+                 path: 'assets/backgrounds/elxaos_witchy.png'
              },
 			 'ElxaOS Colorpop': {
                  name: 'ElxaOS Colorpop',
-                 path: '../../assets/backgrounds/elxaos_colorful.png'
+                 path: 'assets/backgrounds/elxaos_colorful.png'
              },
 			 'ElxaOS Moon': {
                  name: 'ElxaOS Moon',
-                 path: '../../assets/backgrounds/elxaos_moon.png'
+                 path: 'assets/backgrounds/elxaos_moon.png'
              },
 			 'ElxaOS Sun': {
                  name: 'ElxaOS Sun',
-                 path: '../../assets/backgrounds/elxaos_sun.png'
+                 path: 'assets/backgrounds/elxaos_sun.png'
+             },
+             'Duck Pond': {
+                 name: 'Duck Pond',
+                 path: 'assets/backgrounds/duck_pond.webp'
+             },
+             'Duck Math': {
+                 name: 'Duck Math',
+                 path: 'assets/backgrounds/duck_math.webp'
+             },
+             'Graph Paper': {
+                 name: 'Graph Paper',
+                 path: 'assets/backgrounds/graph_paper.webp'
              }
         };
         
@@ -896,7 +971,7 @@ class ThemeService {
             this.assetWallpapers[`asset_${key}`] = {
                 name: bg.name,
                 type: 'image',
-                value: bg.path, // Just use the path directly
+                value: bg.path + '?v=20261125-wallpapers',
                 source: 'assets',
                 originalPath: bg.path
             };
@@ -983,18 +1058,34 @@ class ThemeService {
             `;
         }).join('');
 
-        const fontOptions = Object.keys(this.fonts).map(fontKey => {
-            const font = this.fonts[fontKey];
-            const isSelected = fontKey === this.currentFont;
-            const badge = font.source === 'google'
-                ? '<div class="google-font-badge">G</div>'
-                : '';
+        const fontGroups = [
+            { key: 'code', name: 'Code & Terminals', sample: '0O 1Il {x} = 42;' },
+            { key: 'tech', name: 'Space & Technology', sample: 'ElxaOS // 2048' },
+            { key: 'science', name: 'Science & Textbooks', sample: 'E = mc² · π ≈ 3.14' },
+            { key: 'everyday', name: 'Everyday Fonts', sample: 'The quick brown fox' }
+        ];
+        const fontOptions = fontGroups.map(group => {
+            const options = Object.entries(this.fonts)
+                .filter(([, font]) => (font.category || 'everyday') === group.key)
+                .map(([fontKey, font]) => {
+                    const isSelected = fontKey === this.currentFont;
+                    const badge = font.source === 'google'
+                        ? '<span class="google-font-badge" title="Google Font">G</span>'
+                        : '';
+                    return `
+                        <button type="button" class="font-option ${isSelected ? 'selected' : ''}" data-font="${fontKey}" aria-pressed="${isSelected}">
+                            <span class="font-preview-sample" style="font-family: ${font.stack};">Aa 0123</span>
+                            <span class="font-preview-detail" style="font-family: ${font.stack};">${group.sample}</span>
+                            <span class="font-name">${font.name}</span>
+                            ${badge}
+                        </button>
+                    `;
+                }).join('');
             return `
-                <div class="font-option ${isSelected ? 'selected' : ''}" data-font="${fontKey}">
-                    <div class="font-preview-sample" style="font-family: ${font.stack};">Aa</div>
-                    <div class="font-name">${font.name}</div>
-                    ${badge}
-                </div>
+                <section class="font-group" aria-label="${group.name}">
+                    <h3 class="font-group-title">${group.name}</h3>
+                    <div class="personalize-font-grid">${options}</div>
+                </section>
             `;
         }).join('');
 
@@ -1024,7 +1115,7 @@ class ThemeService {
                             <button class="import-image-btn">${ElxaIcons.renderAction('folder-image')} Import Image</button>
                             <button class="browse-paint-btn">${ElxaIcons.renderAction('image')} Use Paint File</button>
                             <label style="margin-left:auto; display:flex; align-items:center; gap:4px; font-size:11px;">Fit:
-                                <select class="wallpaper-fit-select" style="font-size:11px; padding:1px 2px;">
+                                <select class="wallpaper-fit-select"${allWallpapers[this.currentWallpaper]?.type === 'image' ? '' : ' disabled'} style="font-size:11px; padding:1px 2px;">
                                     <option value="fill"${this.wallpaperFit === 'fill' ? ' selected' : ''}>Fill</option>
                                     <option value="fit"${this.wallpaperFit === 'fit' ? ' selected' : ''}>Fit</option>
                                     <option value="stretch"${this.wallpaperFit === 'stretch' ? ' selected' : ''}>Stretch</option>
@@ -1044,10 +1135,8 @@ class ThemeService {
                     </div>
                     
                     <div class="personalize-panel" id="fontsPanel">
-                        <p class="font-panel-info">Choose a system font for ElxaOS. This affects all windows, menus, and UI text.</p>
-                        <div class="personalize-font-grid">
-                            ${fontOptions}
-                        </div>
+                        <p class="font-panel-info">Choose a font to preview it across ElxaOS, then click Apply to save. Try a coding, space, or science style!</p>
+                        ${fontOptions}
                     </div>
                 </div>
                 
@@ -1072,6 +1161,7 @@ class ThemeService {
         this._onPersonalizeClose = function(data) {
             if (data.id === self._personalizeWindowId) {
                 self.applyTransparency(self.transparencyEnabled, self.transparencyIntensity);
+                self.applyWallpaper(self.getWallpaper(self.currentWallpaper) || self.wallpapers.default);
                 self._personalizeWindowId = null;
                 self.eventBus.off('window.closed', self._onPersonalizeClose);
             }
@@ -1094,6 +1184,16 @@ class ThemeService {
         };
         toggle.addEventListener('change', previewTransparency);
         intensity.addEventListener('input', previewTransparency);
+
+        const fitSelect = dialog.querySelector('.wallpaper-fit-select');
+        const previewSelectedWallpaper = () => {
+            const selected = dialog.querySelector('.wallpaper-option.selected');
+            const wallpaper = this.getWallpaper(selected?.dataset.wallpaper);
+            if (!wallpaper) return;
+            fitSelect.disabled = wallpaper.type !== 'image';
+            this.applyWallpaper(wallpaper, fitSelect.value);
+        };
+        fitSelect.addEventListener('change', previewSelectedWallpaper);
         
         // Use event delegation for all dialog events
         dialog.addEventListener('click', (e) => {
@@ -1105,6 +1205,7 @@ class ThemeService {
                 tab.classList.add('active');
                 dialog.querySelectorAll('.personalize-panel').forEach(panel => panel.classList.remove('active'));
                 dialog.querySelector(`#${tabName}Panel`).classList.add('active');
+                if (tabName === 'fonts') this.ensureFontStyles(Object.keys(this.fonts));
             }
             
             // Theme selection
@@ -1120,14 +1221,18 @@ class ThemeService {
             if (wallpaperOption) {
                 dialog.querySelectorAll('.wallpaper-option').forEach(o => o.classList.remove('selected'));
                 wallpaperOption.classList.add('selected');
-                this.previewWallpaper(wallpaperOption.dataset.wallpaper);
+                previewSelectedWallpaper();
             }
             
             // Font selection
             const fontOption = e.target.closest('.font-option');
             if (fontOption) {
-                dialog.querySelectorAll('.font-option').forEach(o => o.classList.remove('selected'));
+                dialog.querySelectorAll('.font-option').forEach(o => {
+                    o.classList.remove('selected');
+                    o.setAttribute('aria-pressed', 'false');
+                });
                 fontOption.classList.add('selected');
+                fontOption.setAttribute('aria-pressed', 'true');
                 this.applyFont(fontOption.dataset.font);
             }
             
@@ -1155,10 +1260,8 @@ class ThemeService {
             if (e.target.closest('.apply-btn')) {
                 this.transparencyEnabled = toggle.checked;
                 this.transparencyIntensity = intensity.valueAsNumber;
-                // Grab fit selection before applying
-                const fitSelect = dialog.querySelector('.wallpaper-fit-select');
-                if (fitSelect) this.wallpaperFit = fitSelect.value;
-                this.applySelectedTheme();
+                this.wallpaperFit = fitSelect.value;
+                this.applySelectedTheme(dialog);
             }
 
             // Reset button
@@ -1173,14 +1276,8 @@ class ThemeService {
         this.applyThemeColors(this.themes[themeKey]);
     }
 
-    previewWallpaper(wallpaperKey) {
-        // Temporarily apply wallpaper for preview
-        const allWallpapers = { 
-            ...this.wallpapers, 
-            ...this.assetWallpapers,  // 🎨 UPDATED: Include asset wallpapers
-            ...this.customWallpapers 
-        };
-        this.applyWallpaper(allWallpapers[wallpaperKey]);
+    getWallpaper(key) {
+        return this.customWallpapers[key] || this.assetWallpapers[key] || this.wallpapers[key];
     }
 
     showImageImportDialog() {
@@ -1495,9 +1592,9 @@ class ThemeService {
         return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
     }
 
-    applySelectedTheme() {
-        const selectedTheme = document.querySelector('.theme-option.selected');
-        const selectedWallpaper = document.querySelector('.wallpaper-option.selected');
+    applySelectedTheme(dialog) {
+        const selectedTheme = dialog.querySelector('.theme-option.selected');
+        const selectedWallpaper = dialog.querySelector('.wallpaper-option.selected');
         
         if (selectedTheme) {
             this.setTheme(selectedTheme.dataset.theme);
@@ -1522,35 +1619,44 @@ class ThemeService {
     }
 
     setWallpaper(wallpaperKey) {
-        const allWallpapers = { 
-            ...this.wallpapers, 
-            ...this.assetWallpapers,  // 🎨 UPDATED: Include asset wallpapers
-            ...this.customWallpapers 
-        };
-        if (allWallpapers[wallpaperKey]) {
+        const wallpaper = this.getWallpaper(wallpaperKey);
+        if (wallpaper) {
             this.currentWallpaper = wallpaperKey;
-            this.applyWallpaper(allWallpapers[wallpaperKey]);
+            this.applyWallpaper(wallpaper);
             this.saveSettings(); // Auto-save when wallpaper changes
             this.eventBus.emit('wallpaper.changed', { wallpaper: wallpaperKey });
         }
     }
 
+    ensureFontStyles(fontKeys) {
+        // Batch preview requests; a saved font loads by itself during startup.
+        const pending = fontKeys.filter(key => this.fonts[key]?.googleFamily && !this._requestedFontStyles.has(key));
+        if (!pending.length) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?' + pending.map(key =>
+            'family=' + encodeURIComponent(this.fonts[key].googleFamily)
+        ).join('&') + '&display=swap';
+        pending.forEach(key => this._requestedFontStyles.add(key));
+        link.onerror = () => {
+            pending.forEach(key => this._requestedFontStyles.delete(key));
+            link.remove();
+        };
+        document.head.appendChild(link);
+    }
+
     applyFont(fontKey) {
         const font = this.fonts[fontKey];
         if (!font) return;
+        this.ensureFontStyles([fontKey]);
         this.currentFont = fontKey;
         document.documentElement.style.setProperty('--systemFont', font.stack);
     }
 
     applyTheme() {
         const theme = this.themes[this.currentTheme];
-        const allWallpapers = { 
-            ...this.wallpapers, 
-            ...this.assetWallpapers,  // 🎨 UPDATED: Include asset wallpapers
-            ...this.customWallpapers 
-        };
-        const wallpaper = allWallpapers[this.currentWallpaper];
-        
+        const wallpaper = this.getWallpaper(this.currentWallpaper);
+
         console.log('🎨 Applying theme:', this.currentTheme, 'with wallpaper:', this.currentWallpaper);
         
         this.applyThemeColors(theme);
@@ -1598,7 +1704,7 @@ class ThemeService {
         document.body.classList.toggle('transparency-effects', enabled && intensity > 0);
     }
 
-    applyWallpaper(wallpaper) {
+    applyWallpaper(wallpaper, fitMode = this.wallpaperFit) {
         
         const desktop = document.querySelector('.desktop');
         let wallpaperElement = document.querySelector('.desktop-wallpaper');
@@ -1653,7 +1759,7 @@ class ThemeService {
             target.style.backgroundImage = `url(${wallpaper.value})`;
             
             // Apply fit mode
-            switch (this.wallpaperFit) {
+            switch (fitMode) {
                 case 'fit':
                     target.style.backgroundSize = 'contain';
                     target.style.backgroundPosition = 'center';
@@ -1683,8 +1789,6 @@ class ThemeService {
             }
         }
         
-        // Force repaint
-        target.offsetHeight;
     }
 
     // NEW METHOD: Clear theme settings (for testing)

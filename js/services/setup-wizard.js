@@ -26,30 +26,25 @@ class ElxaOSSetupWizard {
         ];
         
         // Avatars now use sprite system from avatar-sprites.js
-        // Icons rendered at display time via ElxaIcons
         this.programsToInstall = [
-            { name: 'ElxaOS Shell', progress: 0, iconId: 'computer', iconType: 'program' },
-            { name: 'File Manager', progress: 0, iconId: 'fileManager', iconType: 'program' },
-            { name: 'Notepad', progress: 0, iconId: 'notepad', iconType: 'program' },
-            { name: 'Paint', progress: 0, iconId: 'paint', iconType: 'program' },
-            { name: 'Calculator', progress: 0, iconId: 'calculator', iconType: 'program' },
-            { name: 'ElxaCode', progress: 0, iconId: 'elxacode', iconType: 'program' },
-            { name: 'Snoogle Browser', progress: 0, iconId: 'browser', iconType: 'program' },
-            { name: 'ElxaGuard Antivirus', progress: 0, iconId: 'antivirus', iconType: 'program' },
-            { name: 'ElxaMail', progress: 0, iconId: 'email', iconType: 'action' },
-            { name: 'Snakesia Messenger', progress: 0, iconId: 'messenger', iconType: 'program' }
+            { name: 'ElxaOS Shell', iconId: 'computer' },
+            { name: 'File Manager', iconId: 'fileManager' },
+            { name: 'Notepad', iconId: 'notepad' },
+            { name: 'Paint', iconId: 'paint' },
+            { name: 'Calculator', iconId: 'calculator' },
+            { name: 'ElxaCode', iconId: 'elxacode' },
+            { name: 'Snoogle Browser', iconId: 'browser' },
+            { name: 'ElxaGuard Antivirus', iconId: 'antivirus' },
+            { name: 'ElxaMail', iconId: 'email' },
+            { name: 'Snakesia Messenger', iconId: 'messenger' }
         ];
         
         this.installationStep = 0;
         this.installationTimer = null;
     }
 
-    // Helper to render program install icons
-    _programIcon(program) {
-        if (program.iconType === 'program') {
-            return ElxaIcons.render(program.iconId, 'ui');
-        }
-        return ElxaIcons.renderAction(program.iconId);
+    setupIcon(id) {
+        return `<svg class="setup-icon" aria-hidden="true"><use href="#setup-icon-${id}"/></svg>`;
     }
 
     // Check if setup should run
@@ -129,37 +124,35 @@ class ElxaOSSetupWizard {
         setupContainer.className = 'elxaos-setup-container';
         
         setupContainer.innerHTML = `
-            <div class="setup-window">
-                <div class="setup-header">
-                    <div class="setup-logo">
-                        <div class="setup-logo-icon">${ElxaIcons.renderAction('office-building')}</div>
-                        <div class="setup-logo-text">
-                            <div class="logo-main">ElxaOS</div>
-                            <div class="logo-sub">Professional Edition</div>
-                        </div>
-                    </div>
-                    <div class="setup-progress">
-                        <div class="progress-bar">
-                            <div class="progress-fill" id="setupProgress"></div>
-                        </div>
-                        <div class="progress-text" id="progressText">Step 1 of ${this.steps.length}</div>
-                    </div>
-                </div>
-                <div class="setup-content" id="setupContent">
-                    <!-- Step content will be rendered here -->
-                </div>
-                <div class="setup-footer">
+            <svg width="0" height="0" aria-hidden="true" class="setup-symbols">
+              <symbol id="setup-icon-computer" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-5 0h10"/></symbol>
+              <symbol id="setup-icon-browser" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+              <symbol id="setup-icon-messenger" viewBox="0 0 24 24"><path d="M3 4h15v10H9l-5 4v-4H3zM18 8h3v12l-4-3h-5"/></symbol>
+              <symbol id="setup-icon-gamepad" viewBox="0 0 24 24"><path d="M7 7h10c2 0 3 2 4 8 1 5-3 5-6 0H9c-3 5-7 5-6 0 1-6 2-8 4-8Z M6 11h5m-2.5-2.5v5 M16 10h.1m2 2h.1"/></symbol>
+              <symbol id="setup-icon-fileManager" viewBox="0 0 24 24"><path d="M2 7V5h8l2 3h10v11H2z"/></symbol>
+              <symbol id="setup-icon-notepad" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 8h8m-8 4h8m-8 4h5"/></symbol>
+              <symbol id="setup-icon-paint" viewBox="0 0 24 24"><path d="m9 15 10-12 2 2-11 12M10 17c0 4-5 5-8 3 3 0 2-3 4-4 2-1 3 0 4 1Z"/></symbol>
+              <symbol id="setup-icon-calculator" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2"/></symbol>
+              <symbol id="setup-icon-elxacode" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-3 16"/></symbol>
+              <symbol id="setup-icon-antivirus" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5-4 8-8 11-4-3-8-6-8-11V5z"/></symbol>
+              <symbol id="setup-icon-email" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="1"/><path d="m3 6 9 7 9-7"/></symbol>
+            </svg>
+            <div class="setup-window" role="region" aria-label="ElxaOS Setup">
+                <header class="setup-header">
+                    <strong class="setup-brand">${this.setupIcon('computer')} ElxaOS Setup</strong>
+                    <span id="progressText">Step 1 of ${this.steps.length}</span>
+                </header>
+                <div class="setup-content" id="setupContent"></div>
+                <footer class="setup-footer">
+                    <small>© 2024 ElxaCorp Technologies, Snakesia</small>
                     <div class="setup-buttons">
-                        <button class="setup-btn" id="backBtn" disabled>${ElxaIcons.renderAction('back')} Back</button>
-                        <button class="setup-btn primary" id="nextBtn">Next ${ElxaIcons.renderAction('forward')}</button>
+                        <button class="setup-btn" id="backBtn" disabled>Back</button>
+                        <button class="setup-btn primary" id="nextBtn">Next →</button>
                     </div>
-                    <div class="setup-info">
-                        <div class="elxacorp-branding">&copy; 2024 ElxaCorp Technologies, Snakesia</div>
-                    </div>
-                </div>
+                </footer>
             </div>
         `;
-        
+
         document.body.appendChild(setupContainer);
         
         // Setup event listeners
@@ -179,10 +172,15 @@ class ElxaOSSetupWizard {
         }
         
         // Keyboard navigation
-        document.addEventListener('keydown', (e) => {
-            if (!document.getElementById('elxaosSetup')) return;
+        const screen = document.getElementById('elxaosSetup');
+        screen.tabIndex = -1;
+        screen.focus();
+        screen.addEventListener('keydown', (e) => {
+            if (e.defaultPrevented || e.repeat || e.isComposing) return;
+            if (e.key === 'Enter' && e.target.closest('button, select, textarea')) return;
             
             if (e.key === 'Enter' && !nextBtn.disabled) {
+                e.preventDefault();
                 this.nextStep();
             } else if (e.key === 'Escape' && !backBtn.disabled) {
                 this.previousStep();
@@ -194,29 +192,15 @@ class ElxaOSSetupWizard {
         const step = this.steps[this.currentStep];
         if (!step) return;
         
-        // Update progress
-        this.updateProgress();
-        
+        clearTimeout(this.installationTimer);
+        document.getElementById('progressText').textContent = `Step ${this.currentStep + 1} of ${this.steps.length}`;
+        document.getElementById('setupContent').scrollTop = 0;
+
         // Render step content
         this[step.handler]();
         
         // Update navigation buttons
         this.updateNavigationButtons();
-    }
-
-    updateProgress() {
-        const progressFill = document.getElementById('setupProgress');
-        const progressText = document.getElementById('progressText');
-        
-        const percentage = ((this.currentStep + 1) / this.steps.length) * 100;
-        
-        if (progressFill) {
-            progressFill.style.width = `${percentage}%`;
-        }
-        
-        if (progressText) {
-            progressText.textContent = `Step ${this.currentStep + 1} of ${this.steps.length}`;
-        }
     }
 
     updateNavigationButtons() {
@@ -229,10 +213,10 @@ class ElxaOSSetupWizard {
         
         if (nextBtn) {
             if (this.currentStep >= this.steps.length - 1) {
-                nextBtn.innerHTML = ElxaIcons.renderAction('check-circle') + ' Finish';
+                nextBtn.textContent = 'Finish';
                 nextBtn.className = 'setup-btn finish';
             } else {
-                nextBtn.innerHTML = 'Next ' + ElxaIcons.renderAction('forward');
+                nextBtn.textContent = 'Next →';
                 nextBtn.className = 'setup-btn primary';
             }
             
@@ -282,49 +266,29 @@ class ElxaOSSetupWizard {
     renderWelcome() {
         const content = document.getElementById('setupContent');
         content.innerHTML = `
-            <div class="setup-step welcome-step">
-                <div class="welcome-hero">
-                    <div class="welcome-icon">${ElxaIcons.renderAction('rocket')}</div>
+            <div class="setup-hero">
+                <div>
                     <h1>Welcome to ElxaOS!</h1>
-                    <p class="welcome-subtitle">Professional Edition</p>
+                    <p>Set up your account, choose your desktop, and install your programs.</p>
                 </div>
-                
-                <div class="welcome-content">
-                    <div class="feature-grid">
-                        <div class="feature-item">
-                            <div class="feature-icon">${ElxaIcons.render('computer', 'ui')}</div>
-                            <div class="feature-text">
-                                <strong>Full Desktop Experience</strong>
-                                <p>Complete with windows, taskbar, and file management</p>
-                            </div>
-                        </div>
-                        <div class="feature-item">
-                            <div class="feature-icon">${ElxaIcons.render('browser', 'ui')}</div>
-                            <div class="feature-text">
-                                <strong>Snoogle Browser</strong>
-                                <p>Browse the Snakesian internet with our advanced browser</p>
-                            </div>
-                        </div>
-                        <div class="feature-item">
-                            <div class="feature-icon">${ElxaIcons.render('messenger', 'ui')}</div>
-                            <div class="feature-text">
-                                <strong>Communication Suite</strong>
-                                <p>Stay connected with ElxaMail and Snakesia Messenger</p>
-                            </div>
-                        </div>
-                        <div class="feature-item">
-                            <div class="feature-icon">${ElxaIcons.renderAction('gamepad')}</div>
-                            <div class="feature-text">
-                                <strong>Entertainment &amp; Games</strong>
-                                <p>Install and play games from the Snakesian app store</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="welcome-footer">
-                        <p>This setup wizard will help you configure ElxaOS for the best experience.</p>
-                        <p class="snakesia-note">${ElxaIcons.renderAction('flag')} Proudly developed in Snakesia by ElxaCorp Technologies</p>
-                    </div>
+                <img src="assets/blueberry-badge.webp" alt="ElxaOS 6 Blueberry Beta">
+            </div>
+            <div class="setup-features">
+                <div class="setup-feature">
+                    ${this.setupIcon('computer')}
+                    <div><b>Full Desktop Experience</b><p>Windows, a taskbar, and a file manager.</p></div>
+                </div>
+                <div class="setup-feature">
+                    ${this.setupIcon('browser')}
+                    <div><b>Snoogle Browser</b><p>Browse the Snakesian internet.</p></div>
+                </div>
+                <div class="setup-feature">
+                    ${this.setupIcon('messenger')}
+                    <div><b>Communication Suite</b><p>ElxaMail and Snakesia Messenger.</p></div>
+                </div>
+                <div class="setup-feature">
+                    ${this.setupIcon('gamepad')}
+                    <div><b>Entertainment &amp; Games</b><p>Get games from the Snakesian app store.</p></div>
                 </div>
             </div>
         `;
@@ -690,145 +654,63 @@ class ElxaOSSetupWizard {
     renderInstallation() {
         const content = document.getElementById('setupContent');
         
-        // Build program list HTML
-        const programListHTML = this.programsToInstall.map((program, index) => {
-            return `
-                <div class="program-item" id="program-${index}">
-                    <div class="program-icon">${this._programIcon(program)}</div>
-                    <div class="program-info">
-                        <div class="program-name">${program.name}</div>
-                        <div class="program-progress">
-                            <div class="progress-bar small">
-                                <div class="progress-fill" id="progress-${index}"></div>
-                            </div>
-                            <div class="program-status" id="status-${index}">Waiting...</div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
-        
-        content.innerHTML = `
-            <div class="setup-step installation-step">
-                <h2>Setting Up ElxaOS</h2>
-                <p class="step-description">Please wait while we install and configure your programs...</p>
-                
-                <div class="installation-content">
-                    <div class="installation-status">
-                        <div class="status-text" id="installationStatus">Preparing installation...</div>
-                        <div class="overall-progress">
-                            <div class="progress-bar">
-                                <div class="progress-fill" id="overallProgress"></div>
-                            </div>
-                            <div class="progress-text" id="overallProgressText">0%</div>
-                        </div>
-                    </div>
-                    
-                    <div class="program-list">
-                        ${programListHTML}
-                    </div>
-                    
-                    <div class="installation-info">
-                        <div class="info-item">
-                            <span class="info-label">Installing to:</span>
-                            <span class="info-value">C:\\ElxaOS\\</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">User:</span>
-                            <span class="info-value">${this.setupData.userName}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Time Zone:</span>
-                            <span class="info-value">${this.setupData.timeZone}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-        
-        // Start installation process
-        this.startInstallation();
-    }
+        const rows = this.programsToInstall.map((program, index) => `
+            <li class="program-item" id="program-${index}">
+                ${this.setupIcon(program.iconId)}
+                <span>${program.name}</span>
+                <span class="program-status">Waiting</span>
+            </li>`).join('');
 
-    startInstallation() {
+        content.innerHTML = `
+            <section class="installation-step">
+                <h2>Setting Up ElxaOS</h2>
+                <p class="step-description">Please wait while we install and configure your programs.</p>
+                <div class="setup-progress-label">
+                    <span id="installationStatus" role="status">Preparing installation…</span>
+                    <span id="overallProgressText">0%</span>
+                </div>
+                <progress id="overallProgress" value="0" max="${this.programsToInstall.length}"
+                          aria-label="Overall installation progress"></progress>
+                <ol class="program-list" tabindex="0" aria-label="Program installation status">${rows}</ol>
+                <dl class="setup-details">
+                    <div><dt>Installing to</dt><dd>C:\\ElxaOS\\</dd></div>
+                    <div><dt>User</dt><dd id="setupInstallUser"></dd></div>
+                    <div><dt>Time zone</dt><dd id="setupInstallZone"></dd></div>
+                </dl>
+            </section>`;
+        content.querySelector('#setupInstallUser').textContent = this.setupData.userName;
+        content.querySelector('#setupInstallZone').textContent = this.setupData.timeZone;
         this.installationStep = 0;
         this.installPrograms();
     }
 
-    async installPrograms() {
-        if (this.installationStep >= this.programsToInstall.length) {
-            this.finishInstallation();
+    installPrograms() {
+        const status = document.getElementById('installationStatus');
+        const program = this.programsToInstall[this.installationStep];
+        if (!program) {
+            status.textContent = 'Installation complete!';
+            this.updateNavigationButtons();
+            this.installationTimer = setTimeout(() => this.nextStep(), 2000);
             return;
         }
-        
-        const program = this.programsToInstall[this.installationStep];
-        const statusElement = document.getElementById(`status-${this.installationStep}`);
-        const progressElement = document.getElementById(`progress-${this.installationStep}`);
-        const programElement = document.getElementById(`program-${this.installationStep}`);
-        const installationStatus = document.getElementById('installationStatus');
-        
-        if (statusElement) statusElement.textContent = 'Installing...';
-        if (programElement) programElement.classList.add('installing');
-        if (installationStatus) installationStatus.textContent = `Installing ${program.name}...`;
-        
-        // Animate installation progress
-        let progress = 0;
-        const installInterval = setInterval(() => {
-            progress += Math.random() * 25 + 5; // Random progress increments
-            if (progress >= 100) {
-                progress = 100;
-                clearInterval(installInterval);
-                
-                // Mark as complete
-                if (statusElement) statusElement.innerHTML = 'Complete ' + ElxaIcons.renderAction('check-circle');
-                if (programElement) {
-                    programElement.classList.remove('installing');
-                    programElement.classList.add('complete');
-                }
-                
-                this.installationStep++;
-                this.updateOverallProgress();
-                
-                // Move to next program after a short delay
-                setTimeout(() => {
-                    this.installPrograms();
-                }, 300);
-            }
-            
-            if (progressElement) {
-                progressElement.style.width = `${Math.min(progress, 100)}%`;
-            }
-        }, Math.random() * 200 + 100); // Random timing between 100-300ms
-    }
 
-    updateOverallProgress() {
-        const overallProgress = document.getElementById('overallProgress');
-        const overallProgressText = document.getElementById('overallProgressText');
-        
-        const percentage = (this.installationStep / this.programsToInstall.length) * 100;
-        
-        if (overallProgress) {
-            overallProgress.style.width = `${percentage}%`;
-        }
-        
-        if (overallProgressText) {
-            overallProgressText.textContent = `${Math.round(percentage)}%`;
-        }
-    }
+        const row = document.getElementById(`program-${this.installationStep}`);
+        const label = row.querySelector('.program-status');
+        row.classList.add('installing');
+        label.textContent = 'Installing…';
+        status.textContent = `Installing ${program.name}…`;
 
-    finishInstallation() {
-        const installationStatus = document.getElementById('installationStatus');
-        if (installationStatus) {
-            installationStatus.innerHTML = 'Installation complete! ' + ElxaIcons.renderAction('check-circle');
-        }
-        
-        // Enable next button
-        this.updateNavigationButtons();
-        
-        // Auto-advance after a moment
-        setTimeout(() => {
-            this.nextStep();
-        }, 2000);
+        // Only the overall meter is displayed, so update it once per completed program.
+        this.installationTimer = setTimeout(() => {
+            if (!row.isConnected) return;
+            row.classList.replace('installing', 'complete');
+            label.textContent = '✓  Complete';
+            this.installationStep++;
+            document.getElementById('overallProgress').value = this.installationStep;
+            const percent = Math.round(100 * this.installationStep / this.programsToInstall.length);
+            document.getElementById('overallProgressText').textContent = `${percent}%`;
+            this.installPrograms();
+        }, 900 + Math.random() * 800);
     }
 
     renderComplete() {

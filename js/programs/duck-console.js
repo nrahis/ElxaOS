@@ -14,9 +14,9 @@ class DuckConsoleProgram {
         this.currentPath = [...this.homeDir];
         this.commandHistory = [];
         this.historyIndex = -1;
-        // 'user' is the hacker flavor name shown in the prompt — pure cosmetic.
-        // Defaults to the logged-in ElxaOS account username, falls back to 'hacker_kid'.
-        this.user = this._getDefaultHackerName();
+        this.user = 'guest';
+        this.customUsername = null;
+        this.shells = new Map();
         this.isOnline = false;
         this.abbyMood = 'happy'; // Abby's current mood
         this.snakeeCEOMode = false; // Mr. Snake-e CEO mode
@@ -58,21 +58,10 @@ class DuckConsoleProgram {
         this.eventBus.on('wifi.disconnected', this._onWifiDisconnected);
     }
 
-    // Returns the logged-in ElxaOS username as hacker name, or 'hacker_kid' as fallback.
-    _getDefaultHackerName() {
+    async _saveState() {
         try {
-            const username = elxaOS?.loginService?.currentUser?.username;
-            return username && !elxaOS.loginService.currentUser.isGuest ? username : 'hacker_kid';
-        } catch (e) {
-            return 'hacker_kid';
-        }
-    }
-
-    // Persists hacker name and clearance level to the user's registry entry.
-    _saveState() {
-        try {
-            elxaOS.registry.setState('duckConsole', {
-                hackerName:    this.user,
+            await elxaOS.registry.setState('duckConsole', {
+                username: this.customUsername,
                 securityLevel: this.securityLevel
             });
         } catch (e) {
@@ -97,16 +86,12 @@ class DuckConsoleProgram {
         // elxaOS is assigned to the global, so the initial check always misses.
         this.checkInitialWiFiStatus();
 
-        // Load persisted hacker name + clearance level from registry
-        try {
-            const saved = await elxaOS.registry.getState('duckConsole');
-            if (saved) {
-                if (saved.hackerName)    this.user          = saved.hackerName;
-                if (saved.securityLevel) this.securityLevel = saved.securityLevel;
-            }
-        } catch (e) {
-            // No saved state yet — first launch, defaults are fine
-        }
+        // Resolve the account after login, including old profiles that saved the former default.
+        const accountName = elxaOS.loginService?.currentUser?.username || 'guest';
+        const saved = await elxaOS.registry.getState('duckConsole').catch(() => null);
+        this.customUsername = saved?.username || (saved?.hackerName !== 'hacker_kid' ? saved?.hackerName : null) || null;
+        this.user = this.customUsername || accountName;
+        this.securityLevel = saved?.securityLevel || 1;
         
         const windowContent = this.createConsoleInterface(windowId);
         
@@ -123,11 +108,13 @@ class DuckConsoleProgram {
         const onWindowClosed = (data) => {
             if (data.id === windowId) {
                 this.activeWindows.delete(windowId);
+                this.shells.delete(windowId);
                 this.eventBus.off('window.closed', onWindowClosed);
             }
         };
         this.eventBus.on('window.closed', onWindowClosed);
         
+        this.updateUsernameDisplay(windowId);
         this.setupEventHandlers(windowId);
         this.initializeConsole(windowId);
         
@@ -146,6 +133,7 @@ class DuckConsoleProgram {
         this.eventBus.off('wifi.connected', this._onWifiConnected);
         this.eventBus.off('wifi.disconnected', this._onWifiDisconnected);
         this.activeWindows.clear();
+        this.shells.clear();
     }
 
     createConsoleInterface(windowId) {
@@ -154,7 +142,7 @@ class DuckConsoleProgram {
                 <div class="console-header">
                     <div class="console-title">DUCK OS Console - Direct User Command Kernel</div>
                     <div class="console-status">
-                        <span class="user-status">USER: ${this.user}</span>
+                        <span class="user-status"></span>
                         <span class="security-level">CLEARANCE: LEVEL ${this.securityLevel}</span>
                         <span class="network-status ${this.isOnline ? 'online' : 'offline'}">
                             ${this.isOnline ? `${ElxaIcons.renderAction('wifi')} ONLINE` : `${ElxaIcons.renderAction('wifi-off')} OFFLINE`}
@@ -165,8 +153,8 @@ class DuckConsoleProgram {
                     <!-- Console output will be populated here -->
                 </div>
                 <div class="console-input-area">
-                    <span class="console-prompt" id="console-prompt-${windowId}">${this.getPrompt()}</span>
-                    <input type="text" class="console-input" id="console-input-${windowId}" autocomplete="off" spellcheck="false">
+                    <span class="console-prompt" id="console-prompt-${windowId}"></span>
+                    <textarea rows="1" aria-label="Console command or script" class="console-input" id="console-input-${windowId}" autocomplete="off" spellcheck="false"></textarea>
                 </div>
             </div>
         `;
@@ -178,7 +166,8 @@ class DuckConsoleProgram {
 
         // Handle command entry
         consoleInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
                 const command = consoleInput.value.trim();
                 if (command) {
                     this.executeCommand(command, windowId);
@@ -186,13 +175,13 @@ class DuckConsoleProgram {
                     this.historyIndex = this.commandHistory.length;
                 }
                 consoleInput.value = '';
-            } else if (e.key === 'ArrowUp') {
+            } else if (e.key === 'ArrowUp' && !consoleInput.value.includes('\n')) {
                 e.preventDefault();
                 if (this.historyIndex > 0) {
                     this.historyIndex--;
                     consoleInput.value = this.commandHistory[this.historyIndex];
                 }
-            } else if (e.key === 'ArrowDown') {
+            } else if (e.key === 'ArrowDown' && !consoleInput.value.includes('\n')) {
                 e.preventDefault();
                 if (this.historyIndex < this.commandHistory.length - 1) {
                     this.historyIndex++;
@@ -224,6 +213,8 @@ class DuckConsoleProgram {
             '✅ System ready for command input',
             '',
             '💡 Type "help" for available commands',
+            'Type "setuser NAME" to choose your console username.',
+            'Type "help scripting" for code examples. Shift+Enter adds a line.',
             '🔍 Type "abby help" to talk to your virtual assistant',
             '🏢 Type "snakee" to enter CEO mode',
             ''
@@ -255,6 +246,16 @@ class DuckConsoleProgram {
         const cmd = rawArgs[0].toLowerCase();
         const params = rawArgs.slice(1);
 
+        if (/^(?:\$|[("'#\d]|[+-](?=\d)|(?:foreach|while|if)\s*\(|(?:write-host|write-output|echo)\b)/i.test(command.trim())) {
+            this.runScript(command, windowId);
+            return;
+        }
+
+        if (/^\.[\\/]/.test(command.trim())) {
+            this.runScriptFile(command.trim().slice(2), windowId);
+            return;
+        }
+
         // Level gate: block commands above current clearance before routing
         const requiredLevel = this.levelRequirements[cmd];
         if (requiredLevel && this.securityLevel < requiredLevel) {
@@ -267,7 +268,11 @@ class DuckConsoleProgram {
         // Command routing
         switch (cmd) {
             case 'help':
-                this.showHelp(windowId);
+                if (params[0]?.toLowerCase() === 'scripting') this.showScriptingHelp(windowId);
+                else this.showHelp(windowId);
+                break;
+            case 'run':
+                this.runScriptFile(command.trim().slice(3).trim(), windowId);
                 break;
             case 'clear':
             case 'cls':
@@ -406,6 +411,10 @@ class DuckConsoleProgram {
             '  mkdir [name]     - Create a directory',
             '  cat [file]       - Display file contents',
             '',
+            'SCRIPTING:',
+            '  help scripting   - Syntax, examples and running saved scripts',
+            '  run [filename]   - Run a script from the current directory',
+            '',
             '🔐 HACKER COMMANDS:',
             '  hack [target]    - Initiate a hacking sequence',
             '  decrypt [data]   - Decrypt encoded data',
@@ -417,7 +426,7 @@ class DuckConsoleProgram {
             '',
             '🔧 SYSTEM:',
             '  whoami           - Show user info',
-            '  setuser [name]   - Change your hacker name',
+            '  setuser [name]   - Choose your console username',
             '  status           - System status report',
             '  fortune          - Get a random fortune',
             '  upgrade          - Attempt clearance upgrade challenge',
@@ -480,6 +489,49 @@ class DuckConsoleProgram {
             const isLocked = line.includes('[LOCKED');
             this.outputToConsole(line, isHeader ? 'accent' : isLocked ? 'warning' : 'info', windowId);
         });
+    }
+
+    showScriptingHelp(windowId) {
+        const lines = [
+            'PowerShell-style scripting in ElxaOS',
+            'Enter runs code. Shift+Enter adds a line. You can paste several lines at once.',
+            'Variables last until you close this console window.',
+            '',
+            '$name = "Orion"',
+            'Write-Output "Hello, $name"',
+            '$total = 0; foreach ($n in 1..5) { $total += $n }; $total',
+            'if ($total -eq 15) { echo "Matched" } else { echo "Try again" }',
+            '$n = 3; while ($n -gt 0) { echo $n; $n-- }',
+            '',
+            'Use + - * / % for arithmetic and -eq -ne -lt -le -gt -ge to compare.',
+            'Double quotes expand variables. Single quotes keep text literal. # starts a comment.',
+            'Save a plain-text .ps1 or .txt file in ElxaOS Notepad. In that folder,',
+            'type run "My Script.ps1" or .\\demo.ps1. Scripts use the syntax above.'
+        ];
+        this.outputToConsole(lines.join('\n'), 'info', windowId);
+    }
+
+    runScript(source, windowId) {
+        if (!this.shells.has(windowId)) this.shells.set(windowId, new DuckShell());
+        try {
+            this.shells.get(windowId).run(source, text => this.outputToConsole(text, 'file', windowId));
+        } catch (error) {
+            this.outputToConsole(error instanceof RangeError ? 'Script is nested too deeply.' : error.message, 'error', windowId);
+        }
+    }
+
+    runScriptFile(argument, windowId) {
+        const name = argument.replace(/^(["'])(.*)\1$/, '$2');
+        if (!name || !/\.(ps1|txt)$/i.test(name) || /[\\/]/.test(name)) {
+            this.outputToConsole('Usage: run "filename.ps1" or run "filename.txt" in the current directory.', 'error', windowId);
+            return;
+        }
+        const file = this.fileSystem.getFile(this.currentPath, name);
+        if (file?.type !== 'file' || typeof file.content !== 'string') {
+            this.outputToConsole('Script file not found: ' + name, 'error', windowId);
+            return;
+        }
+        this.runScript(file.content, windowId);
     }
 
     // File System Commands
@@ -584,13 +636,13 @@ class DuckConsoleProgram {
     // Hacker Commands
     whoAmI(windowId) {
         const responses = [
-            `👤 Hacker Name: ${this.user}`,
+            `👤 Username: ${this.user}`,
             `🔐 Security Clearance: Level ${this.securityLevel}`,
             `🎯 Specialization: Advanced Mathematics & Cat Whispering`,
             `🏆 Achievement: Master of the Googolplex`,
             `🐱 Virtual Assistant: Abby (Status: ${this.abbyMood})`,
             `🐍 CEO Contact: Mr. Snake-e of Snakesia Industries`,
-            `💡 Tip: use 'setuser [name]' to change your hacker name`
+            `💡 Use 'setuser [name]' to change your console username`
         ];
 
         responses.forEach(response => {
@@ -603,7 +655,7 @@ class DuckConsoleProgram {
 
         if (!newName) {
             this.outputToConsole('❌ Usage: setuser [new name]', 'error', windowId);
-            this.outputToConsole(`👤 Current hacker name: ${this.user}`, 'info', windowId);
+            this.outputToConsole(`Current username: ${this.user}`, 'info', windowId);
             return;
         }
 
@@ -615,17 +667,19 @@ class DuckConsoleProgram {
 
         const oldName = this.user;
         this.user = newName;
-        this._saveState(); // persist the new hacker name
+        this.customUsername = newName;
+        this._saveState();
 
-        this.outputToConsole(`✅ Hacker name changed: ${oldName} → ${newName}`, 'success', windowId);
-        this.outputToConsole(`👷 Welcome to the console, ${newName}! 👋`, 'accent', windowId);
+        this.outputToConsole(`Username changed: ${oldName} → ${newName}`, 'success', windowId);
 
         // Update the header USER display and the prompt in all active windows
-        this.activeWindows.forEach(wid => {
-            this.updatePrompt(wid);
-            const userEl = document.querySelector(`[data-console-id="${wid}"] .user-status`);
-            if (userEl) userEl.textContent = `USER: ${this.user}`;
-        });
+        this.activeWindows.forEach(wid => this.updateUsernameDisplay(wid));
+    }
+
+    updateUsernameDisplay(wid) {
+        this.updatePrompt(wid);
+        const userEl = document.querySelector(`[data-console-id="${wid}"] .user-status`);
+        if (userEl) userEl.textContent = `USER: ${this.user}`;
     }
 
     hackCommand(params, windowId) {

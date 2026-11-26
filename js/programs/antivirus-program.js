@@ -637,6 +637,7 @@ class AntivirusProgram {
     }
 
     handleVirusQuarantined(data) {
+        if (data.offline) return; // The booted USB displays its own scan result.
         ElxaUI.showMessage(`Threat quarantined: ${data.virusName}`, 'success');
         this.updateSystemStatus();
         this.updateQuarantineList(this.currentWindowId);

@@ -1,0 +1,54 @@
+#window-after-hours > .window-content { padding: 0; background: #cab9a0; }
+.after-hours, .after-hours * { box-sizing: border-box; }
+.after-hours {
+    min-height: 100%; padding: 18px clamp(12px, 4%, 24px); color: #312c26;
+    background: linear-gradient(115deg,#e1d3bc,#d6c6aa 75%,#c8b398);
+    border-inline: 7px solid #654d3e;
+    font: 14px "Trebuchet MS","Segoe UI",sans-serif;
+}
+.after-hours [hidden] { display: none !important; }
+.ah-heading,.ah-readout,.ah-foot,.ah-controls,.ah-toolbar,.ah-links,.ah-switch { display: flex; align-items: center; }
+.ah-heading { justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.ah-heading h2 { margin: 0; font: italic 700 clamp(21px,3vw,29px) Georgia,serif; letter-spacing: -.045em; color: #382e27; }
+.ah-speaker { width: 28%; height: 25px; background: repeating-linear-gradient(0deg,transparent 0 3px,#66584a 4px 5px,#eee1ca 6px); }
+.ah-screen {
+    background: linear-gradient(115deg,#182923,#20372e); color: #c9ddaf; border: 3px inset #807562;
+    border-radius: 5px; padding: 13px 16px 9px; box-shadow: inset 0 2px 9px #0007;
+}
+.ah-on .ah-screen { background: linear-gradient(115deg,#1b332b,#2d4a3b); color: #def7c2; }
+.ah-readout { gap: 17px; min-height: 53px; }
+.ah-readout b { font: 700 44px/1 Consolas,monospace; letter-spacing: -.065em; }
+.ah-readout h3 { color: inherit; font: 700 18px/1.2 "Trebuchet MS",sans-serif; margin: 0 0 2px; overflow-wrap: anywhere; }
+.ah-readout span,.ah-foot { font: 11px/1.45 Consolas,monospace; }
+.ah-scale { height: 15px; position: relative; margin: 7px 0 5px; border-bottom: 1px solid #758f78;
+    background: repeating-linear-gradient(90deg,#839980 0 1px,transparent 1px 4%) bottom / 100% 5px no-repeat,
+                repeating-linear-gradient(90deg,#a1ad8d 0 1px,transparent 1px 20%) bottom / 100% 10px no-repeat; }
+.ah-scale i { position: absolute; width: 2px; top: 0; bottom: -2px; background: #ffa16b; }
+.ah-foot { justify-content: space-between; gap: 8px; min-height: 19px; }
+.ah-foot [data-ui=cue] { text-align: right; }
+.ah-controls { gap: 9px; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid #aa967c; }
+.after-hours button { font: 600 12px "Trebuchet MS",sans-serif; background: linear-gradient(#faf2df,#d7c7ab);
+    color: #312d26; border: 1px solid #8e7d65; border-radius: 3px; padding: 6px 10px; cursor: pointer; box-shadow: 0 1px 1px #4b3c242a; }
+.after-hours button:hover { border-color: #554731; }
+.after-hours button[aria-pressed=true] { background: #344b40; color: #f1f3d9; border-color: #344135; box-shadow: inset 0 1px 3px #101e17; }
+.after-hours :focus-visible { outline: 2px solid #116756; outline-offset: 2px; }
+.ah-switch button:first-child { border-radius: 3px 0 0 3px; }
+.ah-switch button:last-child { border-radius: 0 3px 3px 0; margin-left: -1px; }
+.ah-controls label { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.ah-controls input { width: 68px; accent-color: #385246; }
+.ah-panel,.ah-guide { padding-top: 13px; }
+.ah-toolbar,.ah-links { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ah-toolbar h3,.ah-guide h3 { font: italic 700 17px Georgia,serif; margin: 0; }
+.ah-guide ol { margin: 7px 0 0; padding: 0; list-style: none; font: 14px/1.5 Georgia,serif; }
+.ah-guide li { padding: 3px 6px; border-bottom: 1px solid #9d886749; }
+.ah-guide ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(195px,100%),1fr)); gap: 0 10px; }
+.ah-guide .ah-stations { margin-top: 0; }
+.ah-stations { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(120px,100%),1fr)); gap: 6px; margin: 10px 0; }
+.ah-stations button { text-align: left; overflow-wrap: anywhere; min-height: 32px; }
+.ah-stations small { margin-right: 7px; font: 11px Consolas,monospace; opacity: .8; }
+.ah-links { min-height: 21px; }
+.ah-links a { font-size: 12px; color: #254f44; text-decoration: underline; }
+.after-hours form { display: grid; gap: 7px; margin: 9px 0; padding: 10px; background: #eee4d2; border: 1px solid #a7977f; }
+.after-hours form label { display: grid; gap: 3px; font-size: 12px; font-weight: bold; }
+.after-hours form input { font: 14px "Segoe UI",sans-serif; border: 1px solid #8b806e; background:#fffcf5; color:#302c25; padding: 5px; }
+.after-hours iframe { display: block; margin-top: 8px; border: 0; }

@@ -1,351 +1,337 @@
-/* =================================
-   UPDATE POPUP STYLES
-================================= */
-
-.update-popup-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(2px);
-    z-index: 10000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    cursor: pointer;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+.release {
+    --release-plum:#302963;
+    --release-text:#29283b;
+    --release-light:#fcfbf8;
+    --release-edge:#d8d4dc;
+    --release-mono:Consolas,monospace;
+    color:var(--release-text);
+    background:var(--release-light);
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    max-width:none;
+    max-height:none;
+    border:0;
+    padding:0;
+    margin:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    font:16px/1.48 "Segoe UI",sans-serif;
 }
 
-.update-popup-overlay.visible {
-    opacity: 1;
+.release-inner {
+    width:min(1100px,calc(100% - 12vw));
+    margin-inline:auto;
 }
 
-.update-popup-overlay.hiding {
-    opacity: 0;
+.release-tools {
+    background:var(--release-light);
+    position:sticky;
+    top:0;
+    z-index:2;
+    border-bottom:1px solid var(--release-edge);
 }
 
-.update-popup-container {
-    background: #ffffff;
-    border: 3px outset #c0c0c0;
-    box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.5);
-    max-width: 500px;
-    width: 90%;
-    max-height: 600px;
-    margin: 20px;
-    transform: translateY(50px);
-    transition: transform 0.3s ease;
-    cursor: default;
-    overflow: hidden;
+.release-tools .release-inner {
+    min-height:62px;
+    display:flex;
+    align-items:center;
+    gap:18px;
 }
 
-.update-popup-overlay.visible .update-popup-container {
-    transform: translateY(0);
+.release-publication {
+    display:flex;
+    align-items:center;
+    gap:11px;
+    text-decoration:none;
+    color:var(--release-text);
+    font:600 15px "Segoe UI",sans-serif;
 }
 
-.update-popup-overlay.hiding .update-popup-container {
-    transform: translateY(-50px);
+.release-publication img {
+    width:32px;
+    height:24px;
+    object-fit:cover;
+    filter:brightness(.19);
 }
 
-/* =================================
-   POPUP HEADER
-================================= */
-.update-popup-header {
-    background: linear-gradient(90deg, #0000ff, #4080ff);
-    color: white;
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid #002080;
+.release-publication span {
+    border-left:1px solid #aaa3b7;
+    padding-left:11px;
+    font-weight:400;
 }
 
-.update-popup-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 16px;
-    font-weight: bold;
+.release-jump {
+    margin-left:auto;
+    color:#514a67;
+    font:15px "Segoe UI",sans-serif;
+    display:flex;
+    align-items:center;
+    gap:8px;
 }
 
-.update-icon {
-    font-size: 20px;
-    animation: updateGlow 2s ease-in-out infinite alternate;
+.release-jump select {
+    max-width:240px;
+    font:inherit;
+    color:var(--release-plum);
+    background:#f3f1f6;
+    border:1px solid #d9d4e0;
+    border-radius:4px;
+    padding:6px 8px;
 }
 
-.update-popup-version {
-    background: rgba(255, 255, 255, 0.2);
-    padding: 4px 8px;
-    border-radius: 3px;
-    font-size: 12px;
-    font-weight: bold;
-    border: 1px solid rgba(255, 255, 255, 0.3);
+.release-sign {
+    background:var(--release-plum);
+    color:white;
+    font:600 14px "Segoe UI",sans-serif;
+    border:0;
+    border-radius:4px;
+    padding:10px 16px;
 }
 
-/* =================================
-   POPUP CONTENT
-================================= */
-.update-popup-content {
-    padding: 20px;
-    max-height: 400px;
-    overflow-y: auto;
-    background: #ffffff;
+.release-sign:hover {
+    background:#4b4189;
 }
 
-.update-content-text {
-    line-height: 1.6;
-    color: #333333;
-    font-size: 14px;
+.release-cover {
+    background:#efedf8;
+    border-bottom:1px solid #c8c3dc;
+    color:#242142;
 }
 
-.update-content-text strong {
-    color: #0066cc;
-    font-weight: bold;
+.release-cover .release-inner {
+    min-height:220px;
+    padding-block:30px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:clamp(20px,6vw,100px);
 }
 
-.update-content-text em {
-    color: #666666;
-    font-style: italic;
+.release-cover h1 {
+    font:normal clamp(46px,6.2vw,86px)/1.04 Georgia,serif;
+    letter-spacing:-.062em;
+    margin:6px 0 10px;
 }
 
-.update-content-text .bullet {
-    color: #0066cc;
-    font-weight: bold;
-    margin-right: 8px;
+.release-cover h1 em {
+    font-weight:normal;
 }
 
-/* Style for headings in content */
-.update-content-text h1,
-.update-content-text h2,
-.update-content-text h3 {
-    color: #0066cc;
-    margin: 16px 0 8px 0;
+.release-version {
+    font:600 14px var(--release-mono);
+    color:#514678;
 }
 
-.update-content-text h1 {
-    font-size: 18px;
-    border-bottom: 2px solid #e0e0e0;
-    padding-bottom: 4px;
+.release-intro {
+    margin:0;
+    max-width:51ch;
+    color:#524d64;
+    font-size:18px;
+    line-height:1.5;
 }
 
-.update-content-text h2 {
-    font-size: 16px;
+.release-badge {
+    width:clamp(116px,14.5vw,198px);
+    height:auto;
+    flex:none;
+    transform:rotate(-4deg);
+    margin-right:2%;
 }
 
-.update-content-text h3 {
-    font-size: 14px;
+.release-chapter {
+    padding:clamp(32px,4.5vw,65px) 0 52px;
+    border-bottom:1px solid var(--release-edge);
+    scroll-margin-top:58px;
 }
 
-/* Style for lists */
-.update-content-text ul {
-    margin: 8px 0;
-    padding-left: 20px;
+.release-chapter h2 {
+    margin:0 0 28px;
+    font:normal clamp(33px,4vw,54px)/1.08 Georgia,serif;
+    letter-spacing:-.045em;
 }
 
-.update-content-text li {
-    margin: 4px 0;
+.release-entries {
+    max-width:760px;
 }
 
-/* =================================
-   POPUP FOOTER
-================================= */
-.update-popup-footer {
-    background: #f0f0f0;
-    border-top: 1px solid #d0d0d0;
-    padding: 12px 16px;
-    text-align: center;
+.release-entry {
+    margin:0 0 30px;
 }
 
-.update-popup-hint {
-    color: #666666;
-    font-size: 12px;
-    font-style: italic;
-    animation: hintPulse 2s ease-in-out infinite;
+.release-entry:last-child {
+    margin-bottom:0;
 }
 
-/* =================================
-   ANIMATIONS
-================================= */
-@keyframes updateGlow {
-    from {
-        text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+.release-entry h3 {
+    font:650 22px/1.3 "Segoe UI",sans-serif;
+    letter-spacing:-.02em;
+    margin:0 0 7px;
+}
+
+.release-entry p {
+    margin:0;
+    font:18px/1.65 "Segoe UI",sans-serif;
+    color:#514e5d;
+    max-width:65ch;
+}
+
+.release-entry strong {
+    font-weight:600;
+    color:#343044;
+}
+
+.release-opening {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(235px,31%);
+    gap:clamp(32px,5vw,82px);
+    align-items:start;
+}
+
+.release-bench {
+    margin:0;
+    background:#eeeef6;
+    color:#363058;
+    padding:23px 24px;
+    border-top:3px solid #544891;
+}
+
+.release-bench figcaption {
+    font:600 18px/1.3 "Segoe UI",sans-serif;
+    margin:0 0 4px;
+}
+
+.release-bench small {
+    font:13px/1.4 var(--release-mono);
+    color:#615875;
+}
+
+.release-reading {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin:19px 0 6px;
+    font-size:15px;
+}
+
+.release-bar {
+    display:block;
+    height:8px;
+    background:#d7d4e4;
+}
+
+.release-bar i {
+    display:block;
+    height:100%;
+    background:#655d9c;
+}
+
+.release-bar .release-quiet {
+    width:72%;
+}
+
+.release-bar .release-perf {
+    width:100%;
+    background:#373075;
+}
+
+.release-last {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:28px 0 44px;
+}
+
+.release-last a {
+    color: var(--release-plum);
+}
+
+@media(max-width:780px) {
+    .release-opening {
+        display:flex;
+        flex-direction:column;
+        gap:10px;
     }
-    to {
-        text-shadow: 0 0 15px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.3);
+    .release-bench {
+        width:100%;
+        max-width:500px;
     }
-}
-
-@keyframes hintPulse {
-    0%, 100% {
-        opacity: 0.7;
+    .release-tools .release-inner {
+        gap:10px;
     }
-    50% {
-        opacity: 1;
+    .release-jump>span {
+        display:none;
     }
-}
-
-/* =================================
-   SCROLLBAR STYLING
-================================= */
-.update-popup-content::-webkit-scrollbar {
-    width: 12px;
-}
-
-.update-popup-content::-webkit-scrollbar-track {
-    background: #f0f0f0;
-    border: 1px inset #c0c0c0;
-}
-
-.update-popup-content::-webkit-scrollbar-thumb {
-    background: linear-gradient(to bottom, #d0d0d0, #a0a0a0);
-    border: 1px outset #c0c0c0;
-}
-
-.update-popup-content::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(to bottom, #e0e0e0, #b0b0b0);
-}
-
-/* =================================
-   RESPONSIVE DESIGN
-================================= */
-@media (max-width: 600px) {
-    .update-popup-container {
-        width: 95%;
-        margin: 10px;
-        max-height: 80vh;
+    .release-entry h3 {
+        font-size:21px;
     }
-    
-    .update-popup-header {
-        padding: 10px 12px;
-    }
-    
-    .update-popup-title {
-        font-size: 14px;
-    }
-    
-    .update-popup-version {
-        font-size: 11px;
-        padding: 3px 6px;
-    }
-    
-    .update-popup-content {
-        padding: 16px;
-        max-height: 300px;
-    }
-    
-    .update-content-text {
-        font-size: 13px;
-    }
-    
-    .update-popup-footer {
-        padding: 10px 12px;
-    }
-    
-    .update-popup-hint {
-        font-size: 11px;
-    }
-}
-
-@media (max-width: 400px) {
-    .update-popup-container {
-        width: 98%;
-        margin: 5px;
-    }
-    
-    .update-popup-header {
-        flex-direction: column;
-        gap: 4px;
-        text-align: center;
-    }
-    
-    .update-popup-title {
-        font-size: 13px;
-    }
-    
-    .update-content-text {
-        font-size: 12px;
-    }
-}
-
-/* =================================
-   ACCESSIBILITY
-================================= */
-@media (prefers-reduced-motion: reduce) {
-    .update-popup-overlay,
-    .update-popup-container {
-        transition: none;
-    }
-    
-    .update-icon,
-    .update-popup-hint {
-        animation: none;
+    .release-chapter h2 {
+        margin-bottom:24px;
     }
 }
 
-/* High contrast mode */
-@media (prefers-contrast: high) {
-    .update-popup-container {
-        border: 3px solid #000000;
-        background: #ffffff;
+@media(max-width:600px) {
+    .release-inner {
+        width:calc(100% - 36px);
     }
-    
-    .update-popup-header {
-        background: #000000;
-        color: #ffffff;
-        border-bottom: 2px solid #000000;
+    .release-tools .release-inner {
+        min-height:54px;
     }
-    
-    .update-popup-content {
-        background: #ffffff;
+    .release-publication span,.release-publication b {
+        display:none;
     }
-    
-    .update-content-text {
-        color: #000000;
+    .release-publication img {
+        width:26px;
     }
-    
-    .update-content-text strong {
-        color: #000000;
+    .release-jump select {
+        font-size:14px;
+        max-width:42vw;
+        padding:7px 2px;
     }
-    
-    .update-popup-footer {
-        background: #f0f0f0;
-        border-top: 2px solid #000000;
+    .release-sign {
+        font-size:13px;
+        padding:9px 10px;
+    }
+    .release-cover .release-inner {
+        min-height:146px;
+        gap:10px;
+        padding-block:22px;
+    }
+    .release-cover h1 {
+        font-size:clamp(34px,8vw,46px);
+    }
+    .release-badge {
+        width:22%;
+        margin:0;
+    }
+    .release-intro {
+        font-size:15px;
+    }
+    .release-version {
+        font-size:12px;
+    }
+    .release-entry p {
+        font-size:17px;
+    }
+    .release-chapter {
+        scroll-margin-top:54px;
     }
 }
 
-/* =================================
-   THEME SUPPORT
-================================= */
-/* Dark theme support if your OS has it */
-.dark-theme .update-popup-container {
-    background: #2d2d2d;
-    border-color: #555555;
+.release,.release * {
+    box-sizing:border-box;
 }
 
-.dark-theme .update-popup-content {
-    background: #2d2d2d;
+.release button,.release select {
+    cursor:pointer;
 }
 
-.dark-theme .update-content-text {
-    color: #ffffff;
+.release :focus-visible {
+    outline:3px solid #995c11;
+    outline-offset:2px;
 }
 
-.dark-theme .update-content-text strong {
-    color: #66aaff;
-}
-
-.dark-theme .update-content-text .bullet {
-    color: #66aaff;
-}
-
-.dark-theme .update-popup-footer {
-    background: #1a1a1a;
-    border-top-color: #555555;
-}
-
-.dark-theme .update-popup-hint {
-    color: #cccccc;
+.release::backdrop {
+    background:#fcfbf8;
 }

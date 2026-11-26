@@ -79,8 +79,7 @@ class LoginService {
         document.querySelector('.taskbar').style.display = 'none';
 
         // Remove any existing login screen
-        const existingLogin = document.getElementById('loginScreen');
-        if (existingLogin) existingLogin.remove();
+        this.hideLoginScreen();
 
         // Create login screen
         const loginScreen = document.createElement('div');
@@ -94,86 +93,78 @@ class LoginService {
                 'Welcome to ElxaOS';
 
         loginScreen.innerHTML = `
-            <div class="login-background"></div>
-            <div class="login-container">
-                <div class="login-header">
-                    <div class="login-logo">ElxaOS</div>
-                    <div class="login-welcome">${welcomeText}</div>
-                </div>
-                
-                <div class="login-form">
-                    <div class="user-selection">
-                    ${Object.values(this.users).filter(user => user.isActive !== false).map(user => `
-                        <div class="user-tile ${user.username === this.getPrimaryUser() ? 'selected' : ''}" data-username="${user.username}">
-                            <div class="user-avatar">${renderAvatar(user.avatar)}</div>
-                            <div class="user-name">${user.displayName}</div>
+            <section class="login-container" aria-labelledby="loginLogo">
+                <header class="login-header">
+                    <h1 class="login-logo" id="loginLogo">ElxaOS</h1>
+                    <p class="login-welcome" role="status">${welcomeText}</p>
+                </header>
+                <div class="login-content">
+                    <div class="user-selection" role="group" aria-label="Accounts"></div>
+                    <form class="login-form">
+                        <div class="login-field-heading">
+                            <label for="loginPassword">Password</label>
+                            <button type="button" class="hint-button" id="hintButton"
+                                    aria-expanded="false" aria-controls="loginHint">Password Hint</button>
                         </div>
-                    `).join('')}
-                    </div>
-                    
-                    <div class="login-input-section">
-                        <div class="selected-user">
-                            <div class="selected-avatar">${renderAvatar(this.users[this.getPrimaryUser()].avatar)}</div>
-                            <div class="selected-name">${this.users[this.getPrimaryUser()].displayName}</div>
-                        </div>
-                        
                         <div class="password-section">
-                            <input type="password" 
-                                   id="loginPassword" 
-                                   class="login-password" 
-                                   placeholder="Enter password"
+                            <input type="password" id="loginPassword" class="login-password"
+                                   placeholder="Enter password" autocomplete="current-password"
                                    ${this.isLockedOut ? 'disabled' : ''}>
-                            <button id="loginButton" 
-                                    class="login-button" 
-                                    ${this.isLockedOut ? 'disabled' : ''}>
-                                →
-                            </button>
+                            <button type="submit" id="loginButton" class="login-button"
+                                    ${this.isLockedOut ? 'disabled' : ''}>Sign in <span aria-hidden="true">→</span></button>
                         </div>
-                        
-                        <div class="login-options">
-                            <div class="password-hint" style="display: none;">
-                                Hint: It's your usual!
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="login-footer">
-                    <div class="login-info">
-                        ${this.currentUser && this.currentUser.lastLogin ? 
-                            `Last login: ${this.currentUser.lastLogin.toLocaleDateString()}` : 
-                            'First time login'}
-                    </div>
+                        <p class="password-hint" id="loginHint" hidden>Hint: It's your usual!</p>
+                    </form>
                     <div class="login-actions">
-                        <button class="hint-button" id="hintButton">
-                            ${ElxaIcons.renderAction('lightbulb')} Password Hint
+                        <button type="button" class="guest-button" id="guestButton">
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3h6v14h-6M2 10h9m-4-4 4 4-4 4"/></svg>
+                            Guest Login
                         </button>
-                        <button class="guest-button" id="guestButton">
-                            ${ElxaIcons.renderAction('login')} Guest Login
+                        <button type="button" class="new-user-button" id="newUserButton">
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="6" r="3"/><path d="M1.5 16c0-5.5 10.5-5.5 10.5 0m3-9v6m-3-3h6"/></svg>
+                            New User
                         </button>
-                        <button class="new-user-button" id="newUserButton">
-                            ${ElxaIcons.renderAction('account-plus')} New User
-                        </button>
-                    </div>
-                    <div class="version-info" id="versionInfo" title="Click to edit version">
-                        <div class="version-text">
-                            ${this.versionInfo.name} ${this.versionInfo.version}
-                            ${this.versionInfo.codename ? `"${this.versionInfo.codename}"` : ''}
-                        </div>
-                        <div class="build-text">Build ${this.versionInfo.build}</div>
                     </div>
                 </div>
-            </div>
+                <button type="button" class="version-info" id="versionInfo" title="Click to edit version">
+                    <span class="version-text"></span>
+                    <span class="build-text"></span>
+                </button>
+            </section>
         `;
 
+        const activeUsers = Object.values(this.users).filter(user => user.isActive !== false);
+        const primary = this.getPrimaryUser();
+        const selected = activeUsers.find(user => user.username === primary) || activeUsers[0];
+        const accountList = loginScreen.querySelector('.user-selection');
+        for (const user of activeUsers) {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'user-tile';
+            tile.dataset.username = user.username;
+            tile.setAttribute('aria-pressed', String(user === selected));
+            tile.innerHTML = `
+                <span class="user-avatar" aria-hidden="true">${renderAvatar(user.avatar)}</span>
+                <span class="login-identity"><strong class="user-name"></strong><small></small></span>
+                <span class="login-check" aria-hidden="true">✓</span>`;
+            tile.querySelector('.user-name').textContent = user.displayName;
+            tile.querySelector('small').textContent = user.lastLogin
+                ? `Last login: ${new Date(user.lastLogin).toLocaleDateString()}`
+                : 'First time login';
+            accountList.appendChild(tile);
+        }
+
+        const { name, version, codename, build } = this.versionInfo;
+        loginScreen.querySelector('.version-text').textContent = `${name} ${version}${codename ? ` “${codename}”` : ''}`;
+        loginScreen.querySelector('.build-text').textContent = `Build ${build}`;
         document.body.appendChild(loginScreen);
         
-        this.setupLoginEvents();
+        this.setupLoginEvents(loginScreen);
         
         // Auto-focus password field
         if (!this.isLockedOut) {
             setTimeout(() => {
-                document.getElementById('loginPassword').focus();
+                loginScreen.querySelector('.login-password').focus();
             }, 100);
         }
 
@@ -183,35 +174,20 @@ class LoginService {
         }
     }
 
-    // UPDATED setupLoginEvents method - replace your existing one
-    setupLoginEvents() {
-        // Login button
-        document.getElementById('loginButton').addEventListener('click', () => {
+    setupLoginEvents(loginScreen) {
+        loginScreen.querySelector('.login-form').addEventListener('submit', event => {
+            event.preventDefault();
             this.handleLoginClick();
         });
 
-        // User tile selection
-        document.querySelectorAll('.user-tile').forEach(tile => {
-            tile.addEventListener('click', () => {
-                document.querySelectorAll('.user-tile').forEach(t => t.classList.remove('selected'));
-                tile.classList.add('selected');
-                
-                const username = tile.dataset.username;
-                const user = this.users[username];
-                
-                document.querySelector('.selected-avatar').innerHTML = renderAvatar(user.avatar);
-                document.querySelector('.selected-name').textContent = user.displayName;
-            });
+        const accounts = loginScreen.querySelector('.user-selection');
+        accounts.addEventListener('click', event => {
+            const tile = event.target.closest('.user-tile');
+            if (!tile || tile.getAttribute('aria-pressed') === 'true') return;
+            accounts.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+            tile.setAttribute('aria-pressed', 'true');
         });
 
-        // Enter key in password field
-        document.getElementById('loginPassword').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter' && !this.isLockedOut) {
-                this.handleLoginClick();
-            }
-        });
-
-        // FIXED: Use proper event listeners instead of onclick
         document.getElementById('hintButton').addEventListener('click', () => {
             this.showPasswordHint();
         });
@@ -241,8 +217,9 @@ class LoginService {
     handleLoginClick() {
         if (this.isLockedOut) return;
 
-        const selectedTile = document.querySelector('.user-tile.selected');
-        const username = selectedTile ? selectedTile.dataset.username : 'kitkat';
+        const selectedTile = document.querySelector('#loginScreen .user-tile[aria-pressed="true"]');
+        if (!selectedTile) return;
+        const username = selectedTile.dataset.username;
         const password = document.getElementById('loginPassword').value;
 
         this.attemptLogin(username, password);
@@ -381,6 +358,7 @@ class LoginService {
     }
 
     hideLoginScreen() {
+        clearTimeout(this._hintTimer);
         const loginScreen = document.getElementById('loginScreen');
         if (loginScreen) {
             loginScreen.remove();
@@ -415,12 +393,16 @@ class LoginService {
     }
 
     showPasswordHint() {
-        const hintElement = document.querySelector('.password-hint');
-        if (hintElement) {
-            hintElement.style.display = 'block';
-            
-            setTimeout(() => {
-                hintElement.style.display = 'none';
+        const hint = document.getElementById('loginHint');
+        const button = document.getElementById('hintButton');
+        if (!hint || !button) return;
+        clearTimeout(this._hintTimer);
+        hint.hidden = !hint.hidden;
+        button.setAttribute('aria-expanded', String(!hint.hidden));
+        if (!hint.hidden) {
+            this._hintTimer = setTimeout(() => {
+                hint.hidden = true;
+                button.setAttribute('aria-expanded', 'false');
             }, 5000);
         }
     }

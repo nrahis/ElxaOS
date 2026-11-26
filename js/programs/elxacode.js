@@ -9,7 +9,13 @@ class ElxaCodeProgram {
         this.activeWindows = new Map();
         
         // Program state for code execution
-        this.isRunning = false;
+        this.eventBus.on('window.closed', ({ id }) => {
+            const state = this.activeWindows.get(id);
+            if (state) {
+                state.runtime?.stop();
+                this.activeWindows.delete(id);
+            }
+        });
         
         // Special code responses
         this.specialResponses = {
@@ -100,9 +106,9 @@ class ElxaCodeProgram {
         
         const windowContent = this.createElxaCodeInterface(windowId, fileName);
         
-        const win = this.windowManager.createWindow(
+        this.windowManager.createWindow(
             windowId,
-            `${ElxaIcons.render('elxacode', 'ui')} ElxaCode - ${fileName || 'Untitled'}`,
+            `${ElxaIcons.render('elxacode', 'ui')} ElxaCode - ${ElxaUI.escapeText(fileName || 'Untitled.rmy')}`,
             windowContent,
             { width: '800px', height: '600px', x: '50px', y: '50px' }
         );
@@ -110,7 +116,7 @@ class ElxaCodeProgram {
         // Per-window state: variables, file info, console history
         this.activeWindows.set(windowId, {
             variables: new Map(),
-            console: [],
+            runtime: null,
             currentFile: fileName || null,
             currentPath: filePath || null
         });
@@ -147,7 +153,7 @@ class ElxaCodeProgram {
                         <button class="toolbar-btn clear-btn" title="Clear Console" onmousedown="event.preventDefault()">${ElxaIcons.renderAction('clear')} Clear</button>
                     </div>
                     <div class="toolbar-group">
-                        <span class="toolbar-text">ElxaCode v1.0 - For Young Coders!</span>
+                        <span class="toolbar-text">ElxaCode</span>
                     </div>
                 </div>
 
@@ -158,7 +164,7 @@ class ElxaCodeProgram {
                         <div class="editor-header">
                             <div class="editor-tabs">
                                 <div class="editor-tab active">
-                                    <span class="tab-name">${fileName || 'Untitled.elxa'}</span>
+                                    <span class="tab-name">${ElxaUI.escapeText(fileName || 'Untitled.rmy')}</span>
                                     <span class="tab-close">×</span>
                                 </div>
                             </div>
@@ -166,7 +172,7 @@ class ElxaCodeProgram {
                         <div class="code-editor">
                             <div class="line-numbers" id="line-numbers-${windowId}">1</div>
                             <textarea class="code-input" id="code-input-${windowId}" 
-                                placeholder="Write your ElxaCode here! Try keywords like 'print', 'abby', 'cat', 'duck', or 'elxa'!"></textarea>
+                                placeholder="Write your RMY program here"></textarea>
                         </div>
                     </div>
 
@@ -197,7 +203,7 @@ class ElxaCodeProgram {
                         <span class="line-col">Ln 1, Col 1</span>
                     </div>
                     <div class="status-right">
-                        <span class="language">ElxaCode</span>
+                        <span class="language">RMY 0.22</span>
                         <span class="separator">|</span>
                         <span class="encoding">UTF-8</span>
                     </div>
@@ -278,38 +284,11 @@ class ElxaCodeProgram {
     // =========================================================
 
     setWelcomeCode(windowId) {
-        setTimeout(() => {
-            const codeInput = document.querySelector(`#code-input-${windowId}`);
-            if (codeInput) {
-                codeInput.value = `// Welcome to ElxaCode! 🚀
-// Try running this code by clicking the Run button!
-
-print "Hello, young coder!"
-print "Let's learn some ElxaCode!"
-
-// Try some special keywords:
-abby
-cat
-duck
-elxa
-
-// Basic math:
-add 5 + 3
-subtract 10 - 2
-
-// Variables:
-var name = "Super Coder"
-print "Welcome, " + name
-
-// Conditions:
-if name == "Super Coder"
-    print "You are amazing!"
-else
-    print "Keep coding!"
-end`;
-                this.updateLineNumbers(windowId);
-            }
-        }, 150);
+        const input = document.getElementById(`code-input-${windowId}`);
+        if (input) {
+            input.value = RMY_WELCOME;
+            this.updateLineNumbers(windowId);
+        }
     }
 
     // =========================================================
@@ -397,7 +376,10 @@ end`;
         const codeInput = document.querySelector(`#code-input-${windowId}`);
         if (!codeInput) return;
         
-        codeInput.value = '';
+        this.stopCode(windowId);
+        codeInput.value = '{\n    \n}';
+        codeInput.setSelectionRange(6, 6);
+        codeInput.focus();
         
         const state = this.getWindowState(windowId);
         if (state) {
@@ -405,7 +387,7 @@ end`;
             state.currentPath = null;
         }
         
-        this.updateWindowTitle(windowId, 'Untitled.elxa');
+        this.updateWindowTitle(windowId, 'Untitled.rmy');
         this.updateLineNumbers(windowId);
         this.clearConsole(windowId);
     }
@@ -435,7 +417,7 @@ end`;
         
         document.body.appendChild(dialog);
         
-        // Populate with .elxa and .txt files
+        // List source files in the standard working folders
         this.populateFileList(windowId, dialog);
         
         // Setup dialog events
@@ -459,7 +441,7 @@ end`;
         folders.forEach(folderPath => {
             const files = this.fileSystem.listContents(folderPath);
             files.forEach(file => {
-                if (file.type === 'file' && (file.name.endsWith('.elxa') || file.name.endsWith('.txt'))) {
+                if (file.type === 'file' && /\.(rmy|rs|m|elxa|txt)$/i.test(file.name)) {
                     const fileItem = document.createElement('div');
                     fileItem.className = 'file-item';
                     fileItem.dataset.filename = file.name;
@@ -468,7 +450,7 @@ end`;
                     fileItem.innerHTML = `
                         <div class="file-icon">${ElxaIcons.getFileIcon(file.name, 'ui')}</div>
                         <div class="file-info">
-                            <div class="file-name">${file.name}</div>
+                            <div class="file-name">${ElxaUI.escapeText(file.name)}</div>
                             <div class="file-path">${folderPath.slice(1).join(' > ')}</div>
                         </div>
                     `;
@@ -501,26 +483,25 @@ end`;
             return;
         }
         
-        setTimeout(() => {
-            const codeInput = document.querySelector(`#code-input-${windowId}`);
-            if (codeInput) {
-                codeInput.value = file.content || '';
-                
-                const state = this.getWindowState(windowId);
-                if (state) {
-                    state.currentFile = fileName;
-                    state.currentPath = [...filePath];
-                }
-                
-                this.updateWindowTitle(windowId, fileName);
-                this.updateLineNumbers(windowId);
-                
-                this.addToConsole(windowId, `📂 Opened: ${fileName}`, 'info');
+        const codeInput = document.querySelector(`#code-input-${windowId}`);
+        if (codeInput) {
+            this.stopCode(windowId);
+            codeInput.value = file.content || '';
+
+            const state = this.getWindowState(windowId);
+            if (state) {
+                state.currentFile = fileName;
+                state.currentPath = [...filePath];
             }
-        }, 100);
+
+            this.updateWindowTitle(windowId, fileName);
+            this.updateLineNumbers(windowId);
+
+            this.addToConsole(windowId, `📂 Opened: ${fileName}`, 'info');
+        }
     }
 
-    saveFile(windowId) {
+    async saveFile(windowId) {
         const codeInput = document.querySelector(`#code-input-${windowId}`);
         if (!codeInput) return;
         
@@ -533,13 +514,12 @@ end`;
             return;
         }
         
-        // Save to existing file
-        if (this.fileSystem.getFile(state.currentPath, state.currentFile)) {
-            this.fileSystem.updateFileContent(state.currentPath, state.currentFile, codeInput.value);
-        } else {
-            this.fileSystem.createFile(state.currentPath, state.currentFile, codeInput.value, 'elxa');
+        if (!this.fileSystem.createFile(state.currentPath, state.currentFile, codeInput.value, state.currentFile.split('.').pop())) {
+            this.addToConsole(windowId, 'Save failed. Check the folder and filename.', 'error');
+            return;
         }
-        
+
+        if (!await this.fileSystem.whenSaved()) return;
         this.updateWindowTitle(windowId, state.currentFile);
         this.addToConsole(windowId, `💾 Saved: ${state.currentFile}`, 'success');
     }
@@ -560,7 +540,7 @@ end`;
                     <div class="dialog-body">
                         <div class="save-form">
                             <label>Filename:</label>
-                            <input type="text" class="filename-input" value="${state.currentFile || 'mycode.elxa'}" placeholder="Enter filename">
+                            <input type="text" class="filename-input" value="${ElxaUI.escapeText(state.currentFile || 'mycode.rmy')}" placeholder="Enter filename">
                             <div class="save-location">Save to: Documents > Code</div>
                         </div>
                         <div class="dialog-actions">
@@ -578,7 +558,7 @@ end`;
         filenameInput.focus();
         filenameInput.select();
         
-        const doSave = () => {
+        const doSave = async () => {
             const fileName = filenameInput.value.trim();
             if (!fileName) {
                 ElxaUI.showMessage('Please enter a filename', 'warning');
@@ -587,7 +567,7 @@ end`;
             
             let finalName = fileName;
             if (!finalName.includes('.')) {
-                finalName += '.elxa';
+                finalName += '.rmy';
             }
             
             const savePath = ['root', 'Documents', 'Code'];
@@ -599,13 +579,17 @@ end`;
             if (existingFile) {
                 ElxaUI.showConfirmDialog({
                     title: `${ElxaIcons.renderAction('save')} Overwrite File`,
-                    message: `File "${finalName}" already exists. Overwrite it?`,
+                    message: `File "${ElxaUI.escapeText(finalName)}" already exists. Overwrite it?`,
                     confirmText: 'Overwrite',
                     cancelText: 'Cancel',
                     confirmClass: 'elxa-dialog-btn-danger'
-                }).then(confirmed => {
+                }).then(async confirmed => {
                     if (confirmed) {
-                        this.fileSystem.updateFileContent(savePath, finalName, codeInput.value);
+                        if (!this.fileSystem.updateFileContent(savePath, finalName, codeInput.value)) {
+                            this.addToConsole(windowId, 'Could not overwrite this item.', 'error');
+                            return;
+                        }
+                        if (!await this.fileSystem.whenSaved()) return;
                         state.currentFile = finalName;
                         state.currentPath = savePath;
                         this.updateWindowTitle(windowId, finalName);
@@ -614,7 +598,11 @@ end`;
                     }
                 });
             } else {
-                this.fileSystem.createFile(savePath, finalName, codeInput.value, 'elxa');
+                if (!this.fileSystem.createFile(savePath, finalName, codeInput.value, finalName.split('.').pop())) {
+                    this.addToConsole(windowId, 'Save failed. Check the folder and filename.', 'error');
+                    return;
+                }
+                if (!await this.fileSystem.whenSaved()) return;
                 state.currentFile = finalName;
                 state.currentPath = savePath;
                 this.updateWindowTitle(windowId, finalName);
@@ -635,41 +623,44 @@ end`;
     // Code execution
     // =========================================================
 
-    runCode(windowId) {
-        const codeInput = document.querySelector(`#code-input-${windowId}`);
-        if (!codeInput) return;
-        
-        const code = codeInput.value;
-        
+    async runCode(windowId) {
+        const state = this.getWindowState(windowId);
+        const input = document.getElementById(`code-input-${windowId}`);
+        if (!state || state.runtime || !input) return;
+
+        const code = input.value;
         if (!code.trim()) {
-            this.addToConsole(windowId, '⚠️ No code to run!', 'warning');
+            this.addToConsole(windowId, 'Write a program first.', 'warning');
             return;
         }
-        
-        this.isRunning = true;
+
+        if (/\.elxa$/i.test(state.currentFile || '')) {
+            state.variables.clear();
+            this.addToConsole(windowId, 'Running ElxaCode Classic...', 'info');
+            try {
+                this.executeCode(code, windowId);
+            } catch (error) {
+                this.addToConsole(windowId, error.message, 'error');
+            }
+            return;
+        }
+
+        const runtime = new RmyRuntime(this, windowId, state.currentPath, state.currentFile);
+        state.runtime = runtime;
         this.updateRunButtons(windowId, true);
-        
-        this.addToConsole(windowId, '▶️ Running code...', 'info');
-        this.addToConsole(windowId, '═'.repeat(50), 'separator');
-        
-        // Reset variables for this run
-        const windowState = this.getWindowState(windowId);
-        if (windowState) {
-            windowState.variables.clear();
-        }
-        
-        // Parse and execute code
+        this.addToConsole(windowId, 'Running RMY...', 'info');
         try {
-            this.executeCode(code, windowId);
+            const result = await runtime.run(code);
+            if (result !== null) this.addToConsole(windowId, `Program exited with code ${result}.`, 'info');
         } catch (error) {
-            this.addToConsole(windowId, `❌ Error: ${error.message}`, 'error');
+            this.addToConsole(windowId, error.message, 'error');
+        } finally {
+            runtime.stop();
+            if (state.runtime === runtime) {
+                state.runtime = null;
+                this.updateRunButtons(windowId, false);
+            }
         }
-        
-        this.addToConsole(windowId, '═'.repeat(50), 'separator');
-        this.addToConsole(windowId, '✅ Code execution completed!', 'success');
-        
-        this.isRunning = false;
-        this.updateRunButtons(windowId, false);
     }
 
     executeCode(code, windowId) {
@@ -983,9 +974,10 @@ end`;
     }
 
     stopCode(windowId) {
-        this.isRunning = false;
-        this.updateRunButtons(windowId, false);
-        this.addToConsole(windowId, '⏹️ Code execution stopped', 'warning');
+        const runtime = this.getWindowState(windowId)?.runtime;
+        if (!runtime) return;
+        runtime.stop();
+        this.addToConsole(windowId, 'Program stopped.', 'warning');
     }
 
     // =========================================================
@@ -1006,6 +998,7 @@ end`;
             line.className = `console-line ${type}`;
             line.textContent = message;
             consoleEl.appendChild(line);
+            if (consoleEl.childElementCount > 500) consoleEl.firstElementChild.remove();
             consoleEl.scrollTop = consoleEl.scrollHeight;
         }
     }
@@ -1034,12 +1027,13 @@ end`;
         
         const titleElement = windowElement.querySelector('.window-title');
         if (titleElement) {
-            titleElement.innerHTML = `${ElxaIcons.render('elxacode', 'ui')} ElxaCode - ${fileName}`;
+            titleElement.innerHTML = `${ElxaIcons.render('elxacode', 'ui')} ElxaCode - ${ElxaUI.escapeText(fileName)}`;
         }
         
         // Update tab name
         const container = windowElement.querySelector('.elxacode-container');
         if (container) {
+            container.querySelector('.language').textContent = /\.elxa$/i.test(fileName) ? 'ElxaCode Classic' : 'RMY 0.22';
             const tabName = container.querySelector('.tab-name');
             if (tabName) {
                 tabName.textContent = fileName;

@@ -13,7 +13,7 @@ class BrowserProgram {
         this.favorites = [];
         this.isConnected = false;
         this.websiteRegistry = {};
-        this.loadWebsiteRegistry();
+        this.registryReady = this.loadWebsiteRegistry();
         this.visitorCount = this.getVisitorCount();
         this.documentClickHandler = null; // Track document-level listener for cleanup
 
@@ -216,8 +216,26 @@ class BrowserProgram {
         }
     }
 
+    async syncXeocities() {
+        await this.registryReady;
+        this.setXeocitiesDirectory(await elxaDB.get(Xeocities.directoryKey) || []);
+    }
+
+    setXeocitiesDirectory(directory) {
+        for (const url of this.xeocitiesUrls || []) delete this.websiteRegistry[url];
+        this.xeocitiesUrls = [];
+        for (const {owner, url, title} of directory) {
+            if (!/^[a-z0-9-]{1,32}-xeocities\.ex(?:\/[a-z0-9-]{1,48})?$/.test(url) || this.websiteRegistry[url]) continue;
+            this.websiteRegistry[url] = {type: 'xeocities', owner, title,
+                searchData: {keywords: ['xeocities', 'homepage', url], category: 'Personal', description: 'A personal homepage made in HomePage Builder.'}};
+            this.xeocitiesUrls.push(url);
+        }
+    }
+
     async launch(startUrl) {
+        await this.syncXeocities();
         if (this.windowId && this.windowManager.windows.has(this.windowId)) {
+            this.windowManager.showWindow(this.windowId);
             this.windowManager.focusWindow(this.windowId);
             // If a URL was requested, navigate to it in the existing window
             if (startUrl) this.loadPage(startUrl);
@@ -734,7 +752,7 @@ class BrowserProgram {
                 content += `
                     <div class="search-result">
                         <div class="result-url">${urlDisplay}</div>
-                        <div class="result-title" onclick="elxaOS.programs.browser.loadPage('${site.url}')">${site.title}${badges}</div>
+                        <div class="result-title" onclick="elxaOS.programs.browser.loadPage('${site.url}')">${ElxaUI.escapeText(site.title)}${badges}</div>
                         <div class="result-description">${site.searchData.description}</div>
                     </div>
                 `;
@@ -886,10 +904,10 @@ class BrowserProgram {
                             ">${ElxaIcons.render('mdi-youtube', { size: 10, color: '#cc0000' })} YouTube</span>`;
                         }
                         return `
-                        <tr class="directory-site-row" data-title="${site.title.toLowerCase()}" data-desc="${site.searchData.description.toLowerCase()}" data-keywords="${site.searchData.keywords.join(' ').toLowerCase()}">
+                        <tr class="directory-site-row" data-title="${ElxaUI.escapeText(site.title.toLowerCase())}" data-desc="${ElxaUI.escapeText(site.searchData.description.toLowerCase())}" data-keywords="${ElxaUI.escapeText(site.searchData.keywords.join(' ').toLowerCase())}">
                             <td style="width: 20px;">&bull;</td>
                             <td>
-                                <div class="site-link" onclick="elxaOS.programs.browser.loadPage('${url}')">${site.title}${badges}</div>
+                                <div class="site-link" onclick="elxaOS.programs.browser.loadPage('${url}')">${ElxaUI.escapeText(site.title)}${badges}</div>
                                 <div class="site-description">${site.searchData.description}</div>
                             </td>
                         </tr>
@@ -993,6 +1011,10 @@ class BrowserProgram {
         const site = this.websiteRegistry[url];
         if (!site) {
             return this.show404Page(url);
+        }
+
+        if (site.type === 'xeocities') {
+            return Xeocities.show(this, url, site);
         }
 
         if (site.type === 'homepage') {
@@ -1281,6 +1303,7 @@ class BrowserProgram {
     }
 
     showNoInternetPage() {
+        const adapterDisabled = elxaOS.wifiService?.adapterEnabled === false;
         const connectionInfo = elxaOS.wifiService?.getConnectionInfo();
         const availableNetworks = elxaOS.wifiService?.getAllNetworks?.() || [];
 
@@ -1306,8 +1329,9 @@ class BrowserProgram {
                 <div style="font-size: 72px; margin-bottom: 20px;">📡</div>
                 <div style="font-size: 24px; color: #333; margin-bottom: 16px;">No Internet Connection</div>
                 <div style="color: #666; font-size: 14px; margin-bottom: 24px; max-width: 500px; margin-left: auto; margin-right: auto;">
-                    This page cannot be displayed because you are not connected to the ElxaNet.
-                    Please connect to a wireless network to browse websites.
+                    ${adapterDisabled
+                        ? 'The ElxaNet adapter is disabled in BIOS Setup. Enable Network on the Advanced tab to restore Wi-Fi.'
+                        : 'Please connect to a wireless network to browse websites.'}
                 </div>
 
                 ${networksList}
@@ -1315,7 +1339,7 @@ class BrowserProgram {
                 <div style="margin-top: 30px;">
                     <button onclick="elxaOS.wifiService.showWiFiDialog()"
                             style="background: #0066cc; color: white; border: none; padding: 12px 24px; border-radius: 4px; cursor: pointer; font-size: 14px; margin-right: 10px;">
-                        Connect to Network
+                        ${adapterDisabled ? 'Network Control Center' : 'Connect to Network'}
                     </button>
                     <button onclick="elxaOS.programs.browser.refresh()"
                             style="background: #f0f0f0; border: 1px solid #ccc; color: #000; padding: 12px 24px; border-radius: 4px; cursor: pointer; font-size: 14px;">
@@ -1326,7 +1350,7 @@ class BrowserProgram {
                 <div style="margin-top: 20px; font-size: 12px; color: #999;">
                     ${connectionInfo ?
                         `Last connected to: ${connectionInfo.network}` :
-                        `Tip: ElxaNet provides free WiFi access points throughout Snakesia`
+                        (adapterDisabled ? '' : 'Tip: ElxaNet provides free WiFi access points throughout Snakesia')
                     }
                 </div>
             </div>
@@ -1601,11 +1625,11 @@ class BrowserProgram {
             } else {
                 this.favorites.forEach(fav => {
                     content += `
-                        <div class="sidebar-item" onclick="elxaOS.programs.browser.loadPage('${fav.url}')">
+                        <div class="sidebar-item" data-url="${ElxaUI.escapeText(fav.url)}">
                             <div class="sidebar-item-icon">${ElxaIcons.render('browser', 'ui')}</div>
                             <div class="sidebar-item-info">
-                                <div class="sidebar-item-title">${fav.title}</div>
-                                <div class="sidebar-item-url">${fav.url}</div>
+                                <div class="sidebar-item-title">${ElxaUI.escapeText(fav.title)}</div>
+                                <div class="sidebar-item-url">${ElxaUI.escapeText(fav.url)}</div>
                             </div>
                         </div>
                     `;
@@ -1618,11 +1642,11 @@ class BrowserProgram {
                 const recentHistory = [...this.history].reverse().slice(0, 20);
                 recentHistory.forEach(item => {
                     content += `
-                        <div class="sidebar-item" onclick="elxaOS.programs.browser.loadPage('${item.url}')">
+                        <div class="sidebar-item" data-url="${ElxaUI.escapeText(item.url)}">
                             <div class="sidebar-item-icon">${ElxaIcons.render('browser', 'ui')}</div>
                             <div class="sidebar-item-info">
-                                <div class="sidebar-item-title">${item.title}</div>
-                                <div class="sidebar-item-url">${item.url}</div>
+                                <div class="sidebar-item-title">${ElxaUI.escapeText(item.title)}</div>
+                                <div class="sidebar-item-url">${ElxaUI.escapeText(item.url)}</div>
                                 <div class="sidebar-item-time">${item.timestamp}</div>
                             </div>
                         </div>
@@ -1634,6 +1658,10 @@ class BrowserProgram {
         }
 
         sidebarContent.innerHTML = content;
+        sidebarContent.onclick = event => {
+            const item = event.target.closest('.sidebar-item[data-url]');
+            if (item) this.loadPage(item.dataset.url);
+        };
     }
 
     handleMenuAction(action) {

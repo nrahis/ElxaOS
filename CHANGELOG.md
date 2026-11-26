@@ -4,9 +4,50 @@
 # When it's time to publish, pick the user-facing highlights
 # and write them up in updates.txt for the boot popup.
 
+## v6.0.0-beta.1 — Blueberry Beta
+
+- The Blueberry badge appears on the startup splash and full-page release reader. Readers can scroll the notes, jump to a section, then continue to sign in. The splash and sign-in screen share the Blueberry palette.
+- BIOS Setup adds CPU and memory benchmarks, swappable DIMMs, a simulated CPU fan fault with a POST beep code, an ElxaNet adapter switch and an 80% battery charge limit. The Service USB can start ElxaDOS through the one-time boot menu.
+
+- Snakesia After Hours joins ElxaStore with three clock-synced local stations. Tune to 94.3 for The Night Shift, 102.5 for Player Two with Remi and Rita, and 106.3 for vintage tech on Mr. Snake-e’s Workbench. Long Distance includes three live stations and personal stream presets saved per user.
+
+- HomePage Builder lets you click a section in the preview to edit its text, photos, or settings. The editor and preview scroll independently, with an Editor/Preview switch for smaller windows. Ctrl+S or Cmd+S saves the draft.
+
+- HomePage Builder supports multi-page Xeocities sites. Add named pages with their own layouts and photos, switch between them in the editor, and publish the whole site with navigation buttons and direct Snoogle addresses.
+
+- Personalize adds 12 coding, space, and science fonts, including JetBrains Mono, Fira Code, Orbitron, and STIX Two Text. Fonts are grouped by style with number and symbol previews, keyboard-accessible selection, and on-demand loading for the new families.
+
+- HomePage Builder adds custom text sections, section ordering, single- and two-column layouts, separate heading and body fonts, and page color pickers. Existing Xeocities pages keep their original defaults.
+
+- HomePage Builder accepts image URLs for banners, wallpaper, and a reorderable photo album. The toolbar shows unsaved changes, confirms saves with a timestamp, and marks successful publication.
+
+- HomePage Builder is a free ElxaStore app. Design a personal Xeocities site with tiled wallpaper, animated decorations, neighborhood links and a guestbook. Published pages appear in the local Snoogle search and directory.
+
+- Cursor Workshop is a free ElxaStore app. Draw pixel cursors, test their click points, save named sets, and use them on your desktop. ElxaOS remembers each user's applied set.
+
+- File Explorer protects existing folders, supports direct moves and collision-safe Recycle Bin recovery, and opens program shortcuts and CSV workbooks. ElxaSheets saves back to the folder a workbook came from. Filesystem saves batch changed entries in IndexedDB and report conflicts or storage failures.
+
+- File Explorer remembers each desktop user's last choice of Icon or List view when opening a folder, including after reloading ElxaOS.
+
+- Soda Split celebrates number discoveries over the runway and shows the latest discovery on pause. Matching jellies squash together and spring back with their doubled value. Merge sounds can be enabled per desktop user.
+
+- D.U.C.K. uses the signed-in account name or a custom console username. Run PowerShell-style expressions, variables, conditions, and loops at the prompt, or save a script in Notepad and run it by filename.
+
+- Soda Split 2048 gained Infinity Mode. Start at 2048, keep doubling on a generated runway, and resume from the last cleared gate. Pause to inspect large powers of two.
+
+- Added Soda Split 2048 to Sssteam's free games. Split and join rolling jelly cubes across three candy courses, retry a missed gate, and work up from 2 to 2048. The game remembers unlocked courses and the best jelly for each desktop user.
+
+- Added Orbit Adders to Sssteam's free games. Drop number tiles into five lanes and build addition chains with the Doubles or Fibonacci rule. Each desktop user gets a saved board and best score for each rule.
+
 ## v5.1.0 — November 25, 2026
 
 ### Release highlights since v5.0
+
+- New Melody Studio songs start with eight bars. The editor shows multiple numbered bars of square note blocks and combines playback and instrument controls in a compact icon toolbar.
+
+- The four ElxaStore apps share the desktop theme's window frame and scrollbars, including scrolling panels inside each app.
+
+- Melody Studio is a free Creative app in the ElxaStore. Write named songs of up to 64 bars with four instrument parts and shared drums. Add or duplicate a bar, pick from ten instruments and four drum kits, and adjust tempo, beat divisions, scale, and starting note. Play once or loop, inspect waveforms, and save editable songs in Documents. Earlier 16-step files still open. Use a short tune or the selected bar of a longer song for startup, notification, and error sounds.
 
 - Added a desktop widget picker with three sizes. ElxaMail previews the inbox, ElxaBooks Pro shows balances and bills, and installed copies of ElxaCalendar and SnakeTunes add schedule and playback widgets.
 - Added the ElxaStore, SnakeTunes, Pixel Studio, ElxaCalendar, Scale Sweeper, and Paddle Panic. ElxaBooks Pro gained a bill hub for manual payments and autopay.

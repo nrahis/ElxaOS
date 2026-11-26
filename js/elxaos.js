@@ -9,11 +9,13 @@ class ElxaOS {
         this.desktop = new Desktop();
         this.taskbar = new Taskbar();
         this.clockSystem = new ClockSystem(this.eventBus, this.windowManager);
-        this.batteryService = new BatteryService(this.eventBus);
-        this.wifiService = new WiFiService(this.eventBus);
+        this.bootSystem = new BootSystem();
+        this.batteryService = new BatteryService(this.eventBus, this.bootSystem.biosSettings.chargeLimit);
+        this.wifiService = new WiFiService(this.eventBus, this.bootSystem.biosSettings.networkEnabled);
         this.themeService = new ThemeService(this.eventBus);
         this.loginService = new LoginService(this.eventBus);
         this.registry = new ElxaRegistry(this.eventBus);
+        this.cursorTheme = new CursorTheme(this.eventBus);
         this.financeService = new FinanceService(this.eventBus, this.registry);
         this.inventoryService = new InventoryService(this.eventBus, this.registry);
         this.stockService = new StockService(this.eventBus, this.registry, this.financeService, this.inventoryService);
@@ -26,7 +28,7 @@ class ElxaOS {
         this.musicService = new MusicService(this.eventBus);
         this.widgetService = new WidgetService(this.eventBus);
         this.bondService = new BondService(this.eventBus, this.registry);
-        this.bootSystem = new BootSystem();
+        this.serviceUsb = new ServiceUsb(this);
         this.updatePopup = new UpdatePopup();
 
         // Initialize virus system BEFORE programs that might need it
@@ -111,6 +113,7 @@ class ElxaOS {
 
             // 4. Load filesystem from IndexedDB (or migrate from localStorage)
             await this.fileSystem.loadFromStorage();
+            this.serviceUsb.initialize();
 
             // 5. Now that the filesystem is ready, proceed with normal init
             this.initialize();
@@ -128,6 +131,8 @@ class ElxaOS {
         });
 
         // System handlers
+        this.eventBus.on('login.logout', () => MelodySound.stopEvent());
+        this.eventBus.on('system.shutdownConfirmed', () => MelodySound.stopEvent());
         this.eventBus.on('system.shutdown', () => {
             this.shutdown();
         });
@@ -207,6 +212,11 @@ class ElxaOS {
         const confirmed = await this.shutdownManager.showShutdownConfirmation();
         
         if (confirmed) {
+            if (!await this.fileSystem.whenSaved()) {
+                ElxaUI.showMessage('Shutdown paused because there are unsaved filesystem changes.', 'error');
+                return;
+            }
+            this.eventBus.emit('system.shutdownConfirmed');
             console.log('🔌 Shutdown confirmed, proceeding...');
             
             // Flush pending conversation & registry data before shutdown

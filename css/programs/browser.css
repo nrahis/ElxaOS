@@ -760,43 +760,6 @@
 }
 
 /* =================================
-   BROWSER SCROLLBARS (THEMED)
-================================= */
-.browser-page::-webkit-scrollbar,
-.sidebar-content::-webkit-scrollbar {
-    width: 16px;
-}
-
-.browser-page::-webkit-scrollbar-track,
-.sidebar-content::-webkit-scrollbar-track {
-    background: var(--windowBg, #c0c0c0);
-    border: 1px inset var(--windowBorder, #c0c0c0);
-}
-
-.browser-page::-webkit-scrollbar-thumb,
-.sidebar-content::-webkit-scrollbar-thumb {
-    background: var(--buttonBg, #c0c0c0);
-    border: 1px outset var(--windowBorder, #c0c0c0);
-}
-
-.browser-page::-webkit-scrollbar-thumb:hover,
-.sidebar-content::-webkit-scrollbar-thumb:hover {
-    background: var(--buttonHoverBg, #d4d0c8);
-}
-
-.browser-page::-webkit-scrollbar-button,
-.sidebar-content::-webkit-scrollbar-button {
-    background: var(--buttonBg, #c0c0c0);
-    border: 1px outset var(--windowBorder, #c0c0c0);
-    height: 16px;
-}
-
-.browser-page::-webkit-scrollbar-button:hover,
-.sidebar-content::-webkit-scrollbar-button:hover {
-    background: var(--buttonHoverBg, #d4d0c8);
-}
-
-/* =================================
    RESPONSIVE DESIGN
 ================================= */
 @media (max-width: 600px) {

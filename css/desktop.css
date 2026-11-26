@@ -7,11 +7,11 @@
 @import url('programs.css');
 @import url('file-manager.css');
 @import url('system/wifi.css');
-@import url('system/personalize.css?v=20261125-widget-scrollbar');
+@import url('system/personalize.css?v=20261125-tech-fonts');
 @import url('system/clock-system.css');
-@import url('system/boot-system.css');
+@import url('system/boot-system.css?v=blueberry-6');
 @import url('system/cursors.css');
-@import url('system/update-popup.css');
+@import url('system/update-popup.css?v=blueberry-6');
 @import url('programs/notepad.css');
 @import url('programs/paint.css');
 @import url('programs/messenger.css');
@@ -38,7 +38,9 @@
 @import url('games/quacker-pond.css');
 @import url('games/scale-sweeper.css');
 @import url('games/paddle-panic.css');
-@import url('system/login.css');
+@import url('games/orbit-adders.css');
+@import url('games/soda-split.css');
+@import url('system/login.css?v=blueberry-6');
 @import url('system/notifications.css');
 @import url('system/widgets.css');
 @import url('system/ads.css');
@@ -47,6 +49,7 @@
     CSS CUSTOM PROPERTIES (THEME VARIABLES)
 ================================= */
 :root {
+    --blueberry-background: radial-gradient(ellipse at 50% 41%, #35399b 0%, #23256a 49%, #141538 100%);
     /* Default theme colors (Classic) */
     --taskbarBg: linear-gradient(to bottom, #c0c0c0, #808080);
     --taskbarBorder: #ffffff;
@@ -300,6 +303,7 @@ body {
 
 .window-titlebar {
     height: 18px;
+    flex-shrink: 0;
     background: var(--titlebarBg);
     color: var(--menuHoverText); /* FIXED: Was hard-coded white */
     display: flex;
@@ -425,6 +429,34 @@ body {
     padding: 4px;
     overflow: auto;
     background: var(--windowBg); /* Use theme background */
+}
+
+/* Shared desktop scrollbars for system panels and installed apps. */
+:is(.store-app-window, .store-app-window *, .browser-page, .sidebar-content, .notification-panel-list,
+    .widget-picker-list, .personalize-content, .paint-files-grid, .preview-area) {
+    &::-webkit-scrollbar {
+        width: 16px;
+        height: 16px;
+    }
+    &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner {
+        background: var(--windowBg);
+        border: 1px inset var(--windowBorder);
+    }
+    &::-webkit-scrollbar-thumb, &::-webkit-scrollbar-button {
+        background: var(--buttonBg);
+        border: 1px outset var(--windowBorder);
+    }
+    &::-webkit-scrollbar-thumb:hover, &::-webkit-scrollbar-button:hover {
+        background: var(--buttonHoverBg);
+    }
+    &::-webkit-scrollbar-button:vertical { height: 16px; }
+    &::-webkit-scrollbar-button:horizontal { width: 16px; }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .store-app-window, .notification-panel-list {
+        scrollbar-color: var(--menuText) var(--windowBg);
+    }
 }
 
 /* Native scrollbar colors inherit into game menus and panels, including when
@@ -716,6 +748,10 @@ body {
 }
 
 /* Start menu icon sizing */
+.start-menu-item .elxa-icon-custom {
+    width: 16px;
+    height: 16px;
+}
 .start-menu-item .mdi {
     font-size: 14px;
 }

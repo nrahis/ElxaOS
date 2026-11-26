@@ -2,9 +2,10 @@
 // ENHANCED BATTERY SERVICE
 // =================================
 class BatteryService {
-    constructor(eventBus) {
+    constructor(eventBus, chargeLimit = 100) {
         this.eventBus = eventBus;
-        this.batteryLevel = 100;
+        this.chargeLimit = chargeLimit;
+        this.batteryLevel = chargeLimit;
         this.isCharging = false;
         this.drainInterval = null;
         this.warningShown = {
@@ -61,6 +62,7 @@ class BatteryService {
                 this.batteryLevel--;
                 this.updateBatteryStats();
                 this.updateBatteryIcon();
+                this.updateOpenBatteryDialog();
                 this.checkBatteryWarnings();
 
                 this.eventBus.emit('battery.levelChanged', {
@@ -95,8 +97,22 @@ class BatteryService {
     // ACTIONS
     // =================================
 
+    setChargeLimit(limit) {
+        this.chargeLimit = limit;
+        this.updateBatteryIcon();
+        this.updateOpenBatteryDialog();
+    }
+
+    get chargeStatus() {
+        if (this.chargeLimit === 100) return this.batteryLevel === 100 ? 'Fully charged' : 'Full charge target: 100%';
+        if (this.batteryLevel > this.chargeLimit) return `Above the ${this.chargeLimit}% BIOS charge limit`;
+        if (this.batteryLevel === this.chargeLimit) return `Charge target reached · ${this.chargeLimit}% limit set in BIOS`;
+        return `Recharge stops at ${this.chargeLimit}% · Limit set in BIOS`;
+    }
+
     rechargeBattery() {
-        this.batteryLevel = 100;
+        if (this.batteryLevel >= this.chargeLimit) return;
+        this.batteryLevel = this.chargeLimit;
         this.isCharging = false;
         this.temperature = 75;
         this.voltage = 12.8;
@@ -104,10 +120,16 @@ class BatteryService {
         this.warningShown.twenty = false;
         this.warningShown.five = false;
         this.updateBatteryIcon();
-        this.hideBatteryDialog();
+        const win = this.updateOpenBatteryDialog();
+        if (win?.querySelector('.bdialog-warning')) {
+            this.showBatteryDialog();
+        } else if (win) {
+            win.querySelector('#bdialog-details').innerHTML = this.generateDetailsHTML();
+            win.querySelector('#bdialog-history').innerHTML = this.generateHistoryHTML();
+        }
         this.saveSettings();
 
-        ElxaUI.showMessage('Battery recharged to 100%!', 'success');
+        ElxaUI.showMessage(`Battery recharged to ${this.batteryLevel}%.`, 'success');
 
         this.eventBus.emit('battery.recharged');
     }
@@ -169,6 +191,7 @@ class BatteryService {
 
         iconSpan.className = `mdi ${mdiClass} elxa-icon-ui`;
         batteryIcon.title = `Battery: ${this.batteryLevel}% | Health: ${this.batteryHealth.toFixed(1)}% | ${this.powerMode.charAt(0).toUpperCase() + this.powerMode.slice(1)} Mode`;
+        if (this.chargeLimit < 100) batteryIcon.title += ` | ${this.chargeStatus}`;
     }
 
     // =================================
@@ -193,6 +216,26 @@ class BatteryService {
     // BATTERY DIALOG
     // =================================
 
+    updateOpenBatteryDialog() {
+        if (!this._batteryWindowId) return;
+        const win = document.getElementById('window-' + this._batteryWindowId);
+        if (!win) return;
+        win.querySelector('.bdialog-percentage').textContent = this.batteryLevel + '%';
+        const fill = win.querySelector('.bdialog-level-fill');
+        fill.style.width = this.batteryLevel + '%';
+        fill.className = 'bdialog-level-fill ' + this.fillClass;
+        const status = win.querySelector('.bdialog-charge-status');
+        if (status.textContent !== this.chargeStatus) status.textContent = this.chargeStatus;
+        win.querySelector('#bdialogRechargeBtn').disabled = this.batteryLevel >= this.chargeLimit;
+        win.querySelector('.bdialog-temperature').textContent = this.temperature.toFixed(1) + '°F';
+        return win;
+    }
+
+    get fillClass() {
+        return this.batteryLevel > 25 ? 'bdialog-fill-good'
+             : this.batteryLevel > 5 ? 'bdialog-fill-warn' : 'bdialog-fill-critical';
+    }
+
     showBatteryDialog(isWarning = false, title = 'Battery Center', message = '') {
         this.hideBatteryDialog();
 
@@ -203,10 +246,6 @@ class BatteryService {
 
         const modeClass = `bdialog-mode-color-${this.powerMode}`;
 
-        const fillClass = this.batteryLevel > 25 ? 'bdialog-fill-good'
-                        : this.batteryLevel > 5 ? 'bdialog-fill-warn'
-                        : 'bdialog-fill-critical';
-
         const content = `
             <div class="bdialog-body">
                 ${isWarning ? `<div class="bdialog-warning">${message}</div>` : ''}
@@ -216,7 +255,7 @@ class BatteryService {
                         <div class="bdialog-icon">${ElxaIcons.renderAction(this.batteryLevel > 5 ? 'battery-charging' : 'power-off')}</div>
                         <div class="bdialog-percentage">${this.batteryLevel}%</div>
                         <div class="bdialog-level-bar">
-                            <div class="bdialog-level-fill ${fillClass}" style="width: ${this.batteryLevel}%"></div>
+                            <div class="bdialog-level-fill ${this.fillClass}" style="width: ${this.batteryLevel}%"></div>
                         </div>
                     </div>
 
@@ -231,15 +270,16 @@ class BatteryService {
                         </div>
                         <div class="bdialog-stat">
                             <span class="bdialog-stat-label">${ElxaIcons.renderAction('thermometer')} Temperature:</span>
-                            <span class="bdialog-stat-value">${this.temperature.toFixed(1)}°F</span>
+                            <span class="bdialog-stat-value bdialog-temperature">${this.temperature.toFixed(1)}°F</span>
                         </div>
+                        <div class="bdialog-stat bdialog-charge-status" role="status">${this.chargeStatus}</div>
                     </div>
                 </div>
 
                 ${!isWarning ? this.generateTabsHTML() : ''}
 
                 <div class="bdialog-controls">
-                    <button class="bdialog-btn bdialog-btn-recharge" id="bdialogRechargeBtn">
+                    <button class="bdialog-btn bdialog-btn-recharge" id="bdialogRechargeBtn" ${this.batteryLevel >= this.chargeLimit ? 'disabled' : ''}>
                         ${ElxaIcons.renderAction('lightning-bolt')} Recharge Battery
                     </button>
                     ${!isWarning ? `<button class="bdialog-btn bdialog-btn-calibrate" id="bdialogCalibrateBtn">${ElxaIcons.renderAction('wrench')} Calibrate</button>` : ''}
@@ -530,6 +570,7 @@ class BatteryService {
     setBatteryLevel(level) {
         this.batteryLevel = Math.max(0, Math.min(100, level));
         this.updateBatteryIcon();
+        this.updateOpenBatteryDialog();
         this.checkBatteryWarnings();
     }
 }

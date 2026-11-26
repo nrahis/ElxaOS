@@ -12,16 +12,25 @@ class FileManagerProgram {
 
         // Per-window state: windowId → { currentPath, selectedItems, viewMode, navHistory, navIndex }
         this.windowStates = new Map();
+        this.pendingRefresh = new Set();
+        this.eventBus.on('filesystem.changed', paths => this.refreshAffectedWindows(paths));
     }
 
     // =========================================================
     // Per-window state helpers
     // =========================================================
     _createWindowState(startPath) {
+        const username = window.elxaOS?.loginService?.currentUser?.username || 'guest';
+        const viewPreferenceKey = 'elxaOS-file-manager-view:' + username;
+        let viewMode = 'icons';
+        try {
+            if (localStorage.getItem(viewPreferenceKey) === 'list') viewMode = 'list';
+        } catch { /* Storage may be unavailable in this browser. */ }
         return {
             currentPath: [...startPath],
             selectedItems: new Set(),
-            viewMode: 'icons',
+            viewPreferenceKey,
+            viewMode,
             navHistory: [[ ...startPath ]],
             navIndex: 0
         };
@@ -51,7 +60,7 @@ class FileManagerProgram {
 
         this.windowManager.createWindow(
             windowId,
-            `${ElxaIcons.render('fileManager', 'ui')} ${this.getPathString(state)}`,
+            `${ElxaIcons.render('fileManager', 'ui')} ${ElxaUI.escapeText(this.getPathString(state))}`,
             windowContent,
             { width: '600px', height: '450px', x: '100px', y: '100px' }
         );
@@ -82,7 +91,7 @@ class FileManagerProgram {
                     </div>
 
                     <div class="view-controls">
-                        <button class="view-btn icons-view active" data-view="icons" title="Icon View">${ElxaIcons.renderAction('view-grid')}</button>
+                        <button class="view-btn icons-view" data-view="icons" title="Icon View">${ElxaIcons.renderAction('view-grid')}</button>
                         <button class="view-btn list-view" data-view="list" title="List View">${ElxaIcons.renderAction('view-list')}</button>
                     </div>
                 </div>
@@ -93,6 +102,7 @@ class FileManagerProgram {
                     <button class="op-btn copy-btn" disabled>${ElxaIcons.renderAction('copy')} Copy</button>
                     <button class="op-btn cut-btn" disabled>${ElxaIcons.renderAction('cut')} Cut</button>
                     <button class="op-btn paste-btn" disabled>${ElxaIcons.renderAction('paste')} Paste</button>
+                    <button class="op-btn restore-btn" hidden>Restore</button>
                     <button class="op-btn delete-btn" disabled>${ElxaIcons.renderAction('delete')} Delete</button>
                     <button class="op-btn rename-btn" disabled>${ElxaIcons.renderAction('rename')} Rename</button>
                 </div>
@@ -142,6 +152,7 @@ class FileManagerProgram {
         container.querySelector('.copy-btn').addEventListener('click', () => this.copySelected(windowId));
         container.querySelector('.cut-btn').addEventListener('click', () => this.cutSelected(windowId));
         container.querySelector('.paste-btn').addEventListener('click', () => this.paste(windowId));
+        container.querySelector('.restore-btn').addEventListener('click', () => this.restoreSelected(windowId));
         container.querySelector('.delete-btn').addEventListener('click', () => this.deleteSelected(windowId));
         container.querySelector('.rename-btn').addEventListener('click', () => this.renameSelected(windowId));
 
@@ -173,7 +184,21 @@ class FileManagerProgram {
     // =========================================================
     // Refresh / Render
     // =========================================================
-    refreshView(windowId) {
+    refreshAffectedWindows(paths) {
+        const alreadyQueued = this.pendingRefresh.size > 0;
+        for (const [id, state] of this.windowStates) {
+            if (paths.some(path => path.slice(0, -1).every((part, i) => state.currentPath[i] === part) &&
+                (state.currentPath.length === path.length - 1 || state.currentPath[path.length - 1] === path.at(-1)))) {
+                this.pendingRefresh.add(id);
+            }
+        }
+        if (!alreadyQueued && this.pendingRefresh.size) queueMicrotask(() => {
+            for (const id of this.pendingRefresh) this.refreshView(id, true);
+        });
+    }
+
+    refreshView(windowId, keepSelection = false) {
+        this.pendingRefresh.delete(windowId);
         const state = this._getState(windowId);
         if (!state) return;
 
@@ -186,9 +211,17 @@ class FileManagerProgram {
         const fileGrid = container.querySelector(`#file-grid-${windowId}`);
         if (!fileGrid) return;
 
-        // Clear selection
-        state.selectedItems.clear();
+        while (state.currentPath.length > 1 && !this.fileSystem.getFolder(state.currentPath)) {
+            state.currentPath = state.currentPath.slice(0, -1);
+            keepSelection = false;
+        }
+        if (keepSelection) {
+            for (const name of state.selectedItems) {
+                if (!this.fileSystem.getFile(state.currentPath, name)) state.selectedItems.delete(name);
+            }
+        } else state.selectedItems.clear();
         this.updateOperationButtons(windowId);
+        this.updateSelectionStatus(windowId);
 
         // Get current folder contents
         const contents = this.fileSystem.listContents(state.currentPath);
@@ -218,24 +251,33 @@ class FileManagerProgram {
 
         contents.forEach(item => {
             const element = this.createFileElement(item, windowId);
+            if (state.selectedItems.has(element.dataset.name)) element.classList.add('selected');
             fileGrid.appendChild(element);
         });
 
         // Apply view mode
         fileGrid.className = `file-grid ${state.viewMode}-view`;
+        container.querySelectorAll('.view-btn').forEach(btn => {
+            const active = btn.dataset.view === state.viewMode;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
 
         // Update window title
         const titleElement = windowElement.querySelector('.window-title');
-        if (titleElement) titleElement.innerHTML = `${ElxaIcons.render('fileManager', 'ui')} ${this.getPathString(state)}`;
+        if (titleElement) titleElement.innerHTML = `${ElxaIcons.render('fileManager', 'ui')} ${ElxaUI.escapeText(this.getPathString(state))}`;
     }
 
     createFileElement(item, windowId) {
         const element = document.createElement('div');
         element.className = 'file-item';
-        element.setAttribute('data-name', item.name);
+        const atRoot = this._getState(windowId)?.currentPath.length === 1;
+        const key = atRoot && item === this.fileSystem.getFile(['root'], 'RecycleBin') ? 'RecycleBin' : item.name;
+        element.setAttribute('data-name', key);
+        if (item.recycled) element.title = 'Original location: ' + [...item.recycled.path, item.recycled.name].join('/');
         element.setAttribute('data-type', item.type);
 
-        const icon = item.type === 'folder' ? ElxaIcons.renderFolder('ui') : ElxaIcons.getFileIcon(item.name, 'ui');
+        const icon = item.serviceUsb ? '<span class="mdi mdi-usb elxa-icon-ui"></span>' : item.type === 'folder' ? ElxaIcons.renderFolder('ui') : ElxaIcons.getFileIcon(item.name, 'ui');
 
         // Size calculation
         let size = '';
@@ -264,14 +306,14 @@ class FileManagerProgram {
         if (state && state.viewMode === 'list') {
             element.innerHTML = `
                 <div class="file-icon-small">${icon}</div>
-                <div class="file-name">${item.name}</div>
+                <div class="file-name">${ElxaUI.escapeText(item.name)}</div>
                 <div class="file-size">${size}</div>
                 <div class="file-date">${modified}</div>
             `;
         } else {
             element.innerHTML = `
                 <div class="file-icon">${icon}</div>
-                <div class="file-name">${item.name}</div>
+                <div class="file-name">${ElxaUI.escapeText(item.name)}</div>
             `;
         }
 
@@ -323,12 +365,7 @@ class FileManagerProgram {
         const itemType = fileItem.getAttribute('data-type');
 
         if (itemType === 'folder') {
-            if (itemName === 'Recycle Bin') {
-                this.windowManager.closeWindow(windowId);
-                elxaOS.eventBus.emit('program.launch', { program: 'recycle-bin' });
-            } else {
-                this.navigateToFolder(itemName, windowId);
-            }
+            this.navigateToFolder(itemName, windowId);
         } else {
             this.openFile(itemName, windowId);
         }
@@ -392,6 +429,9 @@ class FileManagerProgram {
         if (copyBtn) copyBtn.disabled = !hasSelection;
         if (cutBtn) cutBtn.disabled = !hasSelection;
         if (pasteBtn) pasteBtn.disabled = !hasClipboard;
+        const restoreBtn = container.querySelector('.restore-btn');
+        restoreBtn.hidden = state.currentPath.length !== 2 || state.currentPath[1] !== 'RecycleBin';
+        restoreBtn.disabled = !hasSelection;
         if (deleteBtn) deleteBtn.disabled = !hasSelection;
         if (renameBtn) renameBtn.disabled = state.selectedItems.size !== 1;
     }
@@ -452,7 +492,25 @@ class FileManagerProgram {
         const extension = this.getFileExtension(filename).toLowerCase();
 
         switch (extension) {
+            case '.lnk': {
+                let shortcut;
+                try { shortcut = JSON.parse(file.content); } catch { /* show the same message for unreadable shortcuts */ }
+                if (shortcut?.type !== 'program_shortcut' || !Object.hasOwn(elxaOS.programRegistry, shortcut.programId)) {
+                    this.showMessage('This shortcut points to an unavailable program.', 'warning');
+                    break;
+                }
+                this.eventBus.emit('program.launch', { program: shortcut.programId, args: shortcut.launchArgs ?? null });
+                break;
+            }
+            case '.csv':
+                this.eventBus.emit('program.launch', { program: 'elxasheets', args: [...state.currentPath, filename] });
+                break;
+            case '.melody':
+                MelodyStudioProgram.openFile(state.currentPath, filename);
+                break;
             case '.enote':
+            case '.bat':
+            case '.ps1':
             case '.txt':
             case '.html':
             case '.rtf':
@@ -460,6 +518,9 @@ class FileManagerProgram {
                     elxaOS.programs.notepad.openFile(filename, state.currentPath);
                 }
                 break;
+            case '.rmy':
+            case '.rs':
+            case '.m':
             case '.elxa':
                 if (elxaOS.programs.elxacode) {
                     elxaOS.programs.elxacode.openFile(filename, state.currentPath);
@@ -508,7 +569,7 @@ class FileManagerProgram {
                         }
                     }
                 } else {
-                    this.showMessage('Failed to create folder', 'error');
+                    this.showMessage('Could not create folder. Check the name and whether it already exists.', 'error');
                 }
             }
         });
@@ -555,6 +616,7 @@ class FileManagerProgram {
         let successCount = 0;
         let errorCount = 0;
         const errors = [];
+        const remaining = [];
 
         items.forEach(itemName => {
             try {
@@ -570,17 +632,19 @@ class FileManagerProgram {
                         successCount++;
                     } else {
                         errorCount++;
+                        remaining.push(itemName);
                         errors.push(`Failed to move ${itemName}`);
                     }
                 }
             } catch (error) {
                 errorCount++;
+                remaining.push(itemName);
                 errors.push(`Error with ${itemName}: ${error.message}`);
             }
         });
 
         if (action === 'cut') {
-            this.clipboard = null;
+            this.clipboard = remaining.length ? { items: remaining, sourcePath, action } : null;
             this.updateAllPasteButtons();
         }
 
@@ -590,7 +654,7 @@ class FileManagerProgram {
         }
 
         if (errorCount > 0) {
-            this.showMessage(`Failed to process ${errorCount} item(s)`, 'error');
+            this.showMessage(errors[0] + '. Check the destination. A folder cannot go inside itself.', 'error');
             console.error('Paste errors:', errors);
         }
 
@@ -605,15 +669,16 @@ class FileManagerProgram {
         const state = this._getState(windowId);
         if (!state || state.selectedItems.size === 0) return;
 
-        const itemCount = state.selectedItems.size;
-        const message = itemCount === 1
-            ? `Delete "${Array.from(state.selectedItems)[0]}"?`
-            : `Delete ${itemCount} selected items?`;
+        const names = [...state.selectedItems];
+        const path = [...state.currentPath];
+        const permanent = path[1] === 'RecycleBin';
+        const subject = names.length === 1 ? '"' + ElxaUI.escapeText(names[0]) + '"' : names.length + ' selected items';
+        const message = permanent ? 'Permanently delete ' + subject + '?' : 'Move ' + subject + ' to the Recycle Bin?';
 
         const confirmed = await ElxaUI.showConfirmDialog({
             title: `${ElxaIcons.renderAction('delete')} Confirm Delete`,
             message: message,
-            confirmText: 'Delete',
+            confirmText: permanent ? 'Delete permanently' : 'Move to bin',
             cancelText: 'Cancel',
             confirmIcon: ElxaIcons.renderAction('delete'),
             cancelIcon: ElxaIcons.renderAction('close'),
@@ -623,21 +688,35 @@ class FileManagerProgram {
         if (confirmed) {
             let deletedCount = 0;
 
-            state.selectedItems.forEach(itemName => {
-                if (this.fileSystem.deleteItem(state.currentPath, itemName)) {
+            names.forEach(itemName => {
+                if (this.fileSystem.deleteItem(path, itemName)) {
                     deletedCount++;
                 }
             });
 
             state.selectedItems.clear();
             this.refreshView(windowId);
-            this.showMessage(`Moved ${deletedCount} item(s) to Recycle Bin`, 'success');
+            if (deletedCount) this.showMessage(permanent ? 'Permanently deleted ' + deletedCount + ' item(s).' : 'Moved ' + deletedCount + ' item(s) to the Recycle Bin.', 'success');
+            if (deletedCount < names.length) this.showMessage('Some items could not be deleted. System folders are protected.', 'warning');
         }
     }
 
     // =========================================================
     // Rename — now wired to fileSystem.renameItem()
     // =========================================================
+    restoreSelected(windowId) {
+        const state = this._getState(windowId);
+        if (!state || state.currentPath.length !== 2 || state.currentPath[1] !== 'RecycleBin') return;
+        const locations = new Set();
+        let count = 0;
+        for (const name of state.selectedItems) {
+            const destination = this.fileSystem.restoreItem(name);
+            if (destination) { count++; locations.add(destination.join('/')); }
+        }
+        this.refreshView(windowId);
+        this.showMessage(count ? 'Restored ' + count + ' item(s) to ' + [...locations].join(', ') : 'Could not restore the selection.', count ? 'success' : 'error');
+    }
+
     renameSelected(windowId) {
         const state = this._getState(windowId);
         if (!state || state.selectedItems.size !== 1) return;
@@ -698,6 +777,9 @@ class FileManagerProgram {
 
         // Build menu items
         const menuItems = [];
+        if (fileItem && this.fileSystem.getFile(state.currentPath, clickedName)?.serviceUsb) {
+            menuItems.push({ label: 'Eject USB', action: () => elxaOS.serviceUsb.setConnected(false) });
+        }
 
         if (hasSelection && singleSelection && clickedType === 'folder') {
             menuItems.push({ label: `${ElxaIcons.renderAction('open')} Open`, action: () => this.navigateToFolder(clickedName, windowId) });
@@ -718,6 +800,9 @@ class FileManagerProgram {
 
         if (hasSelection) {
             menuItems.push({ separator: true });
+            if (state.currentPath.length === 2 && state.currentPath[1] === 'RecycleBin') {
+                menuItems.push({ label: 'Restore', action: () => this.restoreSelected(windowId) });
+            }
             menuItems.push({ label: `${ElxaIcons.renderAction('delete')} Delete`, action: () => this.deleteSelected(windowId) });
         }
 
@@ -728,9 +813,6 @@ class FileManagerProgram {
         // Empty-space actions
         if (!hasSelection) {
             menuItems.push({ label: `${ElxaIcons.renderAction('new-folder')} New Folder`, action: () => this.createNewFolder(windowId) });
-            if (hasClipboard) {
-                menuItems.push({ label: `${ElxaIcons.renderAction('paste')} Paste`, action: () => this.paste(windowId) });
-            }
             menuItems.push({ separator: true });
             menuItems.push({ label: `${ElxaIcons.renderAction('refresh')} Refresh`, action: () => this.refreshView(windowId) });
         }
@@ -849,19 +931,12 @@ class FileManagerProgram {
     // =========================================================
     setViewMode(mode, windowId) {
         const state = this._getState(windowId);
-        if (!state) return;
-
+        if (!state || (mode !== 'icons' && mode !== 'list')) return;
+        try {
+            localStorage.setItem(state.viewPreferenceKey, mode);
+        } catch { /* The view still applies to this window. */ }
+        if (state.viewMode === mode) return;
         state.viewMode = mode;
-        const windowElement = document.getElementById(`window-${windowId}`);
-        if (!windowElement) return;
-
-        const container = windowElement.querySelector('.file-manager-container');
-        if (!container) return;
-
-        container.querySelectorAll('.view-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.view === mode);
-        });
-
         this.refreshView(windowId);
     }
 
@@ -921,97 +996,14 @@ class FileManagerProgram {
     }
 
     // =========================================================
-    // Copy / Move / Duplicate helpers (unchanged logic)
+    // Clipboard transfers
     // =========================================================
     copyItem(sourcePath, itemName, targetPath) {
-        if (this.pathsEqual(sourcePath, targetPath)) {
-            const newName = this.generateCopyName(itemName, targetPath);
-            return this.duplicateItem(sourcePath, itemName, targetPath, newName);
-        }
-
-        const targetFolder = this.fileSystem.getFolder(targetPath);
-        if (!targetFolder) return false;
-
-        if (targetFolder.children[itemName]) {
-            const newName = this.generateCopyName(itemName, targetPath);
-            return this.duplicateItem(sourcePath, itemName, targetPath, newName);
-        }
-
-        return this.duplicateItem(sourcePath, itemName, targetPath, itemName);
+        return this.fileSystem.transfer(sourcePath, itemName, targetPath, { copy: true });
     }
 
     moveItem(sourcePath, itemName, targetPath) {
-        if (this.pathsEqual(sourcePath, targetPath)) return true;
-
-        const sourceItem = this.fileSystem.getFile(sourcePath, itemName);
-        if (!sourceItem) return false;
-
-        const targetFolder = this.fileSystem.getFolder(targetPath);
-        if (!targetFolder) return false;
-
-        let finalName = itemName;
-        if (targetFolder.children[itemName]) {
-            finalName = this.generateCopyName(itemName, targetPath);
-        }
-
-        if (!this.duplicateItem(sourcePath, itemName, targetPath, finalName)) return false;
-        return this.fileSystem.deleteItem(sourcePath, itemName);
-    }
-
-    duplicateItem(sourcePath, sourceItemName, targetPath, targetItemName) {
-        const sourceItem = this.fileSystem.getFile(sourcePath, sourceItemName);
-        if (!sourceItem) return false;
-
-        if (sourceItem.type === 'file') {
-            return this.fileSystem.createFile(targetPath, targetItemName, sourceItem.content, sourceItem.fileType);
-        } else if (sourceItem.type === 'folder') {
-            return this.copyFolderRecursively(sourcePath, sourceItemName, targetPath, targetItemName);
-        }
-        return false;
-    }
-
-    copyFolderRecursively(sourceFolderPath, sourceFolderName, targetPath, targetFolderName) {
-        if (!this.fileSystem.createFolder(targetPath, targetFolderName)) return false;
-
-        const sourceFullPath = [...sourceFolderPath, sourceFolderName];
-        const contents = this.fileSystem.listContents(sourceFullPath);
-        const targetFullPath = [...targetPath, targetFolderName];
-        let allSuccess = true;
-
-        contents.forEach(item => {
-            if (!this.duplicateItem(sourceFullPath, item.name, targetFullPath, item.name)) {
-                allSuccess = false;
-            }
-        });
-
-        return allSuccess;
-    }
-
-    generateCopyName(originalName, targetPath) {
-        const targetFolder = this.fileSystem.getFolder(targetPath);
-        if (!targetFolder) return originalName;
-
-        const extension = this.getFileExtension(originalName);
-        const baseName = extension ? originalName.slice(0, -extension.length) : originalName;
-
-        let copyName = `Copy of ${originalName}`;
-        let counter = 2;
-
-        while (targetFolder.children[copyName]) {
-            copyName = extension ? `${baseName} (${counter})${extension}` : `${originalName} (${counter})`;
-            counter++;
-            if (counter > 100) {
-                copyName = `${originalName}_${Date.now()}`;
-                break;
-            }
-        }
-
-        return copyName;
-    }
-
-    pathsEqual(path1, path2) {
-        if (path1.length !== path2.length) return false;
-        return path1.every((segment, index) => segment === path2[index]);
+        return this.fileSystem.transfer(sourcePath, itemName, targetPath);
     }
 
     // =========================================================
@@ -1059,8 +1051,6 @@ class FileManagerProgram {
         systemIcons.forEach(icon => desktopIcons.appendChild(icon));
 
         desktopFiles.forEach(file => {
-            if (desktopIcons.querySelector(`.desktop-icon[data-file="${file.name}"]`)) return;
-
             const iconElement = document.createElement('div');
             iconElement.className = 'desktop-icon';
             iconElement.dataset.file = file.name;
@@ -1078,9 +1068,15 @@ class FileManagerProgram {
                             const shortcutData = JSON.parse(file.content);
                             if (shortcutData.type === 'program_shortcut') {
                                 // Use custom SVG icon if available, otherwise fall back to stored icon
-                                const customIconId = ElxaIcons.customIcons[shortcutData.programId];
-                                if (customIconId) {
-                                    icon = ElxaIcons.render(shortcutData.programId, 'desktop');
+                                const info = shortcutData.programInfo;
+                                // The desktop is shared across users, but store installs belong to a profile.
+                                const installer = window.elxaOS?.installerService;
+                                if (info?.source === 'elxastore' && installer?._ready &&
+                                    !installer.installedPrograms.has(shortcutData.programId)) return;
+                                const appId = info?.source === 'elxastore' && info.gameData?.type
+                                    ? info.gameData.type : shortcutData.programId;
+                                if (ElxaIcons.customIcons[appId]) {
+                                    icon = ElxaIcons.render(appId, 'desktop');
                                 } else {
                                     var rawIcon = shortcutData.programInfo.icon;
                                     if (rawIcon && rawIcon.indexOf('mdi-') === 0) {
@@ -1104,9 +1100,14 @@ class FileManagerProgram {
                             program = 'notepad';
                         }
                         break;
+                    case '.csv': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'elxasheets'; break;
                     case '.txt': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'notepad'; break;
                     case '.enote': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'notepad'; break;
+                    case '.melody': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'melody-studio'; break;
                     case '.html': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'notepad'; break;
+                    case '.rmy':
+                    case '.rs':
+                    case '.m':
                     case '.elxa': icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'elxacode'; break;
                     case '.png': case '.jpg': case '.jpeg': case '.gif':
                         icon = ElxaIcons.getFileIcon(file.name, 'desktop'); program = 'paint'; break;
@@ -1116,7 +1117,7 @@ class FileManagerProgram {
 
             iconElement.dataset.program = program;
 
-            if (file.type === 'file' && (program === 'notepad' || program === 'paint')) {
+            if (file.type === 'file' && ['notepad', 'paint', 'melody-studio', 'elxacode', 'elxasheets'].includes(program)) {
                 iconElement.dataset.filepath = JSON.stringify(['root', 'Desktop', file.name]);
             }
 
@@ -1124,7 +1125,7 @@ class FileManagerProgram {
 
             iconElement.innerHTML = `
                 <div class="desktop-icon-image">${icon}</div>
-                <div class="desktop-icon-label">${displayName}</div>
+                <div class="desktop-icon-label">${ElxaUI.escapeText(displayName)}</div>
             `;
 
             desktopIcons.appendChild(iconElement);

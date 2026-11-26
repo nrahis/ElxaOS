@@ -155,6 +155,11 @@ window.SssteamStore = {
 
     // ===== RENDER STORE =====
 
+    renderCatalogueCover: function(game) {
+        var image = game.cardImage || game.heroImage;
+        return image ? '<img src="' + image + '" alt="' + game.name + '">' : game.icon;
+    },
+
     renderStore: function() {
         var self = this;
 
@@ -162,13 +167,10 @@ window.SssteamStore = {
         var featured = this.getGame(this.featuredGameId);
         var featuredEl = document.getElementById('sstFeatured');
         if (featured) {
-            var heroContent = featured.heroImage
-                ? '<img src="' + featured.heroImage + '" alt="' + featured.name + '">'
-                : featured.icon;
             featuredEl.innerHTML =
                 '<div class="sst-featured" onclick="SssteamStore.showDetail(\'' + featured.id + '\')">' +
                     '<div class="sst-featured-img" style="background: linear-gradient(135deg, ' + featured.heroColor + ', #0d1b2a);">' +
-                        heroContent +
+                        this.renderCatalogueCover(featured) +
                     '</div>' +
                     '<div class="sst-featured-info">' +
                         '<div class="sst-featured-title">' + featured.name + '</div>' +
@@ -191,13 +193,10 @@ window.SssteamStore = {
     },
 
     renderCard: function(game) {
-        var heroContent = game.heroImage
-            ? '<img src="' + game.heroImage + '" alt="' + game.name + '">'
-            : game.icon;
         return '' +
             '<div class="sst-game-card" onclick="SssteamStore.showDetail(\'' + game.id + '\')">' +
                 '<div class="sst-card-img" style="background: linear-gradient(135deg, ' + game.heroColor + ', #16202c);">' +
-                    heroContent +
+                    this.renderCatalogueCover(game) +
                 '</div>' +
                 '<div class="sst-card-body">' +
                     '<div class="sst-card-title">' + game.name + '</div>' +

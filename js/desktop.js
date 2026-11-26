@@ -338,7 +338,11 @@ class Desktop {
                 
                 const program = this.selectedIcon.dataset.program;
                 
-                if (program === 'notepad') {
+                if (program === 'elxasheets') {
+                    elxaOS.launchProgram('elxasheets', filePath);
+                } else if (program === 'melody-studio') {
+                    MelodyStudioProgram.openFile(folderPath, fileName);
+                } else if (program === 'notepad') {
                     if (elxaOS.programs.notepad) {
                         elxaOS.programs.notepad.openFile(fileName, folderPath);
                     }
@@ -504,7 +508,7 @@ class Desktop {
                     
                     ElxaUI.showConfirmDialog({
                         title: `${ElxaIcons.renderAction('delete')} Confirm Delete`,
-                        message: `Delete "${fileName}"?`,
+                        message: `Delete "${ElxaUI.escapeText(fileName)}"?`,
                         confirmText: 'Delete',
                         cancelText: 'Cancel',
                         confirmIcon: ElxaIcons.renderAction('delete'),

@@ -11,6 +11,72 @@
 // =======================================
 
 window.ELXASTORE_CATALOG = [
+    {
+        id: 'after-hours', name: 'Snakesia After Hours', category: 'Entertainment',
+        description: 'Catch four original instrumentals and a call from Pato Sr. on 94.3 The Night Shift. Join Remi and Rita for strange math on 102.5 Player Two, or pull up a chair at Mr. Snake-e’s Workbench for vintage tech on 106.3. Flip to Long Distance for live radio from around the world.',
+        shortDesc: 'Tune to The Night Shift, Player Two, Mr. Snake-e’s Workbench, or a favorite internet station.',
+        price: 0, priceDisplay: 'Free', icon: 'mdi-radio', author: 'Snakesia Broadcasting',
+        version: '1.0', rating: 5, reviewCount: 1, heroColor: '#36574e',
+        tags: ['Radio', 'Music', 'Live audio'],
+        features: ['Tune into three clock-synced Snakesian stations', 'Listen in the background while using ElxaOS', 'Switch to real internet stations', 'Save personal stream presets'],
+        screenshots: [], reviews: [{ author: 'Pato Sr.', rating: 5, text: 'Sounds good through the one speaker.', helpful: 1 }],
+        installerData: { id: 'after-hours', name: 'Snakesia After Hours', description: 'Local and long-distance radio receiver',
+            icon: 'mdi-radio', author: 'Snakesia Broadcasting', version: '1.0', source: 'elxastore', gameData: { type: 'after-hours' } }
+    },
+    {
+        id: 'homepage-builder', name: 'HomePage Builder',
+        description: 'Stake out a little corner of Xeocities. Pick a wallpaper, write about your favorite things, and decorate the page with spinning ducks. Publish it inside ElxaOS so visitors on this computer can find it in Snoogle and sign your guestbook.',
+        shortDesc: 'Build a multi-page Xeocities site with buttons between pages and visit it in Snoogle.',
+        price: 0, priceDisplay: 'Free', icon: 'mdi-web', category: 'Creative',
+        author: 'ElxaCorp Creative Labs', version: '1.0', rating: 5, reviewCount: 1,
+        heroColor: '#3e4281', tags: ['Xeocities', 'Web Design', 'Guestbook'],
+        features: ['Add and rearrange sections in one or two columns', 'Choose heading and body fonts and page colors', 'Use image URLs for a banner, wallpaper, and captioned photo album', 'Choose tiled backgrounds, page mascots, and neighborhood links', 'Save drafts and publish to a custom Xeocities address', 'Collect guestbook notes from local visitors'],
+        screenshots: [], reviews: [{ author: 'Remi', rating: 5, text: 'I put three ducks on one page. They all spin.', helpful: 2 }],
+        installerData: { id: 'homepage-builder', name: 'HomePage Builder', description: 'Xeocities personal homepage editor',
+            icon: 'mdi-web', version: '1.0', author: 'ElxaCorp Creative Labs', source: 'elxastore', gameData: { type: 'homepage-builder' } }
+    },
+    {
+        id: 'cursor-workshop',
+        name: 'Cursor Workshop',
+        description: 'Draw a tiny pointer, pick the exact pixel that clicks, and put it to work on your desktop. Start with a rubber duck or a blank grid. Give links and text their own matching cursors, and keep your favorite sets on the shelf.',
+        shortDesc: 'Draw pixel cursors and use them on your ElxaOS desktop.',
+        price: 0, priceDisplay: 'Free', icon: 'mdi-cursor-default-outline',
+        author: 'ElxaCorp Creative Labs', version: '1.0', category: 'Creative',
+        rating: 5, reviewCount: 1, heroColor: '#176762',
+        tags: ['Cursors', 'Pixel Art', 'Desktop', 'Personalization'],
+        features: ['Draw on a transparent 24 × 24 grid', 'Set the click point and try it on a bullseye', 'Save named sets with optional link and text cursors', 'Apply a set to your desktop or restore the originals'],
+        screenshots: [],
+        reviews: [{ author: 'Remi', rating: 5, text: 'My duck clicks things with its bill!!', helpful: 1 }],
+        installerData: {
+            id: 'cursor-workshop', name: 'Cursor Workshop', description: 'Pixel cursor editor',
+            icon: 'mdi-cursor-default-outline', version: '1.0', author: 'ElxaCorp Creative Labs',
+            source: 'elxastore', gameData: { type: 'cursor-workshop' }
+        }
+    },
+    {
+        id: 'melody-studio',
+        name: 'Melody Studio',
+        description: 'Write and name your own songs. Layer marimba, piano, strings, and synths over a drum kit, duplicate a favorite bar, and hear the whole arrangement. Take apart the startup chime or use a bar of your song as a system sound.',
+        shortDesc: 'Compose songs with instruments, drums, and custom system sounds.',
+        price: 0,
+        priceDisplay: 'Free',
+        icon: 'mdi-waveform',
+        author: 'ElxaCorp Creative Labs',
+        version: '1.0',
+        category: 'Creative',
+        rating: 5,
+        reviewCount: 1,
+        tags: ['Music', 'Synthesizer', 'Electronics', 'System Sounds'],
+        heroColor: '#285943',
+        features: ['Compose up to 64 bars with four instrument parts and shared drums', 'Choose ten instruments and four percussion kits', 'Set the tempo, scale, starting note, and beat grid', 'Save named songs in Documents', 'Inspect waveforms and create system sounds'],
+        screenshots: [],
+        reviews: [{ author: 'Remi', rating: 5, text: 'My computer quacks when it starts up now.', helpful: 2 }],
+        installerData: {
+            id: 'melody-studio', name: 'Melody Studio', description: 'Music and system sound editor',
+            icon: 'mdi-waveform', version: '1.0', author: 'ElxaCorp Creative Labs',
+            source: 'elxastore', gameData: { type: 'melody-studio' }
+        }
+    },
     // ============================================
     //  SnakeTunes — Music Player
     // ============================================
