@@ -35,15 +35,51 @@ class AfterHoursRadio {
 
     constructor(os) {
         this.os = os;
+        this.resetProfile();
+        const close = () => {
+            this.stop('Power off');
+            this.os.windowManager.closeWindow('after-hours');
+            this.resetProfile();
+        };
+        os.eventBus.on('login.logout', close);
+        os.eventBus.on('system.shutdownConfirmed', close);
+        os.eventBus.on('program.uninstalled', ({programId}) => {
+            if (programId.startsWith('installed_after-hours_') &&
+                ![...os.installerService.installedPrograms.keys()].some(id => id.startsWith('installed_after-hours_'))) close();
+        });
+        os.eventBus.on('wifi.disconnected', () => {
+            if (this.powered && this.band === 'long') this.stop('Connect ElxaOS Wi-Fi, then press Power.');
+        });
+        os.eventBus.on('window.closed', ({id}) => {
+            if (id !== 'after-hours') return;
+            this.el = this.ui = null;
+            if (this.current.embed || !os.widgetService.hasWidgetOfType('after-hours')) this.stop('Power off');
+        });
+    }
+
+    resetProfile() {
+        this.key = undefined;
         this.band = 'local';
         this.localId = AfterHoursRadio.localStations[0].id;
         this.longId = 'jazz24';
         this.custom = [];
         this.volume = 0.7;
         this.powered = false;
+        this.status = 'Power off';
+        this.cue = '';
+    }
+
+    loadProfile() {
+        const user = this.os.loginService.getCurrentUser()?.username;
+        const key = user ? 'elxaOS-after-hours:' + user : null;
+        if (this.key === key) return;
+        this.key = key;
+        try { this.custom = this.readPresets(); }
+        catch { this.custom = []; this.status = 'Saved presets could not be loaded.'; }
     }
 
     launch() {
+        this.loadProfile();
         const wm = this.os.windowManager;
         const id = 'after-hours';
         if (wm.windows.has(id)) {
@@ -83,19 +119,11 @@ class AfterHoursRadio {
           </section>`, {width: '566px', height: '495px', storeApp: true});
         this.el = win.querySelector('.after-hours');
         this.ui = Object.fromEntries([...this.el.querySelectorAll('[data-ui]')].map(el => [el.dataset.ui, el]));
-        const user = this.os.loginService.getCurrentUser()?.username;
-        this.key = user && 'elxaOS-after-hours:' + user;
-        try { this.custom = this.readPresets(); }
-        catch { this.ui.status.textContent = 'Saved presets could not be loaded.'; }
-
-        this.ui.power.onclick = () => this.powered ? this.stop('Power off') : this.tune();
+        this.ui.power.onclick = () => this.togglePower();
         this.el.querySelectorAll('[data-band]').forEach(btn => {
             btn.onclick = () => this.select(btn.dataset.band);
         });
-        this.ui.volume.oninput = () => {
-            this.volume = Number(this.ui.volume.value) / 100;
-            if (this.audio) this.audio.volume = this.volume;
-        };
+        this.ui.volume.oninput = () => this.setVolume(Number(this.ui.volume.value) / 100);
         this.ui.add.onclick = () => this.form(this.ui.form.hidden);
         this.ui.cancel.onclick = () => this.form(false);
         this.ui.form.onsubmit = e => { e.preventDefault(); this.savePreset(); };
@@ -107,18 +135,8 @@ class AfterHoursRadio {
             };
         }
 
-        const close = () => wm.closeWindow(id);
-        const disconnect = () => {
-            if (this.powered && this.band === 'long') this.stop('Connect ElxaOS Wi-Fi, then press Power.');
-        };
-        const closed = event => {
-            if (event.id !== id) return;
-            this.stop('Power off');
-            for (const [name, listener] of events) this.os.eventBus.off(name, listener);
-        };
-        const events = [['window.closed', closed], ['login.logout', close], ['system.shutdownConfirmed', close], ['wifi.disconnected', disconnect]];
-        for (const [name, listener] of events) this.os.eventBus.on(name, listener);
         this.draw();
+        this.updatePlayback();
         return win;
     }
 
@@ -178,14 +196,15 @@ class AfterHoursRadio {
             this.form(false);
             this.select('long', id);
             this.draw();
-        } catch { this.ui.status.textContent = 'Could not save this preset in the current profile.'; }
+            this.updatePlayback();
+        } catch { this.updatePlayback('Could not save this preset in the current profile.'); }
     }
 
     removePreset() {
         const id = this.current.id;
         if (!this.custom.some(p => p.id === id)) return;
         try { this.writePresets(this.readPresets().filter(p => p.id !== id)); }
-        catch { this.ui.status.textContent = 'Could not remove this preset.'; return; }
+        catch { this.updatePlayback('Could not remove this preset.'); return; }
         this.select('long', AfterHoursRadio.stations[0].id);
     }
 
@@ -196,12 +215,14 @@ class AfterHoursRadio {
         this.band = band;
         if (band === 'local') this.localId = id;
         else this.longId = id;
-        this.form(false);
+        if (this.ui) this.form(false);
         this.draw();
         if (wasOn) this.tune(true);
+        else this.updatePlayback();
     }
 
     draw() {
+        if (!this.ui) return;
         const station = this.current;
         const local = this.band === 'local';
         const stations = local ? AfterHoursRadio.localStations : this.stations;
@@ -211,7 +232,6 @@ class AfterHoursRadio {
         this.ui.dial.textContent = local ? station.frequency : 'P' + String(slot + 1).padStart(2, '0');
         this.ui.name.textContent = station.name;
         this.ui.info.textContent = local ? 'FM · ' + station.detail : station.detail || 'Personal preset';
-        this.ui.cue.textContent = '';
         this.ui.needle.style.left = (local ? (station.frequency - 88) * 5 : 4 + 92 * slot / Math.max(1, stations.length - 1)) + '%';
         for (const btn of this.el.querySelectorAll('[data-band]')) btn.setAttribute('aria-pressed', String(btn.dataset.band === this.band));
         const presets = local ? this.ui.localStations : this.ui.stations;
@@ -242,6 +262,30 @@ class AfterHoursRadio {
         this.ui.volume.disabled = !!station.embed;
     }
 
+    togglePower() {
+        if (this.powered) this.stop('Power off');
+        else this.tune();
+    }
+
+    setVolume(volume) {
+        this.volume = volume;
+        if (this.audio) this.audio.volume = volume;
+        if (this.staticSound) this.staticSound.volume = volume;
+        this.updatePlayback();
+    }
+
+    updatePlayback(message = this.status) {
+        this.status = message;
+        if (this.ui) {
+            this.ui.status.textContent = message;
+            this.ui.cue.textContent = this.cue;
+            this.ui.volume.value = Math.round(this.volume * 100);
+            this.ui.power.setAttribute('aria-pressed', String(this.powered));
+            this.el.classList.toggle('ah-on', this.powered);
+        }
+        this.os.eventBus.emit('afterHours.changed');
+    }
+
     stop(message) {
         this.powered = false;
         clearTimeout(this.timeout);
@@ -253,11 +297,9 @@ class AfterHoursRadio {
         }
         this.audio = null;
         this.staticSound = null;
-        this.ui.widget.replaceChildren();
-        this.ui.power.setAttribute('aria-pressed', 'false');
-        this.el.classList.remove('ah-on');
-        this.ui.status.textContent = message;
-        this.ui.cue.textContent = '';
+        this.ui?.widget.replaceChildren();
+        this.cue = '';
+        this.updatePlayback(message);
     }
 
     tune(withStatic = false) {
@@ -268,14 +310,13 @@ class AfterHoursRadio {
             return;
         }
         this.powered = true;
-        this.el.classList.add('ah-on');
-        this.ui.power.setAttribute('aria-pressed', 'true');
         if (withStatic && this.volume > 0) {
             this.staticSound = new Audio('assets/music/after-hours/tuning.wav');
             this.staticSound.volume = this.volume;
             this.staticSound.play().catch(() => {});
         }
         if (station.embed) {
+            this.launch();
             const frame = document.createElement('iframe');
             frame.title = 'Anti Radio — live player';
             frame.src = station.embed;
@@ -283,7 +324,7 @@ class AfterHoursRadio {
             frame.height = '84';
             frame.loading = 'lazy';
             this.ui.widget.replaceChildren(frame);
-            this.ui.status.textContent = 'Press play in the station player below.';
+            this.updatePlayback('Press play in the station player below.');
             return;
         }
         const audio = this.audio = new Audio();
@@ -293,11 +334,11 @@ class AfterHoursRadio {
         };
         audio.onerror = lost;
         audio.onended = lost;
-        audio.onwaiting = () => { if (current()) this.ui.status.textContent = 'Buffering…'; };
+        audio.onwaiting = () => { if (current()) this.updatePlayback('Buffering…'); };
         audio.onplaying = () => {
             if (!current()) return;
             clearTimeout(this.timeout);
-            this.ui.status.textContent = 'On air';
+            this.updatePlayback('On air');
         };
         if (local) {
             audio.loop = true;
@@ -309,10 +350,13 @@ class AfterHoursRadio {
             audio.ontimeupdate = () => {
                 if (!current()) return;
                 const cue = station.cues.findLast(([start]) => start <= audio.currentTime);
-                if (cue && this.ui.cue.textContent !== cue[1]) this.ui.cue.textContent = cue[1];
+                if (cue && this.cue !== cue[1]) {
+                    this.cue = cue[1];
+                    this.updatePlayback();
+                }
             };
         }
-        this.ui.status.textContent = 'Tuning…';
+        this.updatePlayback('Tuning…');
         audio.volume = this.volume;
         audio.src = station.url;
         this.timeout = setTimeout(lost, 20000);

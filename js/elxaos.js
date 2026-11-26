@@ -26,6 +26,7 @@ class ElxaOS {
         this.adService = AdService;
         AdService.init(this.eventBus);
         this.musicService = new MusicService(this.eventBus);
+        this.afterHours = new AfterHoursRadio(this);
         this.widgetService = new WidgetService(this.eventBus);
         this.bondService = new BondService(this.eventBus, this.registry);
         this.serviceUsb = new ServiceUsb(this);

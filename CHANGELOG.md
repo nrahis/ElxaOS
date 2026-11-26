@@ -6,6 +6,8 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- Installing Snakesia After Hours unlocks a desktop radio widget in Small and Medium. Play or stop, change stations, adjust volume, and see what’s on air. The widget and app share one receiver, so local stations and direct streams keep playing when you close the app with the widget on your desktop.
+
 - The Blueberry badge appears on the startup splash and full-page release reader. Readers can scroll the notes, jump to a section, then continue to sign in. The splash and sign-in screen share the Blueberry palette.
 - BIOS Setup adds CPU and memory benchmarks, swappable DIMMs, a simulated CPU fan fault with a POST beep code, an ElxaNet adapter switch and an 80% battery charge limit. The Service USB can start ElxaDOS through the one-time boot menu.
 

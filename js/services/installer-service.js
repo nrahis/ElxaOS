@@ -423,6 +423,7 @@ class InstallerService {
         }
         const os = this.osInstance || elxaOS;
         for (const id of programIds) delete os.installedPrograms[id];
+        for (const id of removed.keys()) this.eventBus.emit('program.uninstalled', { programId: id });
         this.eventBus.emit('desktop.changed');
         return true;
     }
@@ -636,7 +637,7 @@ class SimpleGame {
                 }
 
             case 'after-hours':
-                return new AfterHoursRadio(elxaOS).launch();
+                return elxaOS.afterHours.launch();
 
             case 'melody-studio':
                 return new MelodyStudioProgram(elxaOS).launch();

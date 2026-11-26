@@ -90,7 +90,7 @@ class WidgetService {
         });
 
         // When a program is uninstalled, remove any widgets that depend on it
-        this.eventBus.on('program.uninstall', (data) => {
+        this.eventBus.on('program.uninstalled', (data) => {
             this._onProgramUninstalled(data.programId);
         });
 
@@ -241,7 +241,7 @@ class WidgetService {
         const toRemove = [];
         this.activeWidgets.forEach((inst, id) => {
             const wt = this.widgetTypes.get(inst.widgetTypeId);
-            if (wt && wt.appId && programId.includes(wt.appId)) {
+            if (wt?.appId && programId.includes(wt.appId) && !this._isWidgetAvailable(wt.id)) {
                 toRemove.push(id);
             }
         });
@@ -799,6 +799,7 @@ class WidgetService {
         this._registerSnakeTunesWidget();
         this.registerWidgetType(new ElxaBooksWidget(this.eventBus));
         this.registerWidgetType(new ElxaMailWidget(this.eventBus));
+        this.registerWidgetType(new AfterHoursWidget());
     }
 
     _registerCalendarWidget() {

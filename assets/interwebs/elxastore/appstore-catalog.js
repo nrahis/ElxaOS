@@ -18,7 +18,7 @@ window.ELXASTORE_CATALOG = [
         price: 0, priceDisplay: 'Free', icon: 'mdi-radio', author: 'Snakesia Broadcasting',
         version: '1.0', rating: 5, reviewCount: 1, heroColor: '#36574e',
         tags: ['Radio', 'Music', 'Live audio'],
-        features: ['Tune into three clock-synced Snakesian stations', 'Listen in the background while using ElxaOS', 'Switch to real internet stations', 'Save personal stream presets'],
+        features: ['Tune into three clock-synced Snakesian stations', 'Add a desktop widget to play, switch stations, and adjust volume', 'Listen in the background while using ElxaOS', 'Switch to real internet stations', 'Save personal stream presets'],
         screenshots: [], reviews: [{ author: 'Pato Sr.', rating: 5, text: 'Sounds good through the one speaker.', helpful: 1 }],
         installerData: { id: 'after-hours', name: 'Snakesia After Hours', description: 'Local and long-distance radio receiver',
             icon: 'mdi-radio', author: 'Snakesia Broadcasting', version: '1.0', source: 'elxastore', gameData: { type: 'after-hours' } }
