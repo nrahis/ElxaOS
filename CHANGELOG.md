@@ -6,6 +6,10 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- BIOS Setup adds an Overclock button beside the processor. Select 4.2 or 5.2 GHz, dial in a custom clock, or return to the 3.7 GHz stock setting. Diagnostics shows the multiplier and compares the sustained benchmark score against stock. POST identifies a saved overclock.
+
+- Melody Studio’s Merge notes tool joins neighboring notes of the same pitch into one sustained note, including across bars. Double-click the held note to restore the original steps. Songs and system sounds retain the ties.
+
 - Installing Snakesia After Hours unlocks a desktop radio widget in Small and Medium. Play or stop, change stations, adjust volume, and see what’s on air. The widget and app share one receiver, so local stations and direct streams keep playing when you close the app with the widget on your desktop.
 
 - The Blueberry badge appears on the startup splash and full-page release reader. Readers can scroll the notes, jump to a section, then continue to sign in. The splash and sign-in screen share the Blueberry palette.

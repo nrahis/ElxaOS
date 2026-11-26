@@ -42,9 +42,12 @@ const MelodySound = (() => {
         if (p.version === 2) return p;
         return { ...p, version: 2, parts: [], beats: 4, split: 2, root: 57, scale: 'minor', kit: 'Electronic' };
     }
-    function validCells(cells, length, height) {
-        return Array.isArray(cells) && cells.length === length && cells.every(col => Array.isArray(col)
-            && col.length === height && col.every(v => Number.isFinite(v) && v >= 0 && v <= 3));
+    // A negative pitched cell continues the preceding note. Its magnitude keeps
+    // the original duration so splitting a tie restores each note exactly.
+    function validCells(cells, length, height, allowTies = false) {
+        return Array.isArray(cells) && cells.length === length && cells.every((col, step) => Array.isArray(col)
+            && col.length === height && col.every((v, row) => Number.isFinite(v) && Math.abs(v) <= 3
+                && (v >= 0 || (allowTies && row < pitches.length && step > 0 && cells[step - 1][row] !== 0))));
     }
     function valid(p) {
         if (!p || typeof p.name !== 'string' || p.name.length > 64 || !Number.isInteger(p.tempo)
@@ -54,8 +57,8 @@ const MelodySound = (() => {
             || !Object.hasOwn(scales,p.scale) || !Number.isInteger(p.root) || p.root < 36 || p.root > 83
             || !Object.hasOwn(kits,p.kit) || !Array.isArray(p.cells) || !Array.isArray(p.parts) || p.parts.length >= maxParts) return false;
         const bars = p.cells.length / (p.beats * p.split);
-        return Number.isInteger(bars) && bars >= 1 && bars <= maxBars && validCells(p.cells,p.cells.length,rows)
-            && p.parts.every(part => part && Object.hasOwn(voices,part.voice) && validCells(part.cells,p.cells.length,pitches.length));
+        return Number.isInteger(bars) && bars >= 1 && bars <= maxBars && validCells(p.cells,p.cells.length,rows,true)
+            && p.parts.every(part => part && Object.hasOwn(voices,part.voice) && validCells(part.cells,p.cells.length,pitches.length,true));
     }
 
     function pitch(row, p) {
@@ -103,7 +106,7 @@ const MelodySound = (() => {
         }
         return {
             ctx: context,
-            note(patch, row, start, duration, instrument = patch.voice) {
+            note(patch, row, start, duration, instrument = patch.voice, held = false) {
                 if (released) return;
                 const drum = row >= pitches.length;
                 const hit = drum && kits[patch.kit ?? 'Electronic'][row - pitches.length];
@@ -134,7 +137,11 @@ const MelodySound = (() => {
                 gain.gain.setValueAtTime(.0001, start);
                 const attack = voice === 'strings' ? .09 : voice === 'marimba' ? .004 : .025;
                 gain.gain.linearRampToValueAtTime(peak, start + Math.min(attack, length / 3));
-                if (!drum && voice !== 'piano' && voice !== 'marimba') gain.gain.setValueAtTime(peak, start + length * .65);
+                if (held) {
+                    const sustain = (voice === 'piano' || voice === 'marimba') ? peak * .55 : peak;
+                    gain.gain.linearRampToValueAtTime(sustain, start + Math.min(.2, length / 2));
+                    gain.gain.setValueAtTime(sustain, start + length - Math.min(.12, length / 4));
+                } else if (!drum && voice !== 'piano' && voice !== 'marimba') gain.gain.setValueAtTime(peak, start + length * .65);
                 gain.gain.exponentialRampToValueAtTime(.0001, start + length);
                 osc.connect(gain).connect(bus);
                 nodes.add(osc);
@@ -155,7 +162,11 @@ const MelodySound = (() => {
         const beat = duration(patch);
         function playPart(part) {
             part.cells[step].forEach((length, row) => {
-                if (length) out.note(patch, row, at, length * beat, part.voice);
+                if (length <= 0) return;
+                let end = step;
+                while (part.cells[end + 1]?.[row] < 0) end++;
+                const steps = end - step + Math.abs(part.cells[end][row]);
+                out.note(patch, row, at, steps * beat, part.voice, end > step);
             });
         }
         playPart(patch);

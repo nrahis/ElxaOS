@@ -71,6 +71,7 @@ class MelodyStudioProgram {
                     </div>
                     <label>Instrument <select data-id="voice"></select></label>
                     <label>Drums <select data-id="kit"></select></label>
+                    <button type="button" data-action="merge" aria-pressed="false" title="Join adjacent notes of the same pitch">Merge notes</button>
                     <div class="ms-group ms-views">${melodyTool('settings','Song settings','settings','aria-expanded="false"')}${melodyTool('scope','Oscilloscope','scope','aria-expanded="true"')}</div>
                 </div>
                 <div class="ms-settings" hidden>
@@ -246,6 +247,7 @@ class MelodyStudioProgram {
     lane(row) { return row < MelodySound.pitches.length ? this.part.cells : this.patch.cells; }
 
     render() {
+        this.setMergeMode(false);
         this.partIndex = Math.min(this.partIndex,this.patch.parts.length);
         this.bar = Math.min(this.bar,this.barCount - 1);
         this.ui.name.value = this.patch.name;
@@ -308,10 +310,17 @@ class MelodyStudioProgram {
         this.cells.forEach((col, step) => col.forEach((cell, row) => {
             const bar = firstBar + Math.floor(step / this.barSize);
             cell.setAttribute('aria-label', this.rowName(row) + ', bar ' + (bar+1) + ', step ' + (step % this.barSize+1));
-            cell.setAttribute('aria-pressed', Boolean(this.lane(row)[start+step][row]));
+            const lane = this.lane(row);
+            const left = lane[start+step][row] < 0, right = lane[start+step+1]?.[row] < 0;
+            cell.setAttribute('aria-pressed', Boolean(lane[start+step][row]));
+            cell.classList.toggle('ms-tied-left', left);
+            cell.classList.toggle('ms-tied-right', right);
+            cell.classList.toggle('ms-merge-start', this.mergeStart?.step === start+step && this.mergeStart.row === row);
             const other = row < MelodySound.pitches.length && otherParts.some(part=>part.cells[start+step][row]);
             cell.classList.toggle('ms-other',other);
-            if (other) cell.title = 'Another part also plays here'; else cell.removeAttribute('title');
+            if (left || right) cell.title = 'Held note · Double-click or press U to unmerge';
+            else if (other) cell.title = 'Another part also plays here';
+            else cell.removeAttribute('title');
             cell.tabIndex = step === this.selectedStep && row === this.selected ? 0 : -1;
             cell.classList.toggle('ms-beat',step % this.patch.split === 0);
             cell.classList.toggle('ms-downbeat',step % this.barSize === 0);
@@ -348,7 +357,7 @@ class MelodyStudioProgram {
     writeNote(step,row,enabled,changes) {
         const absolute = this.gridStart + step;
         const col = this.lane(row)[absolute];
-        if (Boolean(col[row]) === enabled) return false;
+        if (Boolean(col[row]) === enabled || this.isHeld(absolute,row)) return false;
         changes.push({step:absolute,row,value:col[row]});
         col[row] = enabled ? 1 : 0;
         this.cells[step][row].setAttribute('aria-pressed',enabled);
@@ -366,11 +375,76 @@ class MelodyStudioProgram {
         this.audition.note(this.patch, row, this.audition.ctx.currentTime, .22,this.part.voice);
         this.audition.finish();
     }
+
+    isHeld(step, row) {
+        const lane = this.lane(row);
+        return lane[step][row] < 0 || lane[step+1]?.[row] < 0;
+    }
+
+    setMergeMode(active) {
+        this.mergeMode = active;
+        this.mergeStart = null;
+        this.button('merge').setAttribute('aria-pressed', String(active));
+        this.grid.querySelector('.ms-merge-start')?.classList.remove('ms-merge-start');
+    }
+
+    mergeAt(step, row) {
+        const lane = this.lane(row);
+        if (row >= MelodySound.pitches.length || !lane[step][row]) {
+            this.status('Choose a filled instrument note. Drum hits play separately.');
+            return;
+        }
+        if (!this.mergeStart) {
+            this.mergeStart = {step, row};
+            this.cells[step-this.gridStart][row].classList.add('ms-merge-start');
+            this.status('Now click the last note to join. Every step between them must be filled on this row.');
+            return;
+        }
+        const first = Math.min(this.mergeStart.step,step), last = Math.max(this.mergeStart.step,step);
+        if (row !== this.mergeStart.row || first === last) {
+            this.status('Choose another filled note on the same row.');
+            return;
+        }
+        const changes = [];
+        for (let i = first + 1; i <= last; i++) {
+            if (!lane[i][row]) { this.status('There’s a rest between those notes. Choose a closer note.'); return; }
+            if (lane[i][row] > 0) changes.push({step:i, row, value:lane[i][row]});
+        }
+        this.applyTie(changes,row);
+        this.status('Held note. Double-click it or press U to unmerge.');
+    }
+
+    unmergeAt(step, row) {
+        if (!this.isHeld(step,row)) return;
+        const lane = this.lane(row);
+        while (lane[step][row] < 0) step--;
+        const changes = [];
+        while (lane[++step]?.[row] < 0) changes.push({step, row, value:lane[step][row]});
+        this.applyTie(changes,row);
+        this.status('Restored the individual notes.');
+    }
+
+    applyTie(changes, row) {
+        if (changes.length) {
+            this.remember(changes);
+            const lane = this.lane(row);
+            for (const change of changes) lane[change.step][row] = -change.value;
+        }
+        this.setMergeMode(false);
+        this.renderBar();
+    }
+
     bind() {
         let stroke;
         this.grid.onpointerdown = e => {
             const cell = e.target.closest('.ms-cell');
             if (!cell || e.button !== 0 || stroke) return;
+            const step = +cell.dataset.step, row = +cell.dataset.row;
+            if (this.mergeMode || this.isHeld(this.gridStart+step,row)) {
+                this.selectCell(step,row);
+                if (!this.mergeMode) this.status('Double-click this held note or press U to unmerge.');
+                return;
+            }
             e.preventDefault();
             cell.focus({preventScroll:true});
             stroke = { id: e.pointerId, enabled: cell.getAttribute('aria-pressed') !== 'true', changes: [] };
@@ -400,14 +474,28 @@ class MelodyStudioProgram {
         this.grid.onlostpointercapture = () => { stroke = null; this.drawing = false; };
         this.grid.onclick = e => {
             const cell = e.target.closest('.ms-cell');
-            if (cell && e.detail === 0) {
+            if (!cell) return;
+            const step = +cell.dataset.step, row = +cell.dataset.row;
+            if (this.mergeMode) {
+                this.selectCell(step,row);
+                this.mergeAt(this.gridStart+step,row);
+            } else if (e.detail === 0 && !this.isHeld(this.gridStart+step,row)) {
                 const changes = [];
                 this.remember(changes);
                 this.edit(cell,cell.getAttribute('aria-pressed') !== 'true',changes);
             }
         };
+        this.grid.ondblclick = e => {
+            const cell = e.target.closest('.ms-cell');
+            if (cell) this.unmergeAt(this.gridStart + +cell.dataset.step,+cell.dataset.row);
+        };
         this.grid.onkeydown = e => {
             const cell = e.target.closest('.ms-cell');
+            if (cell && e.key.toLowerCase() === 'u' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                this.unmergeAt(this.gridStart + +cell.dataset.step,+cell.dataset.row);
+                return;
+            }
             if (!cell || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
             e.preventDefault();
             const next = e.key === 'ArrowLeft' ? cell.previousElementSibling : e.key === 'ArrowRight' ? cell.nextElementSibling
@@ -455,6 +543,10 @@ class MelodyStudioProgram {
             if (header) { this.goToBar(+header.dataset.bar); return; }
             const action = e.target.closest('[data-action]')?.dataset.action;
             if (!action) return;
+            if (action === 'merge') {
+                this.setMergeMode(!this.mergeMode);
+                this.status(this.mergeMode ? 'Click the first and last notes to hold together on one row.' : 'Draw notes or tap the drum rows.');
+            }
             if (action === 'play') { if (this.transport) this.stop(); else this.play(); }
             if (action === 'save') this.save();
             if (action === 'new') this.open('new');
@@ -501,15 +593,24 @@ class MelodyStudioProgram {
         const size = this.barSize;
         const insertAt = action === 'addBar' ? this.barCount : this.bar + 1;
         for (const part of [this.patch,...this.patch.parts]) {
-            if (action === 'removeBar') part.cells.splice(this.bar * size,size);
+            if (action === 'removeBar') {
+                part.cells.splice(this.bar * size,size);
+                this.startColumn(part.cells,this.bar * size);
+            }
             else {
                 const columns = action === 'copyBar' ? part.cells.slice(this.bar * size,(this.bar+1) * size).map(col=>col.slice())
                     : MelodySound.blankCells(size,part.cells[0].length);
+                this.startColumn(columns,0);
+                this.startColumn(part.cells,insertAt * size);
                 part.cells.splice(insertAt * size,0,...columns);
             }
         }
         this.bar = action === 'removeBar' ? Math.min(this.bar,this.barCount-1) : insertAt;
         this.render();
+    }
+    // A copied or newly exposed bar needs an attack when its original start was a continuation.
+    startColumn(cells, step) {
+        if (cells[step]) cells[step] = cells[step].map(Math.abs);
     }
     changePart(action) {
         this.stop();
@@ -658,6 +759,7 @@ class MelodyStudioProgram {
         const end = this.patch.cells.length > 16 ? start + this.barSize : this.patch.cells.length;
         const sound = { ...this.patch, cells: this.patch.cells.slice(start,end),
             parts: this.patch.parts.map(part=>({...part,cells:part.cells.slice(start,end)})) };
+        for (const part of [sound,...sound.parts]) this.startColumn(part.cells,0);
         if (action !== 'restore' && ![sound,...sound.parts].some(part=>part.cells.some(col => col.some(Boolean)))) {
             this.status('Add a note or drum hit first.'); return;
         }

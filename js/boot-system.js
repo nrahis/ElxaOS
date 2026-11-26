@@ -3,6 +3,12 @@
 // =================================
 class BootSystem {
     static processor = 'Elxa E4-3700';
+    static stockClock = 3.7;
+
+    static cpuSummary(clock) {
+        const mode = Number(clock) > BootSystem.stockClock ? ' · Overclocked' : '';
+        return `${BootSystem.processor} · 4 cores · ${clock} GHz${mode}`;
+    }
     // Maximum sustained clock (GHz) at the thermal limit for each cooling profile.
     static coolingLimits = { Quiet: 3.8, Balanced: 4.5, Performance: 5.6 };
 
@@ -29,7 +35,7 @@ class BootSystem {
         const settings = this.biosSettings;
         return [
             'ElxaBIOS v3.14 (C) 2024 ElxaCorp',
-            `CPU: ${BootSystem.processor} · 4 cores · ${settings.cpuSpeed} GHz`,
+            `CPU: ${BootSystem.cpuSummary(settings.cpuSpeed)}`,
             `CPU_FAN: ${BiosPost.fanSpeed(settings.fanProfile, settings.fanFailed)} RPM`,
             `Memory Test: ${settings.ramAmount} MB OK · ${BiosMemory.summary(settings.ramSlots)}`,
             `USB storage: ${elxaOS.serviceUsb.connected ? 'ElxaDOS field service USB detected' : 'No media'}`,
@@ -76,7 +82,7 @@ class BootSystem {
             ramSlots,
             ramAmount: String(BiosMemory.configuration(ramSlots).total * 1024),
             cpuSpeed: Number(saved?.cpuSpeed) >= 1 && Number(saved.cpuSpeed) <= 10
-                ? Number(saved.cpuSpeed).toFixed(1) : '3.7',
+                ? Number(saved.cpuSpeed).toFixed(1) : String(BootSystem.stockClock),
             fanProfile: Object.hasOwn(BootSystem.coolingLimits, saved?.fanProfile) ? saved.fanProfile : 'Balanced',
             bootOrder: [...new Set([...previousOrder.filter(device => devices.includes(device)), ...devices])]
         };
@@ -482,7 +488,8 @@ class BootSystem {
                                 </div>
                                 <div class="bios-item">
                                     <span class="item-label">Processor:</span>
-                                    <span>${BootSystem.processor} · 4 cores · 3.7 GHz base</span>
+                                    <span>${BootSystem.cpuSummary(this.biosSettings.cpuSpeed)}</span>
+                                    <button type="button" class="fun-button" id="openOverclock">Overclock…</button>
                                 </div>
                                 <div class="bios-item">
                                     <span class="item-label">Date & Time:</span>
@@ -589,11 +596,21 @@ class BootSystem {
                                 </div>
                             </div>
                             <div class="bios-section">
-                                <div class="section-title">${BootSystem.processor} · CPU benchmark</div>
+                                <div class="section-title">CPU overclocking · ${BootSystem.processor}</div>
+                                <div class="bios-item">
+                                    <label class="item-label" for="clockPreset">Clock preset</label>
+                                    <select class="bios-select" id="clockPreset">
+                                        <option value="${BootSystem.stockClock}">Stock · ${BootSystem.stockClock} GHz</option>
+                                        <option value="4.2">Overclock 1 · 4.2 GHz</option>
+                                        <option value="5.2">Overclock 2 · 5.2 GHz</option>
+                                        <option value="custom">Custom clock</option>
+                                    </select>
+                                </div>
                                 <div class="bios-item">
                                     <label class="item-label" for="cpuSpeed">Target clock (GHz)</label>
-                                    <input type="number" class="bios-input" id="cpuSpeed" value="${this.biosSettings.cpuSpeed}" min="1" max="10" step="0.1" required>
+                                    <input type="number" class="bios-input" id="cpuSpeed" value="${this.biosSettings.cpuSpeed}" min="1" max="10" step="0.1" aria-describedby="clockReadout" required>
                                 </div>
+                                <div class="bios-item"><span class="item-label">Clock multiplier</span><output id="clockReadout" for="cpuSpeed"></output></div>
                                 <div class="bios-item">
                                     <label class="item-label" for="fanProfile">Fan profile</label>
                                     <select class="bios-select" id="fanProfile">
@@ -654,6 +671,7 @@ class BootSystem {
             this.updateFanMonitor();
         };
         document.getElementById('fanProfile').onchange = () => this.updateFanMonitor();
+        this.bindOverclockControls();
         this.updateFanMonitor();
         this.memory.bind();
         this.renderBenchmarkResults();
@@ -759,6 +777,38 @@ class BootSystem {
         `).join('');
     }
 
+    bindOverclockControls() {
+        const input = document.getElementById('cpuSpeed');
+        const preset = document.getElementById('clockPreset');
+        const readout = document.getElementById('clockReadout');
+        const update = () => {
+            const clock = input.valueAsNumber;
+            preset.value = [...preset.options].find(option => Number(option.value) === clock)?.value ?? 'custom';
+            if (!input.validity.valid) {
+                readout.textContent = 'Enter 1.0–10.0 GHz in steps of 0.1.';
+                return;
+            }
+            const delta = Math.round((clock / BootSystem.stockClock - 1) * 100);
+            const comparison = delta === 0 ? 'Stock clock' : `${Math.abs(delta)}% ${delta > 0 ? 'above' : 'below'} stock`;
+            readout.textContent = `${Math.round(clock * 10)} × 100 MHz · ${comparison}`;
+        };
+        input.oninput = update;
+        preset.onchange = () => {
+            if (preset.value === 'custom') {
+                input.focus();
+                input.select();
+            } else {
+                input.value = preset.value;
+                update();
+            }
+        };
+        document.getElementById('openOverclock').onclick = () => {
+            this.switchBiosTab('diagnostics');
+            preset.focus();
+        };
+        update();
+    }
+
     updateFanMonitor() {
         const toggle = document.getElementById('toggleFan');
         const failed = toggle.dataset.failed === 'true';
@@ -806,14 +856,16 @@ class BootSystem {
                 sustained = Math.floor(limit * 0.95 * 10) / 10;
             }
         }
+        const gain = Math.round((sustained / BootSystem.stockClock - 1) * 100);
         return [`${clock.toFixed(1)} GHz`, profile, `${sustained.toFixed(1)} GHz`,
-            `${peak.toFixed(1)} °C`, throttled ? 'Throttled' : 'Stable', Math.round(sustained * 400)];
+            `${peak.toFixed(1)} °C`, throttled ? 'Throttled' : 'Stable', Math.round(sustained * 400),
+            `${gain > 0 ? '+' : ''}${gain}%`];
     }
 
     renderBenchmarkResults() {
         if (!this.benchmarkRuns.length) return;
         const columns = this.benchmarkRuns.map(run => this.benchmarkMetrics(run));
-        const labels = ['Target clock', 'Fan profile', 'Sustained clock', 'Peak temperature', 'Thermal status', 'Score (points)'];
+        const labels = ['Target clock', 'Fan profile', 'Sustained clock', 'Peak temperature', 'Thermal status', 'Score (points)', 'Score vs. stock'];
         BootSystem.renderComparison('benchmarkResults', labels, columns);
     }
 
@@ -854,7 +906,7 @@ class BootSystem {
     showSystemStats() {
         const stats = [
             `Computer Name: ${this.biosSettings.systemName}`,
-            `CPU: ${BootSystem.processor} · 4 cores · ${this.biosSettings.cpuSpeed} GHz`,
+            `CPU: ${BootSystem.cpuSummary(this.biosSettings.cpuSpeed)}`,
             `Fan profile: ${this.biosSettings.fanProfile}`,
             `CPU_FAN: ${BiosPost.fanSpeed(this.biosSettings.fanProfile, this.biosSettings.fanFailed)} RPM`,
             `RAM: ${BiosMemory.summary(this.biosSettings.ramSlots)}`,
@@ -999,7 +1051,7 @@ class BootSystem {
         if (confirm('Reset all BIOS settings to defaults?')) {
             this.biosSettings = {
                 systemName: 'ElxaOS Computer',
-                cpuSpeed: '3.7',
+                cpuSpeed: String(BootSystem.stockClock),
                 fanProfile: 'Balanced',
                 fanFailed: false,
                 haltOnWarnings: true,
