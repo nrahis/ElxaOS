@@ -274,6 +274,7 @@ class ElxaCorpJobSystem {
 
             userData.folders.inbox.unshift(emailData);
             localStorage.setItem('elxaOS-mail-user-' + username, JSON.stringify(userData));
+            window.ElxaMailStore?.notify('elxaOS-mail-user-' + username);
             return true;
         } catch (error) {
             console.error('❌ Failed to inject email to storage:', error);
@@ -306,7 +307,7 @@ class ElxaCorpJobSystem {
         
         // Fallback to default ElxaMail address
         console.log('📧 Using default email address');
-        return 'user@elxamail.ex';
+        return window.ElxaMailStore?.address() || 'user@elxamail.ex';
     }
 
     setApplicationEmail(email) {
@@ -572,9 +573,9 @@ class ElxaCorpJobSystem {
         var salary = baseSalaries[position] || { usd: 50000, snakes: 100000 };
         
         if (currency === 'snakes') {
-            return salary.snakes.toLocaleString() + ' 🐍 per year';
+            return salary.snakes.toLocaleString() + ' § per year';
         } else if (currency === 'mixed') {
-            return '$' + (salary.usd / 2).toLocaleString() + ' + ' + (salary.snakes / 2) + ' 🐍 per year';
+            return '$' + (salary.usd / 2).toLocaleString() + ' + ' + (salary.snakes / 2) + ' § per year';
         } else if (currency === 'cookies') {
             return '$' + salary.usd.toLocaleString() + ' + unlimited 🍪 per year';
         } else {

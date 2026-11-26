@@ -419,49 +419,45 @@
     text-align: center;
     overflow-y: auto; /* This enables scrolling */
     overflow-x: hidden;
-    /* Custom scrollbar for Windows 98 feel */
-    scrollbar-width: thin;
-    scrollbar-color: #808080 #c0c0c0;
 }
 
-/* Custom scrollbar styling for webkit browsers */
-.sd-level-content::-webkit-scrollbar {
-    width: 16px;
-}
+/* Use the beveled controls where supported and native colors elsewhere. */
+@supports selector(::-webkit-scrollbar) {
+    @media (forced-colors: none) {
+        .window[id^="window-snake-deluxe-"] :is(
+            .window-content, .sd-level-content, .sd-level-complete, .sd-game-over, .sd-modal-content
+        ) {
+            scrollbar-color: auto;
 
-.sd-level-content::-webkit-scrollbar-track {
-    background: #c0c0c0;
-    border: 2px inset #c0c0c0;
-}
+            &::-webkit-scrollbar {
+                width: 16px;
+                height: 16px;
+            }
 
-.sd-level-content::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #e0e0e0 0%, #a0a0a0 100%);
-    border: 2px outset #c0c0c0;
-    border-radius: 0;
-}
+            &::-webkit-scrollbar-track,
+            &::-webkit-scrollbar-corner {
+                background: #c0c0c0;
+                border: 2px inset #c0c0c0;
+            }
 
-.sd-level-content::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #f0f0f0 0%, #b0b0b0 100%);
-}
+            &::-webkit-scrollbar-thumb,
+            &::-webkit-scrollbar-button {
+                background: linear-gradient(#e0e0e0, #a0a0a0);
+                border: 2px outset #c0c0c0;
+            }
 
-.sd-level-content::-webkit-scrollbar-thumb:active {
-    background: linear-gradient(180deg, #d0d0d0 0%, #909090 100%);
-    border: 2px inset #c0c0c0;
-}
+            &::-webkit-scrollbar-thumb:hover,
+            &::-webkit-scrollbar-button:hover {
+                background: linear-gradient(#f0f0f0, #b0b0b0);
+            }
 
-.sd-level-content::-webkit-scrollbar-button {
-    background: linear-gradient(180deg, #e0e0e0 0%, #a0a0a0 100%);
-    border: 2px outset #c0c0c0;
-    height: 16px;
-}
-
-.sd-level-content::-webkit-scrollbar-button:hover {
-    background: linear-gradient(180deg, #f0f0f0 0%, #b0b0b0 100%);
-}
-
-.sd-level-content::-webkit-scrollbar-button:active {
-    background: linear-gradient(180deg, #d0d0d0 0%, #909090 100%);
-    border: 2px inset #c0c0c0;
+            &::-webkit-scrollbar-thumb:active,
+            &::-webkit-scrollbar-button:active {
+                background: linear-gradient(#d0d0d0, #909090);
+                border-style: inset;
+            }
+        }
+    }
 }
 
 .sd-level-content h2 {

@@ -211,8 +211,8 @@ class ElxaTaskManager {
                                         <span>ElxaOS Professional Edition</span>
                                     </div>
                                     <div class="sysinfo-item">
-                                        <strong>Version:</strong>
-                                        <span>4.2.0 Build 2024</span>
+                                        <strong>Software release:</strong>
+                                        <span>${elxaOS.updatePopup.currentVersion}</span>
                                     </div>
                                     <div class="sysinfo-item">
                                         <strong>Manufacturer:</strong>
@@ -224,7 +224,7 @@ class ElxaTaskManager {
                                     </div>
                                     <div class="sysinfo-item">
                                         <strong>Currency:</strong>
-                                        <span>Snakes (🐍)</span>
+                                        <span>Snakes (§)</span>
                                     </div>
                                     <div class="sysinfo-item">
                                         <strong>System Architect:</strong>

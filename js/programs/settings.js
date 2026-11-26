@@ -132,23 +132,7 @@ class SettingsProgram {
     _buildLLMTab() {
         return `
             <div class="settings-section" id="settingsLLMContent">
-                <div class="settings-form-group">
-                    <label class="settings-label">Gemini API Key:</label>
-                    <input type="password" id="sysSettingsApiKey" class="settings-input" placeholder="Enter your API key">
-                    <small class="settings-hint">Keep this secret! It's like your password for talking to AI friends.</small>
-                </div>
-
-                <div class="settings-form-group">
-                    <label class="settings-label">AI Model:</label>
-                    <select id="sysSettingsModel" class="settings-select"></select>
-                    <small class="settings-hint">Available models refresh when you add your API key.</small>
-                </div>
-
-                <div class="settings-form-group">
-                    <button class="settings-btn" id="sysSettingsRefreshModels">
-                        <span class="mdi mdi-refresh elxa-icon-ui"></span> Refresh Models
-                    </button>
-                </div>
+                <div id="sysSettingsAIFields" class="settings-section"></div>
 
                 <div class="settings-separator"></div>
 
@@ -295,9 +279,6 @@ class SettingsProgram {
         const saveLLMBtn = win.querySelector('#sysSettingsSaveLLM');
         if (saveLLMBtn) saveLLMBtn.addEventListener('click', () => this._saveLLMSettings());
 
-        const refreshModelsBtn = win.querySelector('#sysSettingsRefreshModels');
-        if (refreshModelsBtn) refreshModelsBtn.addEventListener('click', () => this._refreshModels());
-
         // System tab
         const refreshDesktopBtn = win.querySelector('#sysSettingsRefreshDesktop');
         if (refreshDesktopBtn) refreshDesktopBtn.addEventListener('click', () => {
@@ -389,7 +370,7 @@ class SettingsProgram {
         const ms = this._getMessengerSettings();
         if (!ms) return;
 
-        const apiKeyEl = document.getElementById('sysSettingsApiKey');
+        this.aiForm = new AIProviderForm(document.getElementById('sysSettingsAIFields'), ms, 'settings');
         const llmEnabledEl = document.getElementById('sysSettingsLLMEnabled');
         const crossPlatformEl = document.getElementById('sysSettingsCrossPlatform');
         const historyLengthEl = document.getElementById('sysSettingsHistoryLength');
@@ -397,60 +378,12 @@ class SettingsProgram {
         const responseLengthEl = document.getElementById('sysSettingsResponseLength');
         const autoSummarizeEl = document.getElementById('sysSettingsAutoSummarize');
 
-        if (apiKeyEl) apiKeyEl.value = ms.apiKey || '';
         if (llmEnabledEl) llmEnabledEl.checked = ms.llm?.enabled ?? true;
         if (crossPlatformEl) crossPlatformEl.checked = ms.llm?.crossPlatformHistory ?? true;
         if (historyLengthEl) historyLengthEl.value = ms.llm?.historyLength ?? 25;
         if (storyEl) storyEl.value = ms.llm?.storyProgression ?? 'balanced';
         if (responseLengthEl) responseLengthEl.value = ms.llm?.responseLength ?? 'normal';
         if (autoSummarizeEl) autoSummarizeEl.checked = ms.llm?.autoSummarize ?? true;
-
-        // Populate model dropdown
-        this._populateModelDropdown(ms);
-    }
-
-    _populateModelDropdown(ms) {
-        const modelEl = document.getElementById('sysSettingsModel');
-        if (!modelEl || !ms) return;
-
-        modelEl.innerHTML = '';
-        const models = ms.availableModels || ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'];
-        models.forEach(model => {
-            const option = document.createElement('option');
-            option.value = model;
-            option.textContent = model;
-            option.selected = model === ms.selectedModel;
-            modelEl.appendChild(option);
-        });
-    }
-
-    async _refreshModels() {
-        const messenger = elxaOS.programs?.messenger;
-        if (!messenger) {
-            ElxaUI.showMessage('Messenger not available', 'error');
-            return;
-        }
-
-        const apiKey = document.getElementById('sysSettingsApiKey')?.value || messenger.settings.apiKey;
-        if (!apiKey) {
-            ElxaUI.showMessage('Please enter your API key first!', 'error');
-            return;
-        }
-
-        ElxaUI.showMessage('Refreshing available models...', 'info');
-
-        try {
-            // Temporarily set the API key on messenger so fetchAvailableModels can use it
-            messenger.settings.apiKey = apiKey;
-            await messenger.fetchAvailableModels(apiKey);
-
-            // Re-populate our dropdown with the updated list
-            this._populateModelDropdown(messenger.settings);
-            ElxaUI.showMessage('Models refreshed!', 'success');
-        } catch (error) {
-            console.error('Failed to refresh models:', error);
-            ElxaUI.showMessage('Failed to refresh models. Check your API key!', 'error');
-        }
     }
 
     _saveLLMSettings() {
@@ -461,8 +394,6 @@ class SettingsProgram {
         }
 
         // Read values from our form
-        const apiKey = document.getElementById('sysSettingsApiKey')?.value || '';
-        const selectedModel = document.getElementById('sysSettingsModel')?.value || messenger.settings.selectedModel;
         const llmEnabled = document.getElementById('sysSettingsLLMEnabled')?.checked ?? true;
         const crossPlatform = document.getElementById('sysSettingsCrossPlatform')?.checked ?? true;
         const historyLength = parseInt(document.getElementById('sysSettingsHistoryLength')?.value) || 25;
@@ -471,8 +402,7 @@ class SettingsProgram {
         const autoSummarize = document.getElementById('sysSettingsAutoSummarize')?.checked ?? true;
 
         // Write to messenger's settings object
-        messenger.settings.apiKey = apiKey;
-        messenger.settings.selectedModel = selectedModel;
+        this.aiForm.save(messenger.settings);
         messenger.settings.llm.enabled = llmEnabled;
         messenger.settings.llm.crossPlatformHistory = crossPlatform;
         messenger.settings.llm.historyLength = historyLength;
@@ -486,11 +416,6 @@ class SettingsProgram {
         // Update conversation manager if active
         if (messenger.conversationManager) {
             messenger.conversationManager.updateSettings(messenger.settings.llm);
-        }
-
-        // Sync shared LLM service
-        if (window.elxaLLM) {
-            window.elxaLLM.refreshSettings();
         }
 
         // Notify messenger (in case its settings panel is open)

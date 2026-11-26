@@ -7,7 +7,7 @@
 @import url('programs.css');
 @import url('file-manager.css');
 @import url('system/wifi.css');
-@import url('system/personalize.css');
+@import url('system/personalize.css?v=20261125-widget-scrollbar');
 @import url('system/clock-system.css');
 @import url('system/boot-system.css');
 @import url('system/cursors.css');
@@ -31,7 +31,7 @@
 @import url('programs/virus-lab.css');
 @import url('programs/browser.css');
 @import url('games/snake.css');
-@import url('games/snake-deluxe.css');
+@import url('games/snake-deluxe.css?v=20261125-scrollbars');
 @import url('games/sussy-cat.css');
 @import url('games/mail-room-mayhem.css');
 @import url('games/chess-game.css');
@@ -315,6 +315,77 @@ body {
     color: var(--menuText); /* FIXED: Use appropriate text color for inactive */
 }
 
+/* Glass affects surfaces only. Windows keep their theme's frame and geometry. */
+.transparency-effects .window,
+.transparency-effects .taskbar,
+.transparency-effects .window-titlebar {
+    background: transparent;
+}
+
+.transparency-effects .window-titlebar {
+    position: relative;
+    isolation: isolate;
+}
+
+.transparency-effects .taskbar::after,
+.transparency-effects .window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    backdrop-filter: blur(var(--window-glass-blur));
+    background: linear-gradient(125deg, rgb(255 255 255 / 18%), transparent 38%);
+}
+
+/* The taskbar's theme gradient is on ::before, immediately above the glass. */
+.transparency-effects .taskbar::after {
+    z-index: -2;
+}
+
+.transparency-effects .window > .window-content {
+    background: color-mix(in srgb, var(--windowBg) var(--shell-tint), transparent);
+}
+
+/* These nested panels share the window tint. Documents, websites, games and
+   controls keep their own surfaces and paint normally above the glass. */
+.transparency-effects .window :is(
+    .file-manager-container, .file-manager-content, .file-manager-toolbar,
+    .file-manager-container > .operations-bar, .file-manager-status, .personalize-app, .personalize-content,
+    .settings-tabs, .settings-body, .np-wrap, .np-menubar, .np-ribbon, .np-statusbar,
+    .browser-toolbar, .browser-content, .browser-sidebar
+) {
+    background: transparent;
+}
+
+.transparency-effects .taskbar::before,
+.transparency-effects .window-titlebar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--shell-tint);
+    background: var(--titlebarBg);
+}
+
+.transparency-effects .taskbar::before {
+    background: var(--taskbarBg);
+}
+
+.transparency-effects .window-titlebar.inactive::before {
+    background: var(--titlebarInactive);
+}
+
+.transparency-effects :is(.start-menu, .start-menu-submenu, .context-menu) {
+    background: color-mix(in srgb, var(--menuBg) var(--shell-tint), transparent);
+}
+
+.transparency-effects :is(.start-menu, .start-menu-submenu) {
+    backdrop-filter: blur(var(--window-glass-blur));
+}
+
 .window-title {
     flex: 1;
     overflow: hidden;
@@ -354,6 +425,44 @@ body {
     padding: 4px;
     overflow: auto;
     background: var(--windowBg); /* Use theme background */
+}
+
+/* Native scrollbar colors inherit into game menus and panels, including when
+   resizing a game makes its outer window scroll. Thumb color comes first. */
+.window[id^="window-snake-"] {
+    scrollbar-color: #74b9ff #16213e;
+}
+
+.window[id^="window-snake-deluxe-"] {
+    scrollbar-color: #707070 #d4d0c8;
+}
+
+.window[id^="window-sussy-cat-"] {
+    scrollbar-color: #7c6bae #e8e0f5;
+}
+
+.window[id^="window-scale-sweeper-"] {
+    scrollbar-color: #8aaa80 #2a3d28;
+}
+
+.window[id^="window-paddle-panic-"] {
+    scrollbar-color: #ff6b9d #12121f;
+}
+
+.window[id^="window-chess-"] {
+    scrollbar-color: #6a9fd5 #1a1a2e;
+}
+
+.window[id^="window-quacker-pond-"] {
+    scrollbar-color: #e8d5b0 #5c4a32;
+}
+
+.window[id^="window-mail-room-mayhem-"] {
+    scrollbar-color: #3e6f96 #e8ddd0;
+}
+
+.window[id^="window-game-"] {
+    scrollbar-color: #4169e1 #e6f3ff;
 }
 
 /* =================================

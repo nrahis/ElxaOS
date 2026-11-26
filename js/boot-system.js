@@ -314,13 +314,7 @@ class BootSystem {
     // Check for updates and show popup if needed
     async checkForUpdates() {
         try {
-            // Initialize update popup system if not already done
-            if (!this.updatePopup) {
-                this.updatePopup = new UpdatePopup();
-            }
-            
-            // Try to show update popup
-            const updateShown = await this.updatePopup.showUpdatePopup();
+            const updateShown = await elxaOS.updatePopup.showUpdatePopup();
             
             if (!updateShown) {
                 // No update to show, proceed to login

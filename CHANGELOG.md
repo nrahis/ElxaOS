@@ -4,6 +4,56 @@
 # When it's time to publish, pick the user-facing highlights
 # and write them up in updates.txt for the boot popup.
 
+## v5.1.0 — November 25, 2026
+
+### Release highlights since v5.0
+
+- Added a desktop widget picker with three sizes. ElxaMail previews the inbox, ElxaBooks Pro shows balances and bills, and installed copies of ElxaCalendar and SnakeTunes add schedule and playback widgets.
+- Added the ElxaStore, SnakeTunes, Pixel Studio, ElxaCalendar, Scale Sweeper, and Paddle Panic. ElxaBooks Pro gained a bill hub for manual payments and autopay.
+- Added adjustable desktop transparency, themed game scrollbars, and consistent § pricing. Notepad now preserves formatting in native notes and prompts before closing unsaved edits.
+- Messenger and Settings share provider selection for Gemini, OpenRouter, and NanoGPT.
+- The boot popup and Task Manager now use the same software release number. The login-screen version, build, and codename are player settings.
+- **For existing players** — Sign in to ElxaMail once after updating to associate your existing mailbox with your desktop user.
+
+### ElxaMail desktop widget
+
+- Small shows the unread count, Medium previews the newest unread message, and Large lists the four most recent messages. Click any size to open the inbox in Snoogle.
+- ElxaMail sign-in and widget layouts now follow the desktop user. Sign in once after upgrading to connect an existing mailbox. Mail arrivals and changes to read status update the widget automatically.
+
+### ElxaBooks Pro desktop widget
+
+- Choose Small for checking, Medium for checking, savings, and the next bill, or Large for all three accounts and up to three bills. Select the balances to open Accounts or the bills to open Bills. The widget updates as your finances change.
+- The Widgets menu scrollbar now follows the active OS color scheme, including the track, thumb, and buttons.
+
+### Game scrollbars
+
+- Each game's scrollbars use its own palette, including scrollable menus and smaller game windows. Snake Deluxe carries its beveled Windows 98 scrollbar through the level picker and results screens.
+
+### Desktop transparency
+
+- Personalize → Color Schemes adds optional frosted glass to window panels, the taskbar, the Start menu, and its flyouts. Windows retain their original corners and borders. The intensity slider previews the tint and blur live, and Apply saves the setting.
+
+### Snakes currency symbol
+
+- Prices, balances, salaries, and exchange rates now display § directly. Removed the page-wide text observer that also changed snake emojis in notes, messages, and games.
+- Updated the world currency data and AI context. Payroll still recognizes the old symbol in saved salary fields.
+
+### Notepad editing fixes
+
+- Closing an edited note now offers Save, Discard, and Cancel. New notes use Save As. Canceling or a failed save keeps the note open.
+
+- Font and size controls reflect the next character on an empty line. All 15 sizes use their displayed pixel values, including in native notes after saving and reopening.
+- Each window keeps its own editing selection and releases its document listeners on close. Formatting buttons reflect the browser's typing state.
+- Find and Replace searches the current note across adjacent inline formatting. Replace All visits the original matches once and updates the status bar after the batch.
+- Save As uses the native .enote format for names without extensions. A failed filesystem write leaves the document unsaved.
+- **User-facing highlight** — Choose the font and size before writing your first word. Give the note a name and its formatting comes back when you open it.
+
+### AI providers for Snakesia
+
+- Messenger setup, Messenger settings, and OS Settings share provider profiles for Gemini, OpenRouter, and NanoGPT. Each remembers its own key and model. Both settings screens can fetch the provider's text models on demand or accept a model ID.
+- The shared AI service reads existing Gemini credentials, updates obsolete model selections, and respects the AI responses toggle across apps. Built-in replies remain available when requests fail.
+- **User-facing highlight** — Pick which AI plays your Snakesia friends in Settings → LLM.
+
 ## Session 62 — Bill Hub + Optional Autopay (IN PROGRESS)
 
 Making ElxaBooks Pro the central bill-paying hub. Plan lives at

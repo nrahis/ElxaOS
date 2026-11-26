@@ -317,7 +317,7 @@ var MuseumSite = {
         if (typeof elxaMailSystem !== 'undefined' && elxaMailSystem.isLoggedIn && elxaMailSystem.currentUser) {
             return elxaMailSystem.currentUser.email || 'user@elxamail.ex';
         }
-        return 'user@elxamail.ex';
+        return window.ElxaMailStore?.address() || 'user@elxamail.ex';
     },
 
     _sendEmail: function(subject, body) {
@@ -354,6 +354,7 @@ var MuseumSite = {
                     if (!userData.folders.inbox) userData.folders.inbox = [];
                     userData.folders.inbox.unshift(emailData);
                     localStorage.setItem('elxaOS-mail-user-' + username, JSON.stringify(userData));
+                    window.ElxaMailStore?.notify('elxaOS-mail-user-' + username);
                     return;
                 }
             }

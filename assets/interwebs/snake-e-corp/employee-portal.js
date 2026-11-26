@@ -83,6 +83,10 @@ var EmployeePortalSystem = class {
                     if (profile.credentials &&
                         profile.credentials.username === username &&
                         profile.credentials.temporaryPassword === password) {
+                        // Read the salary unit used by older saved employee profiles.
+                        if (typeof profile.position?.salary === 'string') {
+                            profile.position.salary = profile.position.salary.replace(/(\d\s*)🐍/gu, '$1§');
+                        }
                         return profile;
                     }
                 }
@@ -826,7 +830,7 @@ var EmployeePortalSystem = class {
             html += '<div class="myjob-position-item' + (isCurrent ? ' myjob-position-current' : '') + '">' +
                 '<div class="myjob-position-info">' +
                     '<div class="myjob-position-title">' + pos.title + (isCurrent ? ' <span class="myjob-current-badge">Current</span>' : '') + '</div>' +
-                    '<div class="myjob-position-meta">' + pos.department + ' &bull; ' + snakeSalary + ' \u{1F40D}/yr</div>' +
+                    '<div class="myjob-position-meta">' + pos.department + ' &bull; ' + snakeSalary + ' §/yr</div>' +
                 '</div>';
 
             if (!isCurrent) {
@@ -846,11 +850,11 @@ var EmployeePortalSystem = class {
 
         // Confirm
         var snakeSalary = (pos.annualSalary * 2).toLocaleString();
-        if (!confirm('Transfer to ' + pos.title + '?\n\nDepartment: ' + pos.department + '\nSalary: ' + snakeSalary + ' \u{1F40D}/yr\nManager: ' + pos.manager + '\n\nYour employee ID, hire date, and pay history will be preserved.')) {
+        if (!confirm('Transfer to ' + pos.title + '?\n\nDepartment: ' + pos.department + '\nSalary: ' + snakeSalary + ' §/yr\nManager: ' + pos.manager + '\n\nYour employee ID, hire date, and pay history will be preserved.')) {
             return;
         }
 
-        var salaryDisplay = snakeSalary + ' \u{1F40D} per year';
+        var salaryDisplay = snakeSalary + ' § per year';
 
         // Update employment service
         if (empService && empService.isEmployed()) {
@@ -916,7 +920,7 @@ var EmployeePortalSystem = class {
             'Your internal transfer has been approved! Here are your new details:\n\n' +
             'Position: ' + pos.title + '\n' +
             'Department: ' + pos.department + '\n' +
-            'Salary: ' + snakeSalary + ' \u{1F40D} per year\n' +
+            'Salary: ' + snakeSalary + ' § per year\n' +
             'Reports To: ' + pos.manager + '\n\n' +
             'Your employee ID, benefits, and seniority remain unchanged. ' +
             'Please report to your new department on the next business day.\n\n' +

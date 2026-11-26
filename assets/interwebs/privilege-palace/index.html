@@ -739,7 +739,7 @@
                         const balances = window.bankSystem.getAccountBalances();
                         bankInfo.innerHTML = `
                             ✅ <strong>Logged in as:</strong> ${window.bankSystem.currentUser.firstName} ${window.bankSystem.currentUser.lastName}<br>
-                            👑 <strong>Trust Account Balance:</strong> $${balances.trust.toFixed(2)} (${(balances.trust * 2).toFixed(0)}🐍)<br>
+                            👑 <strong>Trust Account Balance:</strong> $${balances.trust.toFixed(2)} (${(balances.trust * 2).toFixed(0)}§)<br>
                             <small style="color: #666;">This account is managed by your parents for privilege purchases</small>
                         `;
                     } else {

@@ -79,6 +79,7 @@ class WidgetService {
             this.activeWidgets.forEach((inst, id) => {
                 const el = document.getElementById(id);
                 if (el) el.remove();
+                if (inst.unsubscribe) inst.unsubscribe();
                 this._unbindMusicWidgetEvents(id);
                 if (this._refreshIntervals.has(id)) {
                     clearInterval(this._refreshIntervals.get(id));
@@ -208,6 +209,7 @@ class WidgetService {
         // Remove DOM element
         const el = document.getElementById(instanceId);
         if (el) el.remove();
+        if (instance.unsubscribe) instance.unsubscribe();
 
         // Drop any music event subscriptions this widget held.
         // Without this the eventBus keeps firing into a dead widget.
@@ -347,6 +349,9 @@ class WidgetService {
         el.addEventListener('mousedown', (e) => e.stopPropagation());
 
         this._container.appendChild(el);
+        if (wt.subscribe) {
+            instance.unsubscribe = wt.subscribe(instance, () => this.refreshWidget(instance.instanceId));
+        }
 
         // Call post-render hook if exists
         if (wt.onMount) {
@@ -613,15 +618,7 @@ class WidgetService {
 
     _storageKey() {
         // Installed programs are per-user, so widgets must be too.
-        // registry.getCurrentUser() returns the username string (or null).
-        let username = null;
-        try {
-            if (typeof elxaOS !== 'undefined' && elxaOS.registry &&
-                typeof elxaOS.registry.getCurrentUser === 'function') {
-                username = elxaOS.registry.getCurrentUser();
-            }
-        } catch (err) { /* fall through to global key */ }
-
+        const username = typeof elxaOS !== 'undefined' && elxaOS.registry?.getCurrentUsername();
         return username ? 'elxaOS-widgets-' + username : 'elxaOS-widgets';
     }
 
@@ -645,7 +642,9 @@ class WidgetService {
 
     _loadState() {
         try {
-            const saved = localStorage.getItem(this._storageKey());
+            const key = this._storageKey();
+            // Older desktops stored their layout under a single shared key.
+            const saved = localStorage.getItem(key) ?? localStorage.getItem('elxaOS-widgets');
             this._savedState = saved ? JSON.parse(saved) : { widgets: [] };
         } catch (err) {
             console.error('🧩 Failed to load widget state:', err);
@@ -686,15 +685,17 @@ class WidgetService {
     // so _isWidgetAvailable() can still report false right after that event fires.
     // Retry until the installer reports ready (or we run out of patience).
     _restoreWidgetsWithRetry(attempt = 0) {
+        const saved = this._savedState.widgets;
+        if (!Array.isArray(saved) || !saved.length) return;
         const installerReady = typeof elxaOS !== 'undefined' &&
             elxaOS.installerService &&
             elxaOS.installerService.installedPrograms &&
             elxaOS.installerService.installedPrograms.size > 0;
 
-        if (installerReady) {
+        if (installerReady || attempt === 0) {
             this._restoreWidgets();
-            return;
         }
+        if (installerReady || saved.every(w => this.activeWidgets.has(w.instanceId))) return;
 
         // Give it ~6s of grace; saved widgets stay in localStorage regardless,
         // so a later registry.userLoaded will still pick them up.
@@ -796,6 +797,8 @@ class WidgetService {
     _registerBuiltinWidgets() {
         this._registerCalendarWidget();
         this._registerSnakeTunesWidget();
+        this.registerWidgetType(new ElxaBooksWidget(this.eventBus));
+        this.registerWidgetType(new ElxaMailWidget(this.eventBus));
     }
 
     _registerCalendarWidget() {

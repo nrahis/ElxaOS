@@ -361,7 +361,7 @@ class ElxaBooksProgram {
         html += '<div class="eb-card eb-card-balance">'
             + '<div class="eb-card-label">Total Balance</div>'
             + '<div class="eb-card-value ' + (totalBalance >= 0 ? 'eb-positive' : 'eb-negative') + '">'
-            + '\u{1F40D} ' + this.snk(totalBalance) + '</div>'
+            + '§ ' + this.snk(totalBalance) + '</div>'
             + '<div class="eb-card-sub">across all accounts</div></div>';
 
         html += '<div class="eb-card eb-card-score">'
@@ -371,27 +371,27 @@ class ElxaBooksProgram {
 
         html += '<div class="eb-card eb-card-obligations">'
             + '<div class="eb-card-label">Monthly Obligations</div>'
-            + '<div class="eb-card-value eb-negative">\u{1F40D} ' + this.snk(monthlyObl) + '</div>'
+            + '<div class="eb-card-value eb-negative">§ ' + this.snk(monthlyObl) + '</div>'
             + '<div class="eb-card-sub">loans, cards, recurring</div></div>';
         html += '</div>';
 
         // Second row cards
         html += '<div class="eb-summary-cards eb-grid-4">';
         html += '<div class="eb-card"><div class="eb-card-label">Checking</div>'
-            + '<div class="eb-card-value-sm">\u{1F40D} ' + this.snk(balances.checking) + '</div></div>';
+            + '<div class="eb-card-value-sm">§ ' + this.snk(balances.checking) + '</div></div>';
         html += '<div class="eb-card"><div class="eb-card-label">Savings</div>'
-            + '<div class="eb-card-value-sm">\u{1F40D} ' + this.snk(balances.savings) + '</div></div>';
+            + '<div class="eb-card-value-sm">§ ' + this.snk(balances.savings) + '</div></div>';
         html += this._renderDashboardBillsCard(billsSummary);
         html += '<div class="eb-card"><div class="eb-card-label">Employment</div>'
             + '<div class="eb-card-value-sm">' + (employed ? (empData ? empData.position : 'Employed') : 'Unemployed') + '</div>'
-            + '<div class="eb-card-sub">' + (employed && empData ? '\u{1F40D} ' + this.snk(empData.annualSalary) + '/yr' : 'No income') + '</div></div>';
+            + '<div class="eb-card-sub">' + (employed && empData ? '§ ' + this.snk(empData.annualSalary) + '/yr' : 'No income') + '</div></div>';
         html += '</div>';
 
         // Debt banner
         if (totalCCDebt > 0 || totalLoanDebt > 0) {
             html += '<div class="eb-debt-banner"><div class="eb-section-title">Outstanding Debt</div><div class="eb-debt-row">';
-            if (totalCCDebt > 0) html += '<div class="eb-debt-item"><span>Credit Card Debt</span><span class="eb-negative">\u{1F40D} ' + this.snk(totalCCDebt) + '</span></div>';
-            if (totalLoanDebt > 0) html += '<div class="eb-debt-item"><span>Loan Balances</span><span class="eb-negative">\u{1F40D} ' + this.snk(totalLoanDebt) + '</span></div>';
+            if (totalCCDebt > 0) html += '<div class="eb-debt-item"><span>Credit Card Debt</span><span class="eb-negative">§ ' + this.snk(totalCCDebt) + '</span></div>';
+            if (totalLoanDebt > 0) html += '<div class="eb-debt-item"><span>Loan Balances</span><span class="eb-negative">§ ' + this.snk(totalLoanDebt) + '</span></div>';
             html += '</div></div>';
         }
 
@@ -424,7 +424,7 @@ class ElxaBooksProgram {
                 + '<div class="eb-col-desc">' + (t.description || t.type || '\u2014') + '</div>'
                 + '<div class="eb-col-cat"><span class="eb-cat-badge">' + (t.account || '') + '</span></div>'
                 + '<div class="eb-col-amount ' + (isPos ? 'eb-positive' : 'eb-negative') + '">'
-                + (isPos ? '+' : '') + '\u{1F40D} ' + self.snk(Math.abs(t.amount))
+                + (isPos ? '+' : '') + '§ ' + self.snk(Math.abs(t.amount))
                 + '</div></div>';
         });
         return '<div class="eb-recent-list">' + rows.join('') + '</div>';
@@ -447,13 +447,13 @@ class ElxaBooksProgram {
         html += '<div class="eb-summary-cards eb-grid-3">';
         html += '<div class="eb-card eb-card-balance"><div class="eb-card-label">Checking</div>'
             + '<div class="eb-card-value ' + (balances.checking >= 0 ? 'eb-positive' : 'eb-negative') + '">'
-            + '\u{1F40D} ' + this.snk(balances.checking) + '</div>'
+            + '§ ' + this.snk(balances.checking) + '</div>'
             + '<div class="eb-card-sub">Primary account</div></div>';
         html += '<div class="eb-card eb-card-income"><div class="eb-card-label">Savings</div>'
-            + '<div class="eb-card-value eb-positive">\u{1F40D} ' + this.snk(balances.savings) + '</div>'
+            + '<div class="eb-card-value eb-positive">§ ' + this.snk(balances.savings) + '</div>'
             + '<div class="eb-card-sub">2% APR interest</div></div>';
         html += '<div class="eb-card eb-card-invoices"><div class="eb-card-label">Trust</div>'
-            + '<div class="eb-card-value">\u{1F40D} ' + this.snk(balances.trust) + '</div>'
+            + '<div class="eb-card-value">§ ' + this.snk(balances.trust) + '</div>'
             + '<div class="eb-card-sub">Protected funds</div></div>';
         html += '</div>';
 
@@ -476,7 +476,7 @@ class ElxaBooksProgram {
                     + '<div class="eb-col-desc">' + (t.description || '\u2014') + '</div>'
                     + '<div class="eb-col-cat"><span class="eb-cat-badge">' + (t.account || '') + '</span></div>'
                     + '<div class="eb-col-amount ' + (isPos ? 'eb-positive' : 'eb-negative') + '">'
-                    + (isPos ? '+' : '') + '\u{1F40D} ' + self.snk(Math.abs(t.amount))
+                    + (isPos ? '+' : '') + '§ ' + self.snk(Math.abs(t.amount))
                     + '</div></div>';
             });
             html += '</div></div>';
@@ -538,10 +538,10 @@ class ElxaBooksProgram {
             + '<div class="eb-cc-last4">\u2022\u2022\u2022\u2022 ' + (card.last4 || '????') + '</div></div>';
         html += '<div class="eb-cc-balance">'
             + '<div class="eb-cc-balance-label">Balance</div>'
-            + '<div class="eb-cc-balance-value">\u{1F40D} ' + this.snk(card.balance) + '</div></div>';
+            + '<div class="eb-cc-balance-value">§ ' + this.snk(card.balance) + '</div></div>';
         html += '<div class="eb-cc-details">'
-            + '<div class="eb-cc-detail"><span>Limit</span><span>\u{1F40D} ' + this.snk(card.creditLimit) + '</span></div>'
-            + '<div class="eb-cc-detail"><span>Available</span><span>\u{1F40D} ' + this.snk(card.creditLimit - card.balance) + '</span></div>'
+            + '<div class="eb-cc-detail"><span>Limit</span><span>§ ' + this.snk(card.creditLimit) + '</span></div>'
+            + '<div class="eb-cc-detail"><span>Available</span><span>§ ' + this.snk(card.creditLimit - card.balance) + '</span></div>'
             + '<div class="eb-cc-detail"><span>APR</span><span>' + card.apr + '%</span></div>'
             + '<div class="eb-cc-detail"><span>Utilization</span><span style="color: ' + utilColor + '">' + utilPct + '%</span></div></div>';
         html += '<div class="eb-cc-util-track"><div class="eb-cc-util-fill" style="width: ' + Math.min(utilPct, 100) + '%; background: ' + utilColor + '"></div></div>';
@@ -564,7 +564,7 @@ class ElxaBooksProgram {
 
         var maxSnakes = this.snk(card.balance);
         var result = await ElxaUI.showInputDialog(
-            'Pay toward ' + (card.name || card.tier) + ' (balance: \u{1F40D} ' + maxSnakes + ')\nEnter amount in snakes:',
+            'Pay toward ' + (card.name || card.tier) + ' (balance: § ' + maxSnakes + ')\nEnter amount in snakes:',
             'Credit Card Payment',
             maxSnakes
         );
@@ -580,7 +580,7 @@ class ElxaBooksProgram {
         try {
             var payResult = await this.fin.payCredit(cardId, usdAmount);
             if (payResult && payResult.success) {
-                ElxaUI.showMessage('Paid \u{1F40D} ' + snakeAmount.toFixed(2) + ' toward ' + (card.name || card.tier) + '!', 'success');
+                ElxaUI.showMessage('Paid § ' + snakeAmount.toFixed(2) + ' toward ' + (card.name || card.tier) + '!', 'success');
             } else {
                 ElxaUI.showMessage(payResult ? payResult.message : 'Payment failed', 'warning');
             }
@@ -627,9 +627,9 @@ class ElxaBooksProgram {
             + '<span class="eb-status-badge eb-status-sent">' + loan.status + '</span></div>';
 
         html += '<div class="eb-loan-details">'
-            + '<div class="eb-loan-detail"><span>Original Amount</span><span>\u{1F40D} ' + this.snk(loan.amount) + '</span></div>'
-            + '<div class="eb-loan-detail"><span>Remaining</span><span class="eb-negative">\u{1F40D} ' + this.snk(loan.remainingBalance) + '</span></div>'
-            + '<div class="eb-loan-detail"><span>Monthly Payment</span><span>\u{1F40D} ' + this.snk(loan.monthlyPayment) + '</span></div>'
+            + '<div class="eb-loan-detail"><span>Original Amount</span><span>§ ' + this.snk(loan.amount) + '</span></div>'
+            + '<div class="eb-loan-detail"><span>Remaining</span><span class="eb-negative">§ ' + this.snk(loan.remainingBalance) + '</span></div>'
+            + '<div class="eb-loan-detail"><span>Monthly Payment</span><span>§ ' + this.snk(loan.monthlyPayment) + '</span></div>'
             + '<div class="eb-loan-detail"><span>Interest Rate</span><span>' + loan.interestRate + '%</span></div>'
             + '<div class="eb-loan-detail"><span>Progress</span><span>' + loan.paidMonths + '/' + loan.termMonths + ' months</span></div>'
             + '<div class="eb-loan-detail"><span>Missed Payments</span><span class="' + (loan.missedPayments > 0 ? 'eb-negative' : '') + '">' + loan.missedPayments + '</span></div>'
@@ -655,7 +655,7 @@ class ElxaBooksProgram {
         var paymentSnakes = this.snk(loan.monthlyPayment);
         var confirmed = await ElxaUI.showConfirmDialog({
             title: 'Extra Loan Payment',
-            message: 'Make an extra payment of \u{1F40D} ' + paymentSnakes + ' toward your ' + loan.type + ' loan?',
+            message: 'Make an extra payment of § ' + paymentSnakes + ' toward your ' + loan.type + ' loan?',
             confirmText: 'Pay',
             cancelText: 'Cancel'
         });
@@ -750,17 +750,17 @@ class ElxaBooksProgram {
         if (summary.shortfall > 0) {
             return '<div class="eb-bill-banner eb-bill-banner-danger">'
                 + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('alert')
-                + ' You\'re \u{1F40D} ' + this.snk(summary.shortfall) + ' short this month</div>'
-                + '<div class="eb-bill-banner-sub">Bills total \u{1F40D} ' + this.snk(summary.totalOwed)
-                + ', but checking only has \u{1F40D} ' + this.snk(summary.checkingBalance) + '.</div>'
+                + ' You\'re § ' + this.snk(summary.shortfall) + ' short this month</div>'
+                + '<div class="eb-bill-banner-sub">Bills total § ' + this.snk(summary.totalOwed)
+                + ', but checking only has § ' + this.snk(summary.checkingBalance) + '.</div>'
                 + '</div>';
         }
 
         return '<div class="eb-bill-banner eb-bill-banner-ok">'
             + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('check')
             + ' You can cover everything this month</div>'
-            + '<div class="eb-bill-banner-sub">Bills total \u{1F40D} ' + this.snk(summary.totalOwed)
-            + ' \u2014 checking has \u{1F40D} ' + this.snk(summary.checkingBalance) + '.</div>'
+            + '<div class="eb-bill-banner-sub">Bills total § ' + this.snk(summary.totalOwed)
+            + ' \u2014 checking has § ' + this.snk(summary.checkingBalance) + '.</div>'
             + '</div>';
     }
 
@@ -790,16 +790,16 @@ class ElxaBooksProgram {
         html += '</div>';
 
         html += '<div class="eb-bill-right">';
-        html += '<div class="eb-bill-amount">\u{1F40D} ' + this.snk(b.amount) + '</div>';
+        html += '<div class="eb-bill-amount">§ ' + this.snk(b.amount) + '</div>';
         if (b.arrears > 0) {
-            html += '<div class="eb-bill-fee">+ \u{1F40D} ' + this.snk(b.arrears)
+            html += '<div class="eb-bill-fee">+ § ' + this.snk(b.arrears)
                 + ' behind (' + b.missedPayments + ' mo)</div>';
         }
         if (b.lateFee > 0) {
-            html += '<div class="eb-bill-fee">+ \u{1F40D} ' + this.snk(b.lateFee) + ' late fee</div>';
+            html += '<div class="eb-bill-fee">+ § ' + this.snk(b.lateFee) + ' late fee</div>';
         }
         if (b.creditBalance > 0) {
-            html += '<div class="eb-bill-fee">\u2212 \u{1F40D} ' + this.snk(b.creditBalance)
+            html += '<div class="eb-bill-fee">\u2212 § ' + this.snk(b.creditBalance)
                 + ' credit</div>';
         }
         html += '<button class="eb-autopay-toggle' + (b.autopay ? ' eb-autopay-on' : '') + '"'
@@ -866,7 +866,7 @@ class ElxaBooksProgram {
             return '<div class="eb-bill-banner eb-bill-banner-danger">'
                 + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('alert')
                 + ' ' + n + ' overdue bill' + (n !== 1 ? 's' : '')
-                + ' \u2014 \u{1F40D} ' + this.snk(summary.totalOverdue) + '</div>'
+                + ' \u2014 § ' + this.snk(summary.totalOverdue) + '</div>'
                 + '<div class="eb-bill-banner-sub">Missed payments have consequences. '
                 + 'Open Bills to catch up.</div>'
                 + '</div>';
@@ -876,9 +876,9 @@ class ElxaBooksProgram {
         if (summary.shortfall > 0) {
             return '<div class="eb-bill-banner eb-bill-banner-danger">'
                 + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('alert')
-                + ' You\'re \u{1F40D} ' + this.snk(summary.shortfall) + ' short this month</div>'
-                + '<div class="eb-bill-banner-sub">Bills total \u{1F40D} ' + this.snk(summary.totalOwed)
-                + ', but checking only has \u{1F40D} ' + this.snk(summary.checkingBalance) + '.</div>'
+                + ' You\'re § ' + this.snk(summary.shortfall) + ' short this month</div>'
+                + '<div class="eb-bill-banner-sub">Bills total § ' + this.snk(summary.totalOwed)
+                + ', but checking only has § ' + this.snk(summary.checkingBalance) + '.</div>'
                 + '</div>';
         }
 
@@ -899,11 +899,11 @@ class ElxaBooksProgram {
 
         if (summary.overdueCount > 0) {
             cls = ' eb-negative';
-            value = '\u{1F40D} ' + this.snk(summary.totalOverdue);
+            value = '§ ' + this.snk(summary.totalOverdue);
             sub = summary.overdueCount + ' overdue';
         } else if (summary.dueCount > 0) {
             cls = '';
-            value = '\u{1F40D} ' + this.snk(summary.totalDue);
+            value = '§ ' + this.snk(summary.totalDue);
             sub = summary.dueCount + ' due this month';
         } else {
             cls = ' eb-positive';
@@ -950,27 +950,27 @@ class ElxaBooksProgram {
         if (bill.monthsOwed > 1 && !accruesInBalance) {
             msg += '<b>You\'re ' + bill.missedPayments + ' month'
                 + (bill.missedPayments === 1 ? '' : 's') + ' behind.</b><br>'
-                + bill.monthsOwed + ' months owed \u00D7 \u{1F40D} ' + this.snk(bill.amount)
-                + ' = \u{1F40D} ' + this.snk(bill.monthsOwed * bill.amount) + '<br>';
+                + bill.monthsOwed + ' months owed \u00D7 § ' + this.snk(bill.amount)
+                + ' = § ' + this.snk(bill.monthsOwed * bill.amount) + '<br>';
         } else if (bill.monthsOwed > 1) {
             msg += '<b>You\'re ' + bill.missedPayments + ' month'
                 + (bill.missedPayments === 1 ? '' : 's') + ' behind.</b><br>'
                 + 'Late fees are already added to your card balance.<br>'
                 + 'This minimum clears <b>one</b> missed month.<br>';
         } else {
-            msg += 'Amount: \u{1F40D} ' + this.snk(bill.amount) + '<br>';
+            msg += 'Amount: § ' + this.snk(bill.amount) + '<br>';
         }
         if (bill.lateFee > 0) {
-            msg += 'Late fee: \u{1F40D} ' + this.snk(bill.lateFee) + ' (charged once)<br>';
+            msg += 'Late fee: § ' + this.snk(bill.lateFee) + ' (charged once)<br>';
         }
         if (bill.creditBalance > 0) {
-            msg += 'Credit applied: \u2212 \u{1F40D} ' + this.snk(bill.creditBalance) + '<br>';
+            msg += 'Credit applied: \u2212 § ' + this.snk(bill.creditBalance) + '<br>';
         }
-        msg += '<b>Total to clear: \u{1F40D} ' + this.snk(bill.totalIfPaidNow) + '</b>';
+        msg += '<b>Total to clear: § ' + this.snk(bill.totalIfPaidNow) + '</b>';
 
         var after = this._accountBalanceFor(bill.sourceAccount) - bill.totalIfPaidNow;
         if (bill.canPayInFull) {
-            msg += '<br><br>From ' + bill.sourceAccount + ' \u2014 you\'ll have \u{1F40D} '
+            msg += '<br><br>From ' + bill.sourceAccount + ' \u2014 you\'ll have § '
                 + this.snk(Math.max(0, after)) + ' left.';
             if (bill.missedPayments > 0) {
                 // For cards, canPayInFull just means "can afford one minimum" —
@@ -986,7 +986,7 @@ class ElxaBooksProgram {
             // Can't clear it all. Offer the one-month catch-up instead —
             // never a dead end.
             msg += '<br><br>You can\'t cover all of that right now, but paying '
-                + '<b>one month (\u{1F40D} ' + this.snk(bill.minimumPayment) + ')</b> '
+                + '<b>one month (§ ' + this.snk(bill.minimumPayment) + ')</b> '
                 + 'clears one missed payment and pushes back '
                 + (bill.consequence || 'trouble') + '.';
         }
@@ -996,8 +996,8 @@ class ElxaBooksProgram {
             title: 'Pay Bill',
             message: msg,
             confirmText: payFull
-                ? 'Pay \u{1F40D} ' + this.snk(bill.totalIfPaidNow)
-                : 'Pay 1 Month (\u{1F40D} ' + this.snk(bill.minimumPayment) + ')',
+                ? 'Pay § ' + this.snk(bill.totalIfPaidNow)
+                : 'Pay 1 Month (§ ' + this.snk(bill.minimumPayment) + ')',
             cancelText: 'Cancel'
         });
         if (!confirmed) return;
@@ -1064,16 +1064,16 @@ class ElxaBooksProgram {
             return s + (b._partial ? b.minimumPayment : b.totalIfPaidNow);
         }, 0);
         var msg = 'Pay ' + willPay.length + ' bill' + (willPay.length === 1 ? '' : 's')
-            + ' for \u{1F40D} ' + this.snk(total) + ' total?<br><br>';
+            + ' for § ' + this.snk(total) + ' total?<br><br>';
         willPay.forEach(function(b) {
             var amt = b._partial ? b.minimumPayment : b.totalIfPaidNow;
-            msg += '\u2022 ' + b.label + ' \u2014 \u{1F40D} ' + self.snk(amt)
+            msg += '\u2022 ' + b.label + ' \u2014 § ' + self.snk(amt)
                 + (b._partial ? ' <i>(1 month of ' + b.monthsOwed + ')</i>' : '') + '<br>';
         });
         if (willSkip.length > 0) {
             msg += '<br>Not enough money for:<br>';
             willSkip.forEach(function(b) {
-                msg += '\u2022 ' + b.label + ' \u2014 \u{1F40D} ' + self.snk(b.minimumPayment) + '<br>';
+                msg += '\u2022 ' + b.label + ' \u2014 § ' + self.snk(b.minimumPayment) + '<br>';
             });
         }
 
@@ -1201,7 +1201,7 @@ class ElxaBooksProgram {
             if (activeSubs.length > 0) {
                 html += '<div class="eb-sub-total-banner">'
                     + '<span>Active Subscriptions: ' + activeSubs.length + '</span>'
-                    + '<span>Monthly Total: <strong class="eb-negative">\u{1F40D} ' + self.snk(totalMonthly) + '</strong></span></div>';
+                    + '<span>Monthly Total: <strong class="eb-negative">§ ' + self.snk(totalMonthly) + '</strong></span></div>';
                 html += '<div class="eb-sub-list">';
                 activeSubs.forEach(function(sub) {
                     html += '<div class="eb-sub-card">'
@@ -1210,7 +1210,7 @@ class ElxaBooksProgram {
                         + '<div class="eb-sub-provider">' + (sub.provider || 'Unknown') + '</div>'
                         + (sub.perks ? '<div class="eb-sub-perks">' + sub.perks + '</div>' : '')
                         + '</div>'
-                        + '<div class="eb-sub-cost">\u{1F40D} ' + self.snk(sub.monthlyRate) + '/mo</div>'
+                        + '<div class="eb-sub-cost">§ ' + self.snk(sub.monthlyRate) + '/mo</div>'
                         + '<button class="eb-btn-sm eb-btn-red" data-action="cancel-sub" data-id="' + sub.id + '">Cancel</button>'
                         + '</div>';
                 });
@@ -1240,7 +1240,7 @@ class ElxaBooksProgram {
 
         var confirmed = await ElxaUI.showConfirmDialog({
             title: 'Cancel Subscription',
-            message: 'Cancel your ' + sub.name + ' subscription (\u{1F40D} ' + this.snk(sub.monthlyRate) + '/mo)?',
+            message: 'Cancel your ' + sub.name + ' subscription (§ ' + this.snk(sub.monthlyRate) + '/mo)?',
             confirmText: 'Cancel Subscription',
             cancelText: 'Keep It',
             confirmClass: 'elxa-dialog-btn-danger'
@@ -1277,8 +1277,8 @@ class ElxaBooksProgram {
         } else {
             html += '<div class="eb-tax-summary"><div class="eb-card">'
                 + '<div class="eb-card-label">Total Annual Property Tax</div>'
-                + '<div class="eb-card-value eb-negative">\u{1F40D} ' + self.snk(totalAnnualTax) + '</div>'
-                + '<div class="eb-card-sub">\u{1F40D} ' + self.snk(totalAnnualTax / 12) + '/month</div></div></div>';
+                + '<div class="eb-card-value eb-negative">§ ' + self.snk(totalAnnualTax) + '</div>'
+                + '<div class="eb-card-sub">§ ' + self.snk(totalAnnualTax / 12) + '/month</div></div></div>';
 
             html += '<div class="eb-section-title">Property Tax Obligations</div>';
             html += '<div class="eb-tax-list">';
@@ -1294,11 +1294,11 @@ class ElxaBooksProgram {
                 html += '</div>';
 
                 html += '<div class="eb-tax-details">'
-                    + '<div class="eb-tax-detail"><span>Property Value</span><span>\u{1F40D} ' + self.snk(p.currentValue || p.purchasePrice) + '</span></div>'
+                    + '<div class="eb-tax-detail"><span>Property Value</span><span>§ ' + self.snk(p.currentValue || p.purchasePrice) + '</span></div>'
                     + '<div class="eb-tax-detail"><span>Tax Rate</span><span>' + ((p.taxRate || 0) * 100).toFixed(1) + '%</span></div>'
-                    + '<div class="eb-tax-detail"><span>Annual Tax</span><span>\u{1F40D} ' + self.snk(p.annualTax || 0) + '</span></div>'
-                    + '<div class="eb-tax-detail"><span>Monthly Tax</span><span>\u{1F40D} ' + self.snk(p.monthlyTax || 0) + '</span></div>'
-                    + '<div class="eb-tax-detail"><span>Total Paid</span><span class="eb-positive">\u{1F40D} ' + self.snk(p.totalTaxPaid || 0) + '</span></div></div>';
+                    + '<div class="eb-tax-detail"><span>Annual Tax</span><span>§ ' + self.snk(p.annualTax || 0) + '</span></div>'
+                    + '<div class="eb-tax-detail"><span>Monthly Tax</span><span>§ ' + self.snk(p.monthlyTax || 0) + '</span></div>'
+                    + '<div class="eb-tax-detail"><span>Total Paid</span><span class="eb-positive">§ ' + self.snk(p.totalTaxPaid || 0) + '</span></div></div>';
 
                 if (p.taxesMissed >= 2) {
                     html += '<div class="eb-tax-warning">Warning: 3 consecutive missed payments will result in a tax lien!</div>';
@@ -1359,7 +1359,7 @@ class ElxaBooksProgram {
         var self = this;
 
         var html = '<div class="eb-bk-balance-bar">'
-            + '<span>Book Balance: <strong class="' + (balance >= 0 ? 'eb-positive' : 'eb-negative') + '">\u{1F40D} ' + balance.toFixed(2) + '</strong></span>'
+            + '<span>Book Balance: <strong class="' + (balance >= 0 ? 'eb-positive' : 'eb-negative') + '">§ ' + balance.toFixed(2) + '</strong></span>'
             + '<button class="eb-btn-sm eb-btn-gray" data-action="set-balance">' + ElxaIcons.renderAction('settings') + ' Set Starting Balance</button></div>';
 
         if (sorted.length === 0) {
@@ -1419,12 +1419,12 @@ class ElxaBooksProgram {
         html += '<div class="eb-invoice-details-row">'
             + '<div><strong>Bill To:</strong> ' + inv.to + '</div>'
             + '<div><strong>Date:</strong> ' + this.formatDate(inv.createdDate) + '</div>'
-            + '<div><strong>Total:</strong> \u{1F40D} ' + inv.total.toFixed(2) + '</div></div>';
+            + '<div><strong>Total:</strong> § ' + inv.total.toFixed(2) + '</div></div>';
 
         html += '<div class="eb-invoice-items">';
         inv.items.forEach(function(item) {
             html += '<div class="eb-invoice-item-row"><span>' + item.description + '</span>'
-                + '<span>\u{1F40D} ' + item.amount.toFixed(2) + '</span></div>';
+                + '<span>§ ' + item.amount.toFixed(2) + '</span></div>';
         });
         html += '</div>';
 
@@ -1476,20 +1476,20 @@ class ElxaBooksProgram {
         html += '<div class="eb-report-section"><div class="eb-section-title">Net Worth</div>';
         html += '<div class="eb-pnl-grid">';
         html += '<div class="eb-pnl-item eb-pnl-income"><div class="eb-pnl-label">Total Assets</div>'
-            + '<div class="eb-pnl-value eb-positive">\u{1F40D} ' + self.snk(totalBalance) + '</div></div>';
+            + '<div class="eb-pnl-value eb-positive">§ ' + self.snk(totalBalance) + '</div></div>';
         html += '<div class="eb-pnl-item eb-pnl-expense"><div class="eb-pnl-label">Total Debt</div>'
-            + '<div class="eb-pnl-value eb-negative">\u{1F40D} ' + self.snk(totalCCDebt + totalLoanDebt) + '</div></div>';
+            + '<div class="eb-pnl-value eb-negative">§ ' + self.snk(totalCCDebt + totalLoanDebt) + '</div></div>';
         html += '<div class="eb-pnl-item eb-pnl-net"><div class="eb-pnl-label">Net Worth</div>'
-            + '<div class="eb-pnl-value ' + (netWorth >= 0 ? 'eb-positive' : 'eb-negative') + '">\u{1F40D} ' + self.snk(netWorth) + '</div></div>';
+            + '<div class="eb-pnl-value ' + (netWorth >= 0 ? 'eb-positive' : 'eb-negative') + '">§ ' + self.snk(netWorth) + '</div></div>';
         html += '</div></div>';
 
         // Recurring payments
         if (recurring.length > 0) {
-            html += '<div class="eb-report-section"><div class="eb-section-title">Monthly Recurring Payments (\u{1F40D} ' + self.snk(totalRecurring) + '/mo)</div>';
+            html += '<div class="eb-report-section"><div class="eb-section-title">Monthly Recurring Payments (§ ' + self.snk(totalRecurring) + '/mo)</div>';
             html += '<div class="eb-recurring-list">';
             recurring.forEach(function(r) {
                 html += '<div class="eb-recurring-row"><span>' + r.description + '</span>'
-                    + '<span>\u{1F40D} ' + self.snk(r.amount) + '/mo</span></div>';
+                    + '<span>§ ' + self.snk(r.amount) + '/mo</span></div>';
             });
             html += '</div></div>';
         }
@@ -1498,11 +1498,11 @@ class ElxaBooksProgram {
         html += '<div class="eb-report-section"><div class="eb-section-title">Business Bookkeeping (Manual)</div>';
         html += '<div class="eb-pnl-grid">';
         html += '<div class="eb-pnl-item eb-pnl-income"><div class="eb-pnl-label">Total Income</div>'
-            + '<div class="eb-pnl-value eb-positive">\u{1F40D} ' + bkTotals.income.toFixed(2) + '</div></div>';
+            + '<div class="eb-pnl-value eb-positive">§ ' + bkTotals.income.toFixed(2) + '</div></div>';
         html += '<div class="eb-pnl-item eb-pnl-expense"><div class="eb-pnl-label">Total Expenses</div>'
-            + '<div class="eb-pnl-value eb-negative">\u{1F40D} ' + bkTotals.expense.toFixed(2) + '</div></div>';
+            + '<div class="eb-pnl-value eb-negative">§ ' + bkTotals.expense.toFixed(2) + '</div></div>';
         html += '<div class="eb-pnl-item eb-pnl-net"><div class="eb-pnl-label">Net Profit</div>'
-            + '<div class="eb-pnl-value ' + (bkTotals.net >= 0 ? 'eb-positive' : 'eb-negative') + '">\u{1F40D} ' + bkTotals.net.toFixed(2) + '</div></div>';
+            + '<div class="eb-pnl-value ' + (bkTotals.net >= 0 ? 'eb-positive' : 'eb-negative') + '">§ ' + bkTotals.net.toFixed(2) + '</div></div>';
         html += '</div></div>';
 
         html += this._renderCategoryReport('Income by Category', byCategory.income, bkTotals.income);
@@ -1525,7 +1525,7 @@ class ElxaBooksProgram {
             html += '<div class="eb-bar-row">'
                 + '<div class="eb-bar-label">' + cat + '</div>'
                 + '<div class="eb-bar-track"><div class="eb-bar-fill" style="width: ' + pct + '%"></div></div>'
-                + '<div class="eb-bar-value">\u{1F40D} ' + val.toFixed(2) + ' (' + share + '%)</div></div>';
+                + '<div class="eb-bar-value">§ ' + val.toFixed(2) + ' (' + share + '%)</div></div>';
         });
         html += '</div></div>';
         return html;
@@ -1545,7 +1545,7 @@ class ElxaBooksProgram {
 
         var html = '<div class="eb-page-header"><h2>' + (isIncome ? 'Record Income' : 'Record Expense') + '</h2></div>';
         html += '<div class="eb-form-card">';
-        html += '<div class="eb-form-row"><label class="eb-label">Amount (in snakes \u{1F40D})</label>'
+        html += '<div class="eb-form-row"><label class="eb-label">Amount (in snakes §)</label>'
             + '<input type="number" class="eb-input" id="eb-txn-amount-' + windowId + '" placeholder="0.00" step="0.01" min="0"></div>';
         html += '<div class="eb-form-row"><label class="eb-label">Description</label>'
             + '<input type="text" class="eb-input" id="eb-txn-desc-' + windowId + '" placeholder="' + (isIncome ? 'What did you earn money for?' : 'What did you buy?') + '"></div>';
@@ -1591,7 +1591,7 @@ class ElxaBooksProgram {
             return;
         }
         if (type === 'expense' && amount > this.calculateBalance()) {
-            ElxaUI.showMessage('Not enough snakes! You only have \u{1F40D} ' + this.calculateBalance().toFixed(2), 'warning');
+            ElxaUI.showMessage('Not enough snakes! You only have § ' + this.calculateBalance().toFixed(2), 'warning');
             return;
         }
 
@@ -1608,8 +1608,8 @@ class ElxaBooksProgram {
         this.renderBookkeeping(windowId);
         ElxaUI.showMessage(
             type === 'income'
-                ? 'Earned \u{1F40D} ' + amount.toFixed(2) + ' \u2014 nice work!'
-                : 'Spent \u{1F40D} ' + amount.toFixed(2) + ' on ' + desc,
+                ? 'Earned § ' + amount.toFixed(2) + ' \u2014 nice work!'
+                : 'Spent § ' + amount.toFixed(2) + ' on ' + desc,
             type === 'income' ? 'success' : 'info'
         );
     }
@@ -1733,7 +1733,7 @@ class ElxaBooksProgram {
 
         this.saveData();
         this.renderBookkeeping(windowId);
-        ElxaUI.showMessage('Invoice for \u{1F40D} ' + total.toFixed(2) + ' created!', 'success');
+        ElxaUI.showMessage('Invoice for § ' + total.toFixed(2) + ' created!', 'success');
     }
 
     sendInvoice(id, windowId) {
@@ -1751,7 +1751,7 @@ class ElxaBooksProgram {
 
         var confirmed = await ElxaUI.showConfirmDialog({
             title: 'Confirm Payment',
-            message: 'Mark invoice to ' + inv.to + ' as paid? This will add \u{1F40D} ' + inv.total.toFixed(2) + ' to your income.',
+            message: 'Mark invoice to ' + inv.to + ' as paid? This will add § ' + inv.total.toFixed(2) + ' to your income.',
             confirmText: 'Mark Paid',
             cancelText: 'Cancel'
         });
@@ -1771,7 +1771,7 @@ class ElxaBooksProgram {
 
         this.saveData();
         this.renderCurrentView(windowId);
-        ElxaUI.showMessage(inv.to + ' paid \u{1F40D} ' + inv.total.toFixed(2) + '!', 'success');
+        ElxaUI.showMessage(inv.to + ' paid § ' + inv.total.toFixed(2) + '!', 'success');
     }
 
     async deleteInvoice(id, windowId) {
@@ -1809,7 +1809,7 @@ class ElxaBooksProgram {
         this.data.startingBalance = amount;
         this.saveData();
         this.renderCurrentView(windowId);
-        ElxaUI.showMessage('Starting balance set to \u{1F40D} ' + amount.toFixed(2), 'success');
+        ElxaUI.showMessage('Starting balance set to § ' + amount.toFixed(2), 'success');
     }
 
     // =====================================================================

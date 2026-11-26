@@ -1194,6 +1194,7 @@ class FinanceNotificationService {
 
             userData.folders.inbox.unshift(emailData);
             localStorage.setItem('elxaOS-mail-user-' + username, JSON.stringify(userData));
+            window.ElxaMailStore?.notify('elxaOS-mail-user-' + username);
             return true;
         } catch (error) {
             console.error('📨 Failed to inject finance email to storage:', error);
@@ -1223,7 +1224,7 @@ class FinanceNotificationService {
             return elxaMailSystem.currentUser.email || 'user@elxamail.ex';
         }
         // Fallback
-        return 'user@elxamail.ex';
+        return window.ElxaMailStore?.address() || 'user@elxamail.ex';
     }
 
     /**

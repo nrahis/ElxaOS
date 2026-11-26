@@ -85,6 +85,7 @@ class WindowManager {
         this.windows.set(id, {
             element: window,
             title: title,
+            beforeClose: options.beforeClose,
             minimized: false,
             maximized: false,
             // Store original dimensions for restore functionality
@@ -192,9 +193,18 @@ class WindowManager {
         }
     }
 
-    closeWindow(id) {
+    async closeWindow(id) {
         const windowData = this.windows.get(id);
         if (windowData) {
+            if (windowData.beforeClose) {
+                if (windowData.closing) return;
+                windowData.closing = true;
+                try {
+                    if (!await windowData.beforeClose()) return;
+                } finally {
+                    windowData.closing = false;
+                }
+            }
             windowData.element.remove();
             this.windows.delete(id);
             this.removeFromTaskbar(id);

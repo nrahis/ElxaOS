@@ -3,7 +3,7 @@
 // =================================
 // Rich text editor with menu bar, formatting ribbon, find & replace,
 // zoom, alignment, lists, and proper file management.
-// Still uses document.execCommand() — deprecated but functional everywhere.
+// Uses native contenteditable commands to preserve the browser editing history.
 
 class NotepadProgram {
     constructor(windowManager, fileSystem, eventBus) {
@@ -14,6 +14,12 @@ class NotepadProgram {
 
         // Per-window state keyed by windowId
         this.docs = new Map();
+        this.eventBus.on('window.closed', ({ id }) => {
+            const doc = this.docs.get(id);
+            if (!doc) return;
+            doc.listeners.abort();
+            this.docs.delete(id);
+        });
 
         // Fonts & sizes available in dropdowns
         this.fonts = [
@@ -52,9 +58,13 @@ class NotepadProgram {
             filename: filename,
             path: path || ['root', 'Documents'],
             saved: !!filename,
+            dirty: false,
             hasFormatting: false,
             zoom: 100,
-            findOpen: false
+            listeners: new AbortController(),
+            caret: null,
+            pendingSize: null,
+            redoSizes: []
         });
 
         const html = this._buildUI(wid);
@@ -62,7 +72,7 @@ class NotepadProgram {
             wid,
             ElxaIcons.render('notepad', 'ui') + ' ' + title,
             html,
-            { width: '920px', height: '680px', x: '60px', y: '40px' }
+            { width: '920px', height: '680px', x: '60px', y: '40px', beforeClose: () => this._confirmClose(wid) }
         );
 
         this._bind(wid);
@@ -72,6 +82,7 @@ class NotepadProgram {
         // Focus editor
         const el = this._el(wid);
         if (el) el.querySelector('.np-editor').focus();
+        this._updateToolbar(wid);
 
         return wid;
     }
@@ -285,15 +296,24 @@ class NotepadProgram {
             });
         });
 
-        // Close menus on click outside
-        const closeMenus = (e) => {
-            if (!e.target.closest('.np-menu')) {
-                wrap.querySelectorAll('.np-dropdown.open').forEach(d => d.classList.remove('open'));
-            }
-        };
-        document.addEventListener('click', closeMenus);
-        this.eventBus.on('window.closed', (data) => {
-            if (data.id === wid) document.removeEventListener('click', closeMenus);
+        document.addEventListener('click', (event) => {
+            const menu = event.target.closest('.np-menu');
+            wrap.querySelectorAll('.np-dropdown.open').forEach(open => {
+                if (!menu?.contains(open)) open.classList.remove('open');
+            });
+            const palette = event.target.closest('.np-color-wrap');
+            wrap.querySelectorAll('.np-palette.open').forEach(open => {
+                if (!palette?.contains(open)) open.classList.remove('open');
+            });
+        }, { signal: doc.listeners.signal });
+
+        // Keep the last selection in this note when a ribbon control takes focus.
+        editor.addEventListener('blur', () => {
+            const range = this._editorRange(editor);
+            if (range) doc.caret = range.cloneRange();
+        });
+        wrap.querySelectorAll('.np-menu-label, .np-menu-item, .np-swatch').forEach(item => {
+            item.addEventListener('mousedown', event => event.preventDefault());
         });
 
         // Menu item clicks
@@ -314,61 +334,45 @@ class NotepadProgram {
         // ---- Ribbon: alignment ----
         wrap.querySelectorAll('.np-rbtn[data-align]').forEach(btn => {
             btn.addEventListener('click', () => {
-                document.execCommand(btn.dataset.align, false, null);
-                this._updateToolbar(wid);
-                this._markDirty(wid);
+                this._execCmd(wid, btn.dataset.align);
             });
         });
 
-        // ---- Ribbon: font select ----
         const fontSel = wrap.querySelector('.np-font-sel');
-        fontSel.addEventListener('focus', () => { this._savedRange = this._saveSelection(); });
-        fontSel.addEventListener('change', () => {
-            this._restoreSelection(this._savedRange);
-            document.execCommand('fontName', false, fontSel.value);
-            this._savedRange = null;
-            this._markDirty(wid);
-            this._updateToolbar(wid);
-        });
-
-        // ---- Ribbon: size select ----
+        fontSel.addEventListener('change', () => this._execCmd(wid, 'fontName', fontSel.value));
         const sizeSel = wrap.querySelector('.np-size-sel');
-        sizeSel.addEventListener('focus', () => { this._savedRange = this._saveSelection(); });
-        sizeSel.addEventListener('change', () => {
-            this._restoreSelection(this._savedRange);
-            document.execCommand('fontSize', false, this._pxToHtmlSize(parseInt(sizeSel.value)));
-            this._savedRange = null;
-            this._markDirty(wid);
-            this._updateToolbar(wid);
-        });
+        sizeSel.addEventListener('change', () => this._setFontSize(wid, Number(sizeSel.value)));
 
-        // ---- Ribbon: color palettes ----
-        this._bindPalette(wrap, '.np-text-color-btn', '.np-text-palette', (color) => {
-            document.execCommand('foreColor', false, color);
-            this._markDirty(wid);
-        });
-        this._bindPalette(wrap, '.np-hl-color-btn', '.np-hl-palette', (color) => {
-            if (color === 'transparent') {
-                document.execCommand('hiliteColor', false, 'transparent');
-                document.execCommand('backColor', false, 'transparent');
-            } else {
-                document.execCommand('hiliteColor', false, color);
-            }
-            this._markDirty(wid);
-        });
+        this._bindPalette(wrap, '.np-text-color-btn', '.np-text-palette',
+            color => this._execCmd(wid, 'foreColor', color));
+        this._bindPalette(wrap, '.np-hl-color-btn', '.np-hl-palette',
+            color => this._execCmd(wid, 'hiliteColor', color));
 
         // ---- Editor events ----
-        editor.addEventListener('input', () => {
+        editor.addEventListener('beforeinput', event => {
+            if (event.inputType === 'historyUndo') this._rememberSizesForUndo(wid);
+        });
+        editor.addEventListener('input', (event) => {
+            if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+                this._syncHistorySizes(wid, event.inputType);
+                doc.pendingSize = null;
+            } else {
+                doc.redoSizes.length = 0;
+            }
+            if (doc.bulkEditing) return;
+            if (doc.pendingSize && event.inputType?.startsWith('insert')) {
+                if (this._finishFontSize(editor, doc.pendingSize)) doc.pendingSize = null;
+                else if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+                    const caret = this._editorRange(editor);
+                    if (caret) doc.pendingSize.range = caret.cloneRange();
+                }
+            }
             this._markDirty(wid);
             this._updateStatusBar(wid);
         });
 
-        editor.addEventListener('mouseup', () => {
-            setTimeout(() => this._updateToolbar(wid), 10);
-        });
-        editor.addEventListener('keyup', () => {
-            setTimeout(() => this._updateToolbar(wid), 10);
-        });
+        editor.addEventListener('mouseup', () => this._updateToolbar(wid));
+        editor.addEventListener('keyup', () => this._updateToolbar(wid));
 
         editor.addEventListener('keydown', (e) => this._onKeyDown(e, wid));
 
@@ -413,8 +417,6 @@ class NotepadProgram {
 
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            // Save selection before palette steals focus
-            this._savedRange = this._saveSelection();
             const isOpen = palette.classList.contains('open');
             // Close all palettes first
             wrap.querySelectorAll('.np-palette.open').forEach(p => p.classList.remove('open'));
@@ -424,61 +426,102 @@ class NotepadProgram {
         palette.addEventListener('click', (e) => {
             const swatch = e.target.closest('.np-swatch');
             if (!swatch) return;
-            this._restoreSelection(this._savedRange);
             onPick(swatch.dataset.color);
             palette.classList.remove('open');
-            this._savedRange = null;
         });
-
-        // Close palette on outside click
-        const closePal = (e) => {
-            if (!e.target.closest('.np-color-wrap')) {
-                palette.classList.remove('open');
-            }
-        };
-        document.addEventListener('click', closePal);
-        // Clean up later — we rely on window.closed event in the menu close handler
     }
 
-    // ===========================
-    // SELECTION SAVE/RESTORE
-    // ===========================
-
-    _saveSelection() {
+    _editorRange(editor) {
         const sel = window.getSelection();
-        return sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
+        if (!sel.rangeCount) return null;
+        const range = sel.getRangeAt(0);
+        return editor.contains(range.commonAncestorContainer) ? range : null;
     }
 
-    _restoreSelection(range) {
-        if (!range) return;
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
+    _focusEditor(wid) {
+        const editor = this._editor(wid);
+        const range = this._editorRange(editor) || this._doc(wid).caret;
+        editor.focus({ preventScroll: true });
+        const current = this._editorRange(editor);
+        if (range && editor.contains(range.commonAncestorContainer) &&
+            (!current || current.compareBoundaryPoints(Range.START_TO_START, range) ||
+                current.compareBoundaryPoints(Range.END_TO_END, range))) {
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+        return this._editorRange(editor);
     }
-
-    // ===========================
-    // EXEC COMMAND WRAPPER
-    // ===========================
 
     _execCmd(wid, cmd, val) {
-        document.execCommand(cmd, false, val || null);
-        const doc = this._doc(wid);
-        if (doc) doc.hasFormatting = true;
-        this._markDirty(wid);
+        this._focusEditor(wid);
+        if (cmd === 'undo') this._rememberSizesForUndo(wid);
+        document.execCommand(cmd, false, val ?? null);
+        if (cmd === 'undo') this._doc(wid).beforeUndo = null;
         this._updateToolbar(wid);
     }
 
-    _pxToHtmlSize(px) {
-        if (px <= 10) return 1;
-        if (px <= 12) return 2;
-        if (px <= 14) return 3;
-        if (px <= 18) return 4;
-        if (px <= 24) return 5;
-        if (px <= 32) return 6;
-        return 7;
+    // Native redo can replay the browser's seven-size attribute on a reused font
+    // element. Remember just the exact sizes an undo actually changed.
+    _rememberSizesForUndo(wid) {
+        const before = new Map();
+        for (const font of this._editor(wid).querySelectorAll('font[style]')) {
+            if (font.style.fontSize) before.set(font, font.style.fontSize);
+        }
+        this._doc(wid).beforeUndo = before;
+    }
+
+    _syncHistorySizes(wid, type) {
+        const doc = this._doc(wid);
+        const editor = this._editor(wid);
+        if (type === 'historyUndo') {
+            const changed = doc.beforeUndo || new Map();
+            for (const [font, size] of changed) {
+                if (font.style.fontSize === size && editor.contains(font)) changed.delete(font);
+            }
+            doc.redoSizes.push(changed);
+            doc.beforeUndo = null;
+        } else {
+            for (const [font, size] of doc.redoSizes.pop() || []) {
+                if (!editor.contains(font)) continue;
+                font.style.fontSize = size;
+                font.removeAttribute('size');
+            }
+        }
+    }
+
+    _setFontSize(wid, px) {
+        const editor = this._editor(wid);
+        const range = this._focusEditor(wid);
+        if (!range || !this.sizes.includes(px)) return;
+        const doc = this._doc(wid);
+        const collapsed = range.collapsed;
+        const node = range.startContainer;
+        const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+        // Use a distinguishable native size so the browser handles selections,
+        // lists and undo. Convert its generated font runs to the exact pixel size.
+        const marker = getComputedStyle(element).fontSize === '48px' ? '1' : '7';
+        doc.pendingSize = null;
+        if (!document.execCommand('fontSize', false, marker)) return;
+        if (collapsed) {
+            doc.pendingSize = { px, marker, range: this._editorRange(editor).cloneRange() };
+        } else {
+            this._finishFontSize(editor, { px, marker });
+        }
+        this._updateToolbar(wid);
+    }
+
+    _finishFontSize(editor, { px, marker }) {
+        const runs = editor.querySelectorAll('font[size="' + marker + '"]');
+        for (const run of runs) {
+            run.style.fontSize = px + 'px';
+            run.removeAttribute('size');
+        }
+        return runs.length > 0;
     }
 
     // ===========================
+    // KEYBOARD HANDLER    // ===========================
     // KEYBOARD HANDLER
     // ===========================
 
@@ -514,8 +557,8 @@ class NotepadProgram {
             case 'save':          this._save(wid); break;
             case 'saveas':        this._showSaveAsDialog(wid); break;
             case 'export':        this._showExportDialog(wid); break;
-            case 'undo':          document.execCommand('undo'); break;
-            case 'redo':          document.execCommand('redo'); break;
+            case 'undo':          this._execCmd(wid, 'undo'); break;
+            case 'redo':          this._execCmd(wid, 'redo'); break;
             case 'find':          this._toggleFind(wid); break;
             case 'selectall':     this._selectAll(wid); break;
             case 'bold':          this._execCmd(wid, 'bold'); break;
@@ -546,10 +589,10 @@ class NotepadProgram {
         const cs = window.getComputedStyle(node);
 
         // Bold / Italic / Underline / Strikethrough
-        const isBold = cs.fontWeight === 'bold' || parseInt(cs.fontWeight) >= 700;
-        const isItalic = cs.fontStyle === 'italic';
-        const isUnder = cs.textDecoration.includes('underline');
-        const isStrike = cs.textDecoration.includes('line-through');
+        const isBold = document.queryCommandState('bold');
+        const isItalic = document.queryCommandState('italic');
+        const isUnder = document.queryCommandState('underline');
+        const isStrike = document.queryCommandState('strikeThrough');
 
         wrap.querySelector('.np-fmt-bold').classList.toggle('active', isBold);
         wrap.querySelector('.np-fmt-italic').classList.toggle('active', isItalic);
@@ -557,13 +600,19 @@ class NotepadProgram {
         wrap.querySelector('.np-fmt-strike').classList.toggle('active', isStrike);
 
         // Font family
-        const family = cs.fontFamily.replace(/"/g, '').split(',')[0].trim();
-        wrap.querySelector('.np-font-sel').value = family;
+        const family = (document.queryCommandValue('fontName') || cs.fontFamily)
+            .split(',')[0].replace(/["']/g, '').trim();
+        wrap.querySelector('.np-font-sel').value =
+            this.fonts.find(font => font.toLowerCase() === family.toLowerCase()) || '';
 
-        // Font size — snap to nearest dropdown value
-        const cpx = parseInt(cs.fontSize);
+        const doc = this._doc(wid);
+        const pending = doc.pendingSize;
+        if (pending && (!range.collapsed || range.compareBoundaryPoints(Range.START_TO_START, pending.range))) {
+            doc.pendingSize = null;
+        }
+        const px = doc.pendingSize?.px ?? parseFloat(cs.fontSize);
         const snapped = this.sizes.reduce((prev, curr) =>
-            Math.abs(curr - cpx) < Math.abs(prev - cpx) ? curr : prev
+            Math.abs(curr - px) < Math.abs(prev - px) ? curr : prev
         );
         wrap.querySelector('.np-size-sel').value = snapped;
 
@@ -628,6 +677,8 @@ class NotepadProgram {
     _markDirty(wid) {
         const doc = this._doc(wid);
         if (!doc) return;
+        if (doc.dirty) return;
+        doc.dirty = true;
         doc.saved = false;
         this._updateTitle(wid);
     }
@@ -657,6 +708,7 @@ class NotepadProgram {
                 const parsed = JSON.parse(content);
                 if (parsed.v && parsed.content !== undefined) {
                     editor.innerHTML = parsed.content;
+                    this._normalizeLegacySizes(editor);
                     doc.hasFormatting = true;
                     this._updateStatusBar(wid);
                     return;
@@ -668,6 +720,7 @@ class NotepadProgram {
 
         if (this._hasRichFormatting(content)) {
             editor.innerHTML = content;
+            this._normalizeLegacySizes(editor);
             doc.hasFormatting = true;
         } else {
             // Escape and convert newlines
@@ -679,6 +732,14 @@ class NotepadProgram {
             editor.innerHTML = safe;
         }
         this._updateStatusBar(wid);
+    }
+
+    _normalizeLegacySizes(editor) {
+        // Preserve the appearance of older .enote files before reusing native size markers.
+        for (const font of editor.querySelectorAll('font[size]')) {
+            font.style.fontSize = getComputedStyle(font).fontSize;
+            font.removeAttribute('size');
+        }
     }
 
     _hasRichFormatting(html) {
@@ -726,6 +787,42 @@ class NotepadProgram {
         }
     }
 
+    _findMatches(editor, needle) {
+        // Index inline runs together, keeping paragraph and list boundaries separate.
+        const chunks = [];
+        const runs = [];
+        let length = 0;
+        function visit(node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                if (node.length) {
+                    runs.push({ node, start: length, end: length + node.length });
+                    chunks.push(node.data);
+                    length += node.length;
+                }
+                return;
+            }
+            const boundary = /^(BR|DIV|P|LI|H[1-6]|PRE|BLOCKQUOTE|TD|TH)$/.test(node.nodeName);
+            if (boundary) { chunks.push('\n'); length++; }
+            for (const child of node.childNodes) visit(child);
+            if (boundary && node.nodeName !== 'BR') { chunks.push('\n'); length++; }
+        }
+        visit(editor);
+        const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = new RegExp(escaped, 'gi');
+        const matches = [];
+        let index = 0;
+        for (const found of chunks.join('').matchAll(pattern)) {
+            const end = found.index + found[0].length;
+            while (runs[index].end <= found.index) index++;
+            const range = new Range();
+            range.setStart(runs[index].node, found.index - runs[index].start);
+            while (runs[index].end < end) index++;
+            range.setEnd(runs[index].node, end - runs[index].start);
+            matches.push(range);
+        }
+        return matches;
+    }
+
     _handleFind(wid, action) {
         const wrap = this._el(wid);
         if (!wrap) return;
@@ -735,57 +832,69 @@ class NotepadProgram {
         const countEl = wrap.querySelector('.np-find-count');
         const needle = findInput.value;
 
-        switch (action) {
-            case 'findnext':
-            case 'findprev': {
-                if (!needle) return;
-                // Use window.find for simplicity
-                const backwards = action === 'findprev';
-                const found = window.find(needle, false, backwards, true, false, false, false);
-                if (!found) {
-                    countEl.textContent = 'Not found';
-                } else {
-                    countEl.textContent = '';
-                }
-                break;
-            }
-            case 'replace': {
-                if (!needle) return;
-                const sel = window.getSelection();
-                if (sel.toString().toLowerCase() === needle.toLowerCase()) {
-                    document.execCommand('insertText', false, replaceInput.value);
-                    this._markDirty(wid);
-                    // Find next
-                    window.find(needle, false, false, true, false, false, false);
-                } else {
-                    window.find(needle, false, false, true, false, false, false);
-                }
-                break;
-            }
-            case 'replaceall': {
-                if (!needle) return;
-                let count = 0;
-                // Move to start
-                editor.focus();
-                const sel = window.getSelection();
-                sel.collapse(editor, 0);
-                while (window.find(needle, false, false, true, false, false, false)) {
-                    // Check if result is inside our editor
-                    const selNow = window.getSelection();
-                    if (!editor.contains(selNow.anchorNode)) break;
-                    document.execCommand('insertText', false, replaceInput.value);
-                    count++;
-                    if (count > 5000) break; // Safety
-                }
-                if (count > 0) this._markDirty(wid);
-                countEl.textContent = count + ' replaced';
-                break;
-            }
-            case 'closefind':
-                wrap.querySelector('.np-findbar').style.display = 'none';
-                editor.focus();
-                break;
+        if (action === 'closefind') {
+            wrap.querySelector('.np-findbar').style.display = 'none';
+            this._focusEditor(wid);
+            return;
         }
+        if (!needle) return;
+        const matches = this._findMatches(editor, needle);
+        if (!matches.length) {
+            countEl.textContent = 'Not found';
+            return;
+        }
+        const current = this._focusEditor(wid);
+        const select = range => {
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+        };
+        const replace = () => {
+            // An empty replacement deletes the match.
+            const value = replaceInput.value;
+            return value ? document.execCommand('insertText', false, value) : document.execCommand('delete');
+        };
+
+        if (action === 'replaceall') {
+            // Work backwards through the original matches so replacements are never re-matched.
+            const doc = this._doc(wid);
+            let count = 0;
+            doc.bulkEditing = true;
+            try {
+                for (let i = matches.length - 1; i >= 0; i--) {
+                    select(matches[i]);
+                    if (replace()) count++;
+                }
+            } finally {
+                doc.bulkEditing = false;
+                this._updateStatusBar(wid);
+                this._updateToolbar(wid);
+            }
+            if (count) this._markDirty(wid);
+            countEl.textContent = count + ' replaced';
+            return;
+        }
+
+        const selected = current ? matches.findIndex(match =>
+            !current.compareBoundaryPoints(Range.START_TO_START, match) &&
+            !current.compareBoundaryPoints(Range.END_TO_END, match)) : -1;
+        if (action === 'replace' && selected >= 0) {
+            replace();
+            if (matches.length > 1) select(matches[(selected + 1) % matches.length]);
+            countEl.textContent = '1 replaced';
+            return;
+        }
+        let next;
+        if (action === 'findprev') {
+            next = current && matches.findLast(match => match.compareBoundaryPoints(Range.START_TO_END, current) <= 0);
+            next ||= matches[matches.length - 1];
+        } else {
+            next = current && matches.find(match => match.compareBoundaryPoints(Range.END_TO_START, current) >= 0);
+            next ||= matches[0];
+        }
+        select(next);
+        next.startContainer.parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        countEl.textContent = (matches.indexOf(next) + 1) + ' of ' + matches.length;
     }
 
     // ===========================
@@ -862,15 +971,53 @@ class NotepadProgram {
     // FILE: SAVE
     // ===========================
 
+    async _confirmClose(wid) {
+        const doc = this._doc(wid);
+        if (doc.modal) return false;
+        if (!doc.dirty) return true;
+
+        const dialog = document.createElement('dialog');
+        dialog.className = 'np-dialog';
+        dialog.setAttribute('aria-label', 'Unsaved changes');
+        dialog.innerHTML = `
+            <div class="np-dlg-titlebar">Notepad</div>
+            <form method="dialog" class="np-dlg-body">
+                <p class="np-close-question">Save changes to <strong></strong> before closing?</p>
+                <div class="np-dlg-buttons">
+                    <button class="np-dlg-btn np-dlg-primary" value="save" autofocus>Save</button>
+                    <button class="np-dlg-btn" value="discard">Discard</button>
+                    <button class="np-dlg-btn" value="cancel">Cancel</button>
+                </div>
+            </form>`;
+        dialog.querySelector('strong').textContent = doc.filename || 'Untitled ' + wid.split('-').pop();
+
+        const choice = await this._showModal(wid, dialog);
+        if (choice === 'discard') return true;
+        if (choice === 'save' && await this._save(wid)) return true;
+        this._focusEditor(wid);
+        return false;
+    }
+
+    _showModal(wid, dialog) {
+        const doc = this._doc(wid);
+        if (doc.modal) return Promise.resolve('cancel');
+        doc.modal = dialog;
+        document.body.appendChild(dialog);
+        return new Promise(resolve => {
+            dialog.addEventListener('close', () => {
+                doc.modal = null;
+                dialog.remove();
+                resolve(dialog.returnValue || 'cancel');
+            }, { once: true });
+            dialog.showModal();
+        });
+    }
+
     _save(wid) {
         const doc = this._doc(wid);
-        if (!doc) return;
-
-        if (doc.filename) {
-            this._writeFile(wid, doc.filename, doc.path);
-        } else {
-            this._showSaveAsDialog(wid);
-        }
+        if (!doc) return false;
+        if (doc.filename) return this._writeFile(wid, doc.filename, doc.path);
+        return this._showSaveAsDialog(wid);
     }
 
     _writeFile(wid, filename, path) {
@@ -897,77 +1044,87 @@ class NotepadProgram {
             content = editor.innerHTML;
         }
 
-        const existing = this.fileSystem.getFile(path, finalName);
-        if (existing) {
-            this.fileSystem.updateFileContent(path, finalName, content);
-        } else {
-            this.fileSystem.createFile(path, finalName, content);
+        let written;
+        try {
+            const existing = this.fileSystem.getFile(path, finalName);
+            written = existing
+                ? this.fileSystem.updateFileContent(path, finalName, content)
+                : this.fileSystem.createFile(path, finalName, content);
+        } catch (error) {
+            console.error('Notepad save failed', error);
+        }
+        if (!written) {
+            ElxaUI.showMessage('Could not save ' + finalName + '. Check the folder and filename.', 'error');
+            return false;
         }
 
         doc.filename = finalName;
         doc.path = path;
+        doc.dirty = false;
         doc.saved = true;
         this._updateTitle(wid);
         ElxaUI.showMessage('Saved ' + finalName, 'success');
+        return true;
     }
 
     // ===========================
     // FILE: SAVE AS DIALOG
     // ===========================
 
-    _showSaveAsDialog(wid) {
+    async _showSaveAsDialog(wid) {
         const doc = this._doc(wid);
-        if (!doc) return;
+        if (!doc || doc.modal) return false;
         const editor = this._editor(wid);
         const hasFormat = this._hasRichFormatting(editor.innerHTML);
-        const defaultName = doc.filename || 'Untitled.enote';
-        const locationName = doc.path[doc.path.length - 1] || 'Documents';
+        const dialog = document.createElement('dialog');
+        dialog.className = 'np-dialog';
+        dialog.setAttribute('aria-label', 'Save As');
+        dialog.innerHTML = `
+            <div class="np-dlg-titlebar">
+                <span>${ElxaIcons.renderAction('save')} Save As</span>
+                <button type="button" class="np-dlg-close" aria-label="Cancel">×</button>
+            </div>
+            <form class="np-dlg-body">
+                <div class="np-dlg-form">
+                    <label class="np-dlg-label" for="np-name-${wid}">Filename</label>
+                    <input id="np-name-${wid}" class="np-dlg-input np-save-name" autofocus>
+                    <div class="np-dlg-hint np-save-location"></div>
+                    <div class="np-save-error" role="alert" hidden></div>
+                    ${hasFormat ? '<div class="np-dlg-hint">Use .enote to keep formatting. Plain text (.txt) keeps the words only.</div>' : ''}
+                </div>
+                <div class="np-dlg-buttons">
+                    <button type="submit" class="np-dlg-btn np-dlg-primary np-save-btn">Save</button>
+                    <button type="button" class="np-dlg-btn np-dlg-cancel">Cancel</button>
+                </div>
+            </form>`;
 
-        const dlg = document.createElement('div');
-        dlg.className = 'np-dialog-overlay';
-        dlg.innerHTML =
-            '<div class="np-dialog">' +
-                '<div class="np-dlg-titlebar">' +
-                    '<span>' + ElxaIcons.renderAction('save') + ' Save As</span>' +
-                    '<span class="np-dlg-close">\u2715</span>' +
-                '</div>' +
-                '<div class="np-dlg-body">' +
-                    '<div class="np-dlg-form">' +
-                        '<label class="np-dlg-label">Filename:</label>' +
-                        '<input type="text" class="np-dlg-input np-save-name" value="' + defaultName + '">' +
-                        '<div class="np-dlg-hint">Save to: ' + locationName + ' folder</div>' +
-                        (hasFormat ? '<div class="np-dlg-hint">\u2139 Formatting will be preserved</div>' : '') +
-                    '</div>' +
-                    '<div class="np-dlg-buttons">' +
-                        '<button class="np-dlg-btn np-dlg-primary np-save-btn">Save</button>' +
-                        '<button class="np-dlg-btn np-dlg-cancel">Cancel</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-
-        document.body.appendChild(dlg);
-
-        const nameInput = dlg.querySelector('.np-save-name');
-        nameInput.focus();
-        nameInput.select();
-
-        const doSave = () => {
+        const nameInput = dialog.querySelector('.np-save-name');
+        nameInput.value = doc.filename || 'Untitled.enote';
+        dialog.querySelector('.np-save-location').textContent = 'Save to: ' + doc.path.at(-1) + ' folder';
+        dialog.querySelector('form').addEventListener('submit', event => {
+            event.preventDefault();
+            const error = dialog.querySelector('.np-save-error');
             let name = nameInput.value.trim();
-            if (!name) { ElxaUI.showMessage('Please enter a filename', 'warning'); return; }
-            if (!name.includes('.')) name += '.txt';
-
-            const path = doc.path || ['root', 'Documents'];
-            const existing = this.fileSystem.getFile(path, name);
-            if (existing && !confirm('Overwrite "' + name + '"?')) return;
-
-            this._writeFile(wid, name, path);
-            dlg.remove();
-        };
-
-        dlg.querySelector('.np-save-btn').addEventListener('click', doSave);
-        nameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') doSave(); });
-        dlg.querySelector('.np-dlg-cancel').addEventListener('click', () => dlg.remove());
-        dlg.querySelector('.np-dlg-close').addEventListener('click', () => dlg.remove());
+            if (!name) {
+                error.textContent = 'Please enter a filename.';
+                error.hidden = false;
+                nameInput.focus();
+                return;
+            }
+            if (!name.includes('.')) name += '.enote';
+            if (this.fileSystem.getFile(doc.path, name) && !confirm('Overwrite "' + name + '"?')) return;
+            if (this._writeFile(wid, name, doc.path)) {
+                dialog.close('saved');
+            } else {
+                error.textContent = 'Could not save this note. Check the folder and filename.';
+                error.hidden = false;
+            }
+        });
+        dialog.querySelector('.np-dlg-cancel').onclick = () => dialog.close('cancel');
+        dialog.querySelector('.np-dlg-close').onclick = () => dialog.close('cancel');
+        const result = this._showModal(wid, dialog);
+        nameInput.select();
+        return (await result) === 'saved';
     }
 
     // ===========================

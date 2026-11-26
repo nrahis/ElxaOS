@@ -158,7 +158,7 @@ var EmployeeDataSystem = class {
         if (!salaryStr) return 50000;
         var match = String(salaryStr).match(/\$([\d,]+)/);
         if (match) return parseInt(match[1].replace(/,/g, ''));
-        var snakeMatch = String(salaryStr).match(/([\d,]+)\s*\u{1F40D}/u);
+        var snakeMatch = String(salaryStr).match(/([\d,]+)\s*[§🐍]/u);
         if (snakeMatch) return Math.floor(parseInt(snakeMatch[1].replace(/,/g, '')) / 2);
         return 50000;
     }

@@ -10,7 +10,7 @@
     },
     "currency": {
       "name": "snakes",
-      "symbol": "🐍",
+      "symbol": "§",
       "exchangeRate": "1 USD = 2 snakes",
       "description": "The official currency of Snakesia"
     },

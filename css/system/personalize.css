@@ -65,12 +65,14 @@
 /* =================================
    THEMED SCROLLBARS (MATCHING BROWSER)
 ================================= */
+.widget-picker-list::-webkit-scrollbar,
 .personalize-content::-webkit-scrollbar,
 .paint-files-grid::-webkit-scrollbar,
 .preview-area::-webkit-scrollbar {
     width: 16px;
 }
 
+.widget-picker-list::-webkit-scrollbar-track,
 .personalize-content::-webkit-scrollbar-track,
 .paint-files-grid::-webkit-scrollbar-track,
 .preview-area::-webkit-scrollbar-track {
@@ -78,6 +80,7 @@
     border: 1px inset var(--windowBorder, #c0c0c0);
 }
 
+.widget-picker-list::-webkit-scrollbar-thumb,
 .personalize-content::-webkit-scrollbar-thumb,
 .paint-files-grid::-webkit-scrollbar-thumb,
 .preview-area::-webkit-scrollbar-thumb {
@@ -85,12 +88,14 @@
     border: 1px outset var(--windowBorder, #c0c0c0);
 }
 
+.widget-picker-list::-webkit-scrollbar-thumb:hover,
 .personalize-content::-webkit-scrollbar-thumb:hover,
 .paint-files-grid::-webkit-scrollbar-thumb:hover,
 .preview-area::-webkit-scrollbar-thumb:hover {
     background: var(--buttonHoverBg, #d4d0c8);
 }
 
+.widget-picker-list::-webkit-scrollbar-button,
 .personalize-content::-webkit-scrollbar-button,
 .paint-files-grid::-webkit-scrollbar-button,
 .preview-area::-webkit-scrollbar-button {
@@ -99,6 +104,7 @@
     height: 16px;
 }
 
+.widget-picker-list::-webkit-scrollbar-button:hover,
 .personalize-content::-webkit-scrollbar-button:hover,
 .paint-files-grid::-webkit-scrollbar-button:hover,
 .preview-area::-webkit-scrollbar-button:hover {
@@ -121,6 +127,36 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
     gap: 10px;
+}
+
+.personalize-transparency {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 12px;
+    padding: 8px;
+    border: 1px inset var(--windowBorder);
+    color: var(--menuText);
+    font-size: 12px;
+}
+
+.personalize-transparency label:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: auto;
+    font-weight: bold;
+}
+
+.personalize-transparency input {
+    accent-color: var(--menuHoverBg);
+}
+
+.personalize-transparency output {
+    min-width: 4ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .theme-option {

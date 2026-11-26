@@ -49,7 +49,7 @@ var ContextBuilderService = class ContextBuilderService {
 
         // Core world info
         lines.push('WORLD CONTEXT — SNAKESIA:');
-        lines.push('Snakesia is a country located ' + (world.location || 'west of Tennessee') + '. The timezone is Snakesia Time (' + (world.timezone ? world.timezone.description : 'exactly 2 hours and 1 minute ahead of Eastern Time') + '). The currency is "snakes" (' + (world.currency ? world.currency.exchangeRate : '1 USD = 2 snakes') + '), symbolized with the snake emoji.');
+        lines.push('Snakesia is a country located ' + (world.location || 'west of Tennessee') + '. The timezone is Snakesia Time (' + (world.timezone ? world.timezone.description : 'exactly 2 hours and 1 minute ahead of Eastern Time') + '). The currency is "snakes" (' + (world.currency ? world.currency.exchangeRate : '1 USD = 2 snakes') + '), written with the currency symbol ' + (world.currency?.symbol || '§') + '.');
 
         // Internet / ExWeb
         lines.push('');

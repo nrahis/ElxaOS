@@ -5,7 +5,7 @@ ElxaOS is a web-based operating system simulator built with vanilla HTML, CSS, a
 
 **Author:** nrahis  
 **License:** MIT  
-**Current Version:** v4.0.1  
+**Software release:** v5.1.0. The `application-version` meta tag in `index.html` supplies the release number for the boot update popup and Task Manager. The editable login-screen version, build, and codename belong to the player.
 **Repo:** Git-tracked (origin remote exists)
 
 ## How to Run

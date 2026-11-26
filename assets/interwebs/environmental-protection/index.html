@@ -71,7 +71,7 @@
                         <div class="sci-tier-name">
                             <span class="mdi mdi-sprout"></span> Seedling
                         </div>
-                        <div class="sci-tier-price">10 <span>&#x1F40D;/mo</span></div>
+                        <div class="sci-tier-price">10 <span>§/mo</span></div>
                     </div>
                     <div class="sci-tier-perks">Monthly conservation newsletter with field updates and wildlife photos from our team.</div>
                 </div>
@@ -82,7 +82,7 @@
                         <div class="sci-tier-name">
                             <span class="mdi mdi-shield-leaf"></span> Guardian
                         </div>
-                        <div class="sci-tier-price">30 <span>&#x1F40D;/mo</span></div>
+                        <div class="sci-tier-price">30 <span>§/mo</span></div>
                     </div>
                     <div class="sci-tier-perks">Everything in Seedling, plus quarterly field reports with detailed research findings and your name on our digital donor wall.</div>
                 </div>
@@ -92,7 +92,7 @@
                         <div class="sci-tier-name">
                             <span class="mdi mdi-tree"></span> Conservator
                         </div>
-                        <div class="sci-tier-price">60 <span>&#x1F40D;/mo</span></div>
+                        <div class="sci-tier-price">60 <span>§/mo</span></div>
                     </div>
                     <div class="sci-tier-perks">Everything in Guardian, plus an annual invitation to the Conservation Gala and behind-the-scenes nature reserve tours with our field team.</div>
                 </div>
@@ -251,7 +251,7 @@ var SCISite = {
         var note = document.getElementById('sciSupporterNote');
         var noteText = document.getElementById('sciSupporterNoteText');
         if (note && noteText) {
-            var priceStr = tier ? (tier.priceSnakes + ' \uD83D\uDC0D') : '';
+            var priceStr = tier ? (tier.priceSnakes + ' §') : '';
             noteText.textContent = 'You are a ' + tierName + '-level supporter contributing ' + priceStr + '/month. Your generosity helps protect Snakesia\'s wild places. Thank you!';
             note.style.display = '';
         }
@@ -285,7 +285,7 @@ var SCISite = {
 
         if (titleEl) titleEl.textContent = 'Join as ' + tier.name;
         if (details) {
-            details.textContent = 'You will be charged ' + tier.priceSnakes + ' \uD83D\uDC0D (' + tier.priceSnakes + ' snakes) per month from your checking account. Perks: ' + tier.perks + '.';
+            details.textContent = 'You will be charged ' + tier.priceSnakes + ' § (' + tier.priceSnakes + ' snakes) per month from your checking account. Perks: ' + tier.perks + '.';
         }
         if (box) {
             box.style.display = '';
@@ -329,7 +329,7 @@ var SCISite = {
         var fundsCheck = elxaOS.financeService.checkFundsSync(amount, 'checking');
         if (!fundsCheck.hasEnough) {
             if (typeof elxaOS !== 'undefined' && elxaOS.showToast) {
-                elxaOS.showToast('Insufficient funds. You need ' + tier.priceSnakes + ' \uD83D\uDC0D in checking.', 'error');
+                elxaOS.showToast('Insufficient funds. You need ' + tier.priceSnakes + ' § in checking.', 'error');
             }
             return;
         }

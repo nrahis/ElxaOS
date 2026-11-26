@@ -23,13 +23,7 @@ class MessengerProgram {
             username: '',
             password: '',
             about: '',
-            apiKey: '',
-            selectedModel: 'gemini-2.5-flash-lite',
-            availableModels: [
-                'gemini-2.5-flash-lite',
-                'gemini-2.5-flash',
-                'gemini-2.5-pro'
-            ],
+            ai: LLMService.readProfiles({}),
             llm: {
                 enabled: true,
                 crossPlatformHistory: true,
@@ -76,6 +70,8 @@ class MessengerProgram {
 
         // Sync when LLM settings are changed from the Settings program
         this.eventBus.on('settings.llmChanged', () => {
+            const setup = document.getElementById('messengerSetupModal');
+            if (setup?.style.display === 'flex') this.showFirstTimeSetup();
             // Settings program already wrote to our settings object,
             // so just refresh the UI if the settings modal is open
             const modal = document.getElementById('messengerSettingsModal');
@@ -281,11 +277,7 @@ class MessengerProgram {
                                 <textarea id="setupAbout" class="messenger-textarea" placeholder="What do you like? What are your hobbies? This helps your friends know you better!"></textarea>
                             </div>
 
-                            <div class="messenger-form-group">
-                                <label>Gemini API Key (ask a grown-up to help):</label>
-                                <input type="password" id="setupApiKey" class="messenger-input" placeholder="Your Gemini API key">
-                                <small>This lets you chat with your Snakesia friends!</small>
-                            </div>
+                            <div id="setupAIFields"></div>
 
                             <div class="messenger-setup-actions">
                                 <button class="messenger-btn messenger-btn-primary" onclick="elxaOS.programs.messenger.completeSetup()">
@@ -391,23 +383,7 @@ class MessengerProgram {
 
                             <!-- API Tab -->
                             <div class="messenger-tab-content" id="apiTab">
-                                <div class="messenger-form-group">
-                                    <label>Gemini API Key:</label>
-                                    <input type="password" id="settingsApiKey" class="messenger-input">
-                                    <small>Keep this secret! It's like your password for talking to AI friends.</small>
-                                </div>
-                                <div class="messenger-form-group">
-                                    <label>AI Model:</label>
-                                    <select id="settingsModel" class="messenger-select">
-                                        <!-- Options populated dynamically -->
-                                    </select>
-                                    <small>Available models will refresh when you add your API key.</small>
-                                </div>
-                                <div class="messenger-form-group">
-                                    <button class="messenger-btn" onclick="elxaOS.programs.messenger.refreshModels()">
-                                        ${ElxaIcons.renderAction('refresh')} Refresh Models
-                                    </button>
-                                </div>
+                                <div id="messengerAIFields"></div>
                             </div>
 
                             <!-- LLM Settings Tab -->
@@ -1572,6 +1548,7 @@ class MessengerProgram {
     showFirstTimeSetup() {
         const modal = document.getElementById('messengerSetupModal');
         if (modal) {
+            this.setupAIForm = new AIProviderForm(document.getElementById('setupAIFields'), this.settings, 'messenger', true);
             modal.style.display = 'flex';
         }
     }
@@ -1580,7 +1557,6 @@ class MessengerProgram {
         const username = document.getElementById('setupUsername')?.value || '';
         const password = document.getElementById('setupPassword')?.value || '';
         const about = document.getElementById('setupAbout')?.value || '';
-        const apiKey = document.getElementById('setupApiKey')?.value || '';
 
         if (!username.trim()) {
             ElxaUI.showMessage('Please enter a username!', 'error');
@@ -1590,7 +1566,7 @@ class MessengerProgram {
         this.settings.username = username;
         this.settings.password = password;
         this.settings.about = about;
-        this.settings.apiKey = apiKey;
+        this.setupAIForm.save(this.settings);
         this.firstTimeSetup = false;
 
         this.saveSettingsToStorage();
@@ -1605,15 +1581,7 @@ class MessengerProgram {
             modal.style.display = 'none';
         }
 
-        // Sync shared LLM service with new settings
-        if (window.elxaLLM) {
-            window.elxaLLM.refreshSettings();
-        }
-
-        if (apiKey) {
-            this.fetchAvailableModels();
-        }
-
+        this.eventBus.emit('messenger.settingsChanged');
         ElxaUI.showMessage('Welcome to Snakesia Messenger!', 'success');
     }
 
@@ -1624,13 +1592,7 @@ class MessengerProgram {
         document.getElementById('settingsUsername').value = this.settings.username;
         document.getElementById('settingsPassword').value = this.settings.password;
         document.getElementById('settingsAbout').value = this.settings.about;
-        document.getElementById('settingsApiKey').value = this.settings.apiKey;
-
-        this.populateModelDropdown();
-
-        if (this.settings.apiKey) {
-            this.fetchAvailableModels();
-        }
+        this.aiForm = new AIProviderForm(document.getElementById('messengerAIFields'), this.settings, 'messenger');
 
         document.getElementById('chatBackground').value = this.settings.theme.chatBackground;
         document.getElementById('myBubbleColor').value = this.settings.theme.myBubbleColor;
@@ -1647,79 +1609,6 @@ class MessengerProgram {
         document.getElementById('autoSummarize').checked = this.settings.llm.autoSummarize;
 
         modal.style.display = 'flex';
-    }
-
-    async refreshModels() {
-        const apiKey = document.getElementById('settingsApiKey')?.value || this.settings.apiKey;
-
-        if (!apiKey) {
-            ElxaUI.showMessage('Please enter your API key first!', 'error');
-            return;
-        }
-
-        ElxaUI.showMessage('Refreshing available models...', 'info');
-
-        try {
-            await this.fetchAvailableModels(apiKey);
-            ElxaUI.showMessage('Models refreshed!', 'success');
-        } catch (error) {
-            console.error('Failed to refresh models:', error);
-            ElxaUI.showMessage('Failed to refresh models. Check your API key!', 'error');
-        }
-    }
-
-    async fetchAvailableModels(customApiKey = null) {
-        const apiKey = customApiKey || this.settings.apiKey;
-        if (!apiKey) return;
-
-        try {
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' }
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-
-                if (data.models && Array.isArray(data.models)) {
-                    const geminiModels = data.models
-                        .filter(model =>
-                            model.name &&
-                            model.name.toLowerCase().includes('gemini') &&
-                            model.supportedGenerationMethods &&
-                            model.supportedGenerationMethods.includes('generateContent')
-                        )
-                        .map(model => model.name.replace('models/', ''))
-                        .sort();
-
-                    if (geminiModels.length > 0) {
-                        this.settings.availableModels = geminiModels;
-                        // If current selection isn't in the new list, default to first available
-                        if (!geminiModels.includes(this.settings.selectedModel)) {
-                            this.settings.selectedModel = geminiModels[0];
-                        }
-                        this.populateModelDropdown();
-                        return;
-                    }
-                }
-            }
-        } catch (error) {
-            console.error('❌ Failed to fetch models:', error);
-        }
-    }
-
-    populateModelDropdown() {
-        const modelSelect = document.getElementById('settingsModel');
-        if (!modelSelect) return;
-
-        modelSelect.innerHTML = '';
-        this.settings.availableModels.forEach(model => {
-            const option = document.createElement('option');
-            option.value = model;
-            option.textContent = model;
-            option.selected = model === this.settings.selectedModel;
-            modelSelect.appendChild(option);
-        });
     }
 
     hideSettings() {
@@ -1748,8 +1637,7 @@ class MessengerProgram {
         this.settings.username = document.getElementById('settingsUsername').value;
         this.settings.password = document.getElementById('settingsPassword').value;
         this.settings.about = document.getElementById('settingsAbout').value;
-        this.settings.apiKey = document.getElementById('settingsApiKey').value;
-        this.settings.selectedModel = document.getElementById('settingsModel').value;
+        this.aiForm.save(this.settings);
 
         this.settings.theme.chatBackground = document.getElementById('chatBackground').value;
         this.settings.theme.myBubbleColor = document.getElementById('myBubbleColor').value;
@@ -1771,11 +1659,6 @@ class MessengerProgram {
 
         if (this.conversationManager) {
             this.conversationManager.updateSettings(this.settings.llm);
-        }
-
-        // Sync shared LLM service with new settings
-        if (window.elxaLLM) {
-            window.elxaLLM.refreshSettings();
         }
 
         this.hideSettings();
@@ -1866,6 +1749,7 @@ class MessengerProgram {
     // ===== STORAGE MANAGEMENT =====
 
     saveSettingsToStorage() {
+        window.elxaLLM.applySettings(this.settings);
         // Save to localStorage (sync fallback)
         try {
             localStorage.setItem('snakesia-messenger-settings', JSON.stringify(this.settings));
@@ -1917,7 +1801,7 @@ class MessengerProgram {
                 if (saved.firstTimeSetup !== undefined) {
                     this.firstTimeSetup = saved.firstTimeSetup;
                 }
-                this.migrateDeprecatedModels();
+                this.restoreAISettings(saved.settings);
                 console.log('📨 Messenger settings loaded from registry');
             } else {
                 // No registry data yet — migrate from localStorage
@@ -1949,8 +1833,7 @@ class MessengerProgram {
                     }
                 };
 
-                // Migrate deprecated models from older versions
-                this.migrateDeprecatedModels();
+                this.restoreAISettings(parsed);
             }
 
             const savedFirstTime = localStorage.getItem('snakesia-messenger-first-time');
@@ -1962,26 +1845,11 @@ class MessengerProgram {
         }
     }
 
-    migrateDeprecatedModels() {
-        const deprecatedModels = [
-            'gemini-pro', 'gemini-pro-vision',
-            'gemini-1.5-pro', 'gemini-1.5-flash',
-            'gemini-1.5-pro-latest', 'gemini-1.5-flash-latest',
-            'gemini-2.0-flash', 'gemini-2.0-flash-lite'
-        ];
-        const freshDefaults = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'];
-
-        // If selected model is deprecated, switch to default
-        if (deprecatedModels.includes(this.settings.selectedModel)) {
-            console.log(`🔄 Migrating deprecated model ${this.settings.selectedModel} → gemini-2.5-flash-lite`);
-            this.settings.selectedModel = 'gemini-2.5-flash-lite';
-        }
-
-        // If the saved list contains deprecated models, reset to fresh defaults
-        const hasDeprecated = this.settings.availableModels.some(m => deprecatedModels.includes(m));
-        if (hasDeprecated) {
-            this.settings.availableModels = freshDefaults;
-            console.log('🔄 Reset model list — old deprecated models removed');
-        }
+    restoreAISettings(source) {
+        this.settings.ai = LLMService.readProfiles(source);
+        delete this.settings.apiKey;
+        delete this.settings.selectedModel;
+        delete this.settings.availableModels;
+        window.elxaLLM.applySettings(this.settings);
     }
 }

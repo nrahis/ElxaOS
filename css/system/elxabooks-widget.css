@@ -1,0 +1,90 @@
+/* ElxaBooks Pro desktop ledger */
+.books-widget-ledger {
+    --ledger-ink: #174739;
+    --ledger-paper: #eaf4e8;
+    --ledger-rule: var(--widgetDivider, rgba(32, 67, 47, .18));
+    display: grid;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.dark-theme .books-widget-ledger {
+    --ledger-ink: #c6edce;
+    --ledger-paper: #203b31;
+}
+
+.books-widget-ledger button {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 0;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.books-widget-ledger button:focus-visible {
+    outline: 2px solid var(--widgetAccent, #4285f4);
+    outline-offset: -2px;
+}
+
+.books-widget-balances {
+    gap: 12px;
+    align-content: center;
+    min-height: 78px;
+    padding: 12px 10px;
+    border-radius: 5px;
+    color: var(--ledger-ink);
+    background: linear-gradient(95deg, transparent 75%, rgba(68, 142, 91, .12)), var(--ledger-paper);
+}
+
+.books-widget-balances:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.books-widget-breakdown { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.books-widget-account { display: grid; gap: 4px; min-width: 0; }
+.books-widget-breakdown .books-widget-account + .books-widget-account {
+    padding-left: 8px;
+    border-left: 1px solid var(--ledger-rule);
+}
+
+.books-widget-label, .books-widget-heading {
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+}
+
+.books-widget-amount { font-size: 15px; line-height: 1.15; white-space: nowrap; }
+.desktop-widget-small .books-widget-balances { min-height: 95px; }
+.desktop-widget-small .books-widget-amount,
+.books-widget-balances > .books-widget-account .books-widget-amount {
+    font: 600 23px/1.15 Georgia, serif;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.desktop-widget-large .books-widget-breakdown {
+    border-top: 1px solid var(--ledger-rule);
+    padding-top: 9px;
+}
+
+.desktop-widget-large .books-widget-breakdown .books-widget-amount { font-size: 13px; }
+.books-widget-bills { padding: 5px 5px 2px; color: inherit; background: transparent; }
+.books-widget-bills:hover { background: var(--widgetHover, rgba(32, 67, 47, .04)); }
+.books-widget-heading { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px; }
+.books-widget-arrow { font-size: 13px; }
+.books-widget-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-top: 1px solid var(--ledger-rule);
+}
+
+.books-widget-detail { display: grid; gap: 2px; }
+.books-widget-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.books-widget-row .books-widget-amount { font-size: 12px; }
+.books-widget-timing, .books-widget-empty { font-size: 11px; opacity: .8; }
+.books-widget-timing[data-status="overdue"] { color: #9c3022; opacity: 1; }
+body.dark-theme .books-widget-timing[data-status="overdue"] { color: #ffb3a2; }
+.books-widget-empty { padding: 8px 0; }

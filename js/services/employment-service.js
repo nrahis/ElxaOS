@@ -73,6 +73,7 @@ class EmploymentService {
         var existing = await this.registry.getState('employment');
 
         if (existing && existing.status) {
+            existing.salaryDisplay = this._normalizeSalaryDisplay(existing.salaryDisplay);
             this._data = existing;
             this._ready = true;
             console.log('\ud83d\udcbc Employment data loaded for "' + username + '" \u2014 status: ' + this._data.status);
@@ -223,7 +224,7 @@ class EmploymentService {
     formatPay(usdAmount) {
         var format = this.getPayFormat();
         var dollarStr = '$' + usdAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-        var snakeStr = (usdAmount * 2).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' \ud83d\udc0d';
+        var snakeStr = (usdAmount * 2).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' §';
 
         if (format === 'dollars') {
             return dollarStr;
@@ -503,7 +504,7 @@ class EmploymentService {
                 position: hiredProfile.position ? hiredProfile.position.title : 'Team Member',
                 department: hiredProfile.position ? hiredProfile.position.department : 'General Operations',
                 annualSalary: annualSalary,
-                salaryDisplay: salaryStr || ('$' + annualSalary.toLocaleString() + ' per year'),
+                salaryDisplay: this._normalizeSalaryDisplay(salaryStr) || ('$' + annualSalary.toLocaleString() + ' per year'),
                 hireDate: hiredProfile.position ? hiredProfile.position.startDate : new Date().toISOString().slice(0, 10),
                 manager: hiredProfile.position ? hiredProfile.position.manager : 'Department Manager',
                 payFrequency: 'weekly',
@@ -530,9 +531,14 @@ class EmploymentService {
         }
     }
 
+    // Older job profiles stored the snake emoji as the unit in their salary field.
+    _normalizeSalaryDisplay(salary) {
+        return typeof salary === 'string' ? salary.replace(/(\d\s*)🐍/gu, '$1§') : salary;
+    }
+
     /**
      * Parse a salary display string into a numeric USD amount.
-     * Handles "$75,000 per year", "150,000 \ud83d\udc0d per year", mixed formats.
+     * Handles "$75,000 per year", "150,000 § per year", mixed formats.
      */
     _parseSalary(salaryStr) {
         if (typeof salaryStr === 'number') return salaryStr;
@@ -542,8 +548,8 @@ class EmploymentService {
         var match = String(salaryStr).match(/\$([\d,]+)/);
         if (match) return parseInt(match[1].replace(/,/g, ''), 10);
 
-        // Try snakes: "150,000 \ud83d\udc0d" — divide by 2 for USD
-        var snakeMatch = String(salaryStr).match(/([\d,]+)\s*\ud83d\udc0d/u);
+        // Try snakes: "150,000 §" — divide by 2 for USD
+        var snakeMatch = String(salaryStr).match(/([\d,]+)\s*[§🐍]/u);
         if (snakeMatch) return Math.floor(parseInt(snakeMatch[1].replace(/,/g, ''), 10) / 2);
 
         return 50000;

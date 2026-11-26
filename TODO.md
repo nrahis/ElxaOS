@@ -217,11 +217,12 @@ Goal: Make the File Manager solid, fix bugs, add missing features, and establish
 - [ ] **Phase 3: World Integration** — world-context.json entry, website registry, approved websites, context builder one-liner, receipt email on purchase.
 
 ## 🔲 Future Ideas
+- Notepad follow-up: review legacy .rtf handling, which currently writes HTML under an .rtf extension.
 - Notepad `execCommand` full rewrite (see Phase 1 #3 TODO)
 - Have InstallerService use `registerProgram()` instead of the `installed_` prefix convention
 - Consider a simple module/namespace pattern to avoid all classes being global
 - Add `beforeunload` handler to guarantee final IndexedDB save on browser close
-- **Messenger AI/API modernization** — Gemini model list is outdated, API endpoint/format may need updating, prompt structure could be improved. Consider supporting other LLM providers.
+- **Messenger AI follow-up** — Consider direct Anthropic and OpenAI API support and revisit character prompt structure.
 - **Messenger emoji picker positioning** — Uses `position: fixed` + `getBoundingClientRect()` which positions relative to viewport, not the draggable window. Picker drifts away from the button when window is dragged.
 - **Messenger DOM queries** — All queries use `document.getElementById()` (not scoped to window element). Works because messenger is singleton, but inconsistent with multi-window programs.
 

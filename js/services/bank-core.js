@@ -485,9 +485,9 @@ var BankSystem = class BankSystem {
         var checkingBalanceEl = document.getElementById('checkingBalance');
         var savingsBalanceEl = document.getElementById('savingsBalance');
         var trustBalanceEl = document.getElementById('trustBalance');
-        if (checkingBalanceEl) checkingBalanceEl.textContent = '$' + checkingUSD + ' (' + checkingSnakes + '\u{1f40d})';
-        if (savingsBalanceEl) savingsBalanceEl.textContent = '$' + savingsUSD + ' (' + savingsSnakes + '\u{1f40d})';
-        if (trustBalanceEl) trustBalanceEl.textContent = '$' + trustUSD + ' (' + trustSnakes + '\u{1f40d})';
+        if (checkingBalanceEl) checkingBalanceEl.textContent = '$' + checkingUSD + ' (' + checkingSnakes + '§)';
+        if (savingsBalanceEl) savingsBalanceEl.textContent = '$' + savingsUSD + ' (' + savingsSnakes + '§)';
+        if (trustBalanceEl) trustBalanceEl.textContent = '$' + trustUSD + ' (' + trustSnakes + '§)';
     }
 
     // =================================

@@ -299,7 +299,7 @@ class ElxaRegistry {
             this._worldContext = {
                 world: {
                     name: 'Snakesia',
-                    currency: { name: 'snakes', symbol: '🐍' }
+                    currency: { name: 'snakes', symbol: '§' }
                 },
                 keyCharacters: {},
                 technology: {},

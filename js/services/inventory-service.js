@@ -52,6 +52,7 @@ class InventoryService {
         // Load inventory data when a user logs in
         this.eventBus.on('registry.userLoaded', async () => {
             await this._loadInventoryData();
+            this.eventBus.emit('inventory.loaded');
         });
 
         // Clear cache on logout

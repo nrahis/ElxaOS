@@ -36,6 +36,9 @@
 }
 
 .messenger-setup-content {
+    box-sizing: border-box;
+    max-height: 100%;
+    overflow-y: auto;
     background: var(--windowBg);
     padding: 20px;
     border: 2px outset var(--windowBorder);
@@ -60,7 +63,7 @@
     text-align: center;
 }
 
-.messenger-setup-form {
+.messenger-setup-form, #setupAIFields, #messengerAIFields {
     display: flex;
     flex-direction: column;
     gap: 10px;

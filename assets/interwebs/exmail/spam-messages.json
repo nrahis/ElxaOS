@@ -64,7 +64,7 @@
         "from": "alerts@snakesia-bank.ex",
         "fromName": "First Snakesian Bank (Not a Phish)",
         "subject": "⚠️ Unauthorized Transaction Detected!",
-        "body": "Suspicious activity has been detected on your account:\n🐍 300 snakes spent at 'Suspicious Noodles & More'\n\nIf this wasn't you:\n1. Click this suspicious link\n2. Re-enter your entire life history\n3. Trust us completely\n\nThis message will self-destruct in 3... 2..."
+        "body": "Suspicious activity has been detected on your account:\n§300 spent at 'Suspicious Noodles & More'\n\nIf this wasn't you:\n1. Click this suspicious link\n2. Re-enter your entire life history\n3. Trust us completely\n\nThis message will self-destruct in 3... 2..."
     },
     {
         "from": "gold@underground-investor.snake",

@@ -8,6 +8,8 @@ class ThemeService {
         this.currentWallpaper = 'default';
         this.wallpaperFit = 'fill';  // fill, fit, stretch, center, tile
         this.currentFont = 'segoeui';
+        this.transparencyEnabled = false;
+        this.transparencyIntensity = 50;
         
         this.themes = {
             classic: {
@@ -924,10 +926,6 @@ class ThemeService {
         // on the desktop, so whichever ran last won and Personalize behaved inconsistently.
         // Personalize is now routed to themeService.showThemeDialog() from desktop.js.
 
-        // Listen for window creation to apply theme
-        this.eventBus.on('window.created', () => {
-            this.applyThemeToNewElements();
-        });
     }
 
     showThemeDialog() {
@@ -1010,6 +1008,12 @@ class ThemeService {
                 
                 <div class="personalize-content">
                     <div class="personalize-panel active" id="themesPanel">
+                        <div class="personalize-transparency">
+                            <label><input type="checkbox" id="transparencyEnabled"${this.transparencyEnabled ? ' checked' : ''}> Transparency effects</label>
+                            <label for="transparencyIntensity">Intensity</label>
+                            <input type="range" id="transparencyIntensity" min="0" max="100" value="${this.transparencyIntensity}"${this.transparencyEnabled ? '' : ' disabled'}>
+                            <output for="transparencyIntensity">${this.transparencyIntensity}%</output>
+                        </div>
                         <div class="personalize-theme-grid">
                             ${themeOptions}
                         </div>
@@ -1067,6 +1071,7 @@ class ThemeService {
 
         this._onPersonalizeClose = function(data) {
             if (data.id === self._personalizeWindowId) {
+                self.applyTransparency(self.transparencyEnabled, self.transparencyIntensity);
                 self._personalizeWindowId = null;
                 self.eventBus.off('window.closed', self._onPersonalizeClose);
             }
@@ -1079,6 +1084,16 @@ class ThemeService {
     setupThemeDialogEvents() {
         const dialog = document.getElementById('window-' + this._personalizeWindowId);
         if (!dialog) return;
+        const toggle = dialog.querySelector('#transparencyEnabled');
+        const intensity = dialog.querySelector('#transparencyIntensity');
+        const percentage = dialog.querySelector('output[for="transparencyIntensity"]');
+        const previewTransparency = () => {
+            intensity.disabled = !toggle.checked;
+            percentage.value = intensity.value + '%';
+            this.applyTransparency(toggle.checked, intensity.valueAsNumber);
+        };
+        toggle.addEventListener('change', previewTransparency);
+        intensity.addEventListener('input', previewTransparency);
         
         // Use event delegation for all dialog events
         dialog.addEventListener('click', (e) => {
@@ -1138,6 +1153,8 @@ class ThemeService {
 
             // Apply button
             if (e.target.closest('.apply-btn')) {
+                this.transparencyEnabled = toggle.checked;
+                this.transparencyIntensity = intensity.valueAsNumber;
                 // Grab fit selection before applying
                 const fitSelect = dialog.querySelector('.wallpaper-fit-select');
                 if (fitSelect) this.wallpaperFit = fitSelect.value;
@@ -1537,6 +1554,7 @@ class ThemeService {
         console.log('🎨 Applying theme:', this.currentTheme, 'with wallpaper:', this.currentWallpaper);
         
         this.applyThemeColors(theme);
+        this.applyTransparency(this.transparencyEnabled, this.transparencyIntensity);
         this.applyFont(this.currentFont);
         
         if (wallpaper) {
@@ -1571,29 +1589,13 @@ class ThemeService {
             document.body.classList.remove('dark-theme');
         }
 
-        // Force refresh of dynamic elements — pass theme so preview uses correct colors
-        this.applyThemeToNewElements(theme);
     }
 
-    applyThemeToNewElements(themeOverride) {
-        // This method handles elements that are created dynamically
-        // and may not automatically pick up the CSS custom properties
-        
-        // Use passed theme (for preview) or fall back to current theme
-        var theme = themeOverride || this.themes[this.currentTheme];
-        if (!theme) return;
-
-        // Update window titlebars that exist now
-        document.querySelectorAll('.window-titlebar').forEach(titlebar => {
-            const window = titlebar.closest('.window');
-            if (window) {
-                if (window.classList.contains('active')) {
-                    titlebar.style.background = theme.colors.titlebarBg;
-                } else {
-                    titlebar.style.background = theme.colors.titlebarInactive;
-                }
-            }
-        });
+    applyTransparency(enabled, intensity) {
+        // Keep some theme tint at full strength so labels stay legible.
+        document.documentElement.style.setProperty('--shell-tint', (100 - intensity * 0.55) + '%');
+        document.documentElement.style.setProperty('--window-glass-blur', (intensity * 0.08) + 'px');
+        document.body.classList.toggle('transparency-effects', enabled && intensity > 0);
     }
 
     applyWallpaper(wallpaper) {
@@ -1698,6 +1700,8 @@ class ThemeService {
         this.wallpaperFit = 'fill';
         this.currentFont = 'segoeui';
         this.customWallpapers = {}; // Clear custom wallpapers too
+        this.transparencyEnabled = false;
+        this.transparencyIntensity = 50;
         this.applyTheme();
         this.saveSettings(); // 🔥 Save the reset
         this.hideThemeDialog();
@@ -1727,6 +1731,8 @@ class ThemeService {
                 wallpaper: this.currentWallpaper,
                 wallpaperFit: this.wallpaperFit,
                 font: this.currentFont,
+                transparencyEnabled: this.transparencyEnabled,
+                transparencyIntensity: this.transparencyIntensity,
                 customWallpapers: this.customWallpapers
                 // Note: We don't save assetWallpapers as they're loaded dynamically from the file system
             };
@@ -1748,6 +1754,10 @@ class ThemeService {
                 this.currentWallpaper = settings.wallpaper || 'default';
                 this.wallpaperFit = settings.wallpaperFit || 'fill';
                 this.currentFont = settings.font || 'segoeui';
+                this.transparencyEnabled = settings.transparencyEnabled === true;
+                if (Number.isFinite(settings.transparencyIntensity)) {
+                    this.transparencyIntensity = Math.round(Math.max(0, Math.min(100, settings.transparencyIntensity)));
+                }
                 
                 // Load custom wallpapers (imported images, Paint creations, etc.)
                 if (settings.customWallpapers) {

@@ -3,15 +3,12 @@
 // =================================
 class UpdatePopup {
     constructor() {
-        // VERSION CONTROL - Manually increment this to trigger the popup
-        this.currentVersion = '4.1.0';
+        this.currentVersion = document.querySelector('meta[name="application-version"]').content;
         
         this.isVisible = false;
-        this.contentLoaded = false;
         this.updateContent = '';
-        
-        // Load the updates content
-        this.loadUpdateContent();
+        this.contentRequest = null;
+        this.onKeyDown = this.handleKeyDown.bind(this);
     }
 
     // Check if we should show the update popup
@@ -37,12 +34,11 @@ class UpdatePopup {
     async loadUpdateContent() {
         try {
             // Try to fetch the updates.txt file from the project directory
-            const response = await fetch('updates.txt');
+            const response = await fetch('updates.txt?v=' + encodeURIComponent(this.currentVersion));
             
             if (response.ok) {
                 const content = await response.text();
                 this.updateContent = content;
-                this.contentLoaded = true;
                 console.log('📄 Update content loaded from updates.txt');
                 return;
             } else {
@@ -55,22 +51,14 @@ class UpdatePopup {
         
         // Fallback to default content if file not found or fetch failed
         this.updateContent = this.getDefaultUpdateContent();
-        this.contentLoaded = true;
         console.log('📄 Using default update content');
     }
 
     // Default update content if no file is found
     getDefaultUpdateContent() {
-        return `Welcome to ElxaOS ${this.currentVersion}! 🚀
+        return `**Your desktop has mail!**
 
-What's New:
-• Enhanced Boot System with BIOS Setup
-• New Desktop Icon Management
-• Improved File System
-• Better Window Management
-• Fun BIOS Features & Easter Eggs
-
-Enjoy exploring your new operating system!`;
+Right-click the desktop and open **Widgets** to try ElxaMail or check your balance with ElxaBooks Pro. Pick a size, then click the widget to open the app.`;
     }
 
     // Show the update popup
@@ -79,10 +67,9 @@ Enjoy exploring your new operating system!`;
             return false;
         }
 
-        // Wait for content to load if it hasn't yet
-        if (!this.contentLoaded) {
-            await this.waitForContent();
-        }
+        this.contentRequest ??= this.loadUpdateContent();
+        await this.contentRequest;
+        if (this.isVisible) return true;
 
         // Create and show the popup
         this.createPopup();
@@ -90,20 +77,6 @@ Enjoy exploring your new operating system!`;
         
         console.log('🆕 Showing update popup');
         return true;
-    }
-
-    // Wait for content to finish loading
-    waitForContent() {
-        return new Promise((resolve) => {
-            const checkContent = () => {
-                if (this.contentLoaded) {
-                    resolve();
-                } else {
-                    setTimeout(checkContent, 100);
-                }
-            };
-            checkContent();
-        });
     }
 
     // Create the popup HTML
@@ -135,23 +108,10 @@ Enjoy exploring your new operating system!`;
             </div>
         `;
 
-        // Add click handlers for dismissal
-        popup.addEventListener('click', (e) => {
-            this.dismissUpdate();
-        });
-
-        // Prevent event bubbling on the container to allow clicking inside
-        popup.querySelector('.update-popup-container').addEventListener('click', (e) => {
-            // Still allow dismissal when clicking the container itself
-            if (e.target.classList.contains('update-popup-container') || 
-                e.target.closest('.update-popup-header') || 
-                e.target.closest('.update-popup-footer')) {
-                this.dismissUpdate();
-            }
-        });
+        popup.addEventListener('click', () => this.dismissUpdate());
 
         // Add keyboard handler for ESC key
-        document.addEventListener('keydown', this.handleKeyDown.bind(this));
+        document.addEventListener('keydown', this.onKeyDown);
 
         document.body.appendChild(popup);
 
@@ -180,7 +140,7 @@ Enjoy exploring your new operating system!`;
     // Dismiss the update popup
     dismissUpdate() {
         const popup = document.getElementById('updatePopup');
-        if (popup) {
+        if (popup && !popup.classList.contains('hiding')) {
             popup.classList.remove('visible');
             popup.classList.add('hiding');
             
@@ -198,7 +158,7 @@ Enjoy exploring your new operating system!`;
         }
 
         // Remove keyboard listener
-        document.removeEventListener('keydown', this.handleKeyDown.bind(this));
+        document.removeEventListener('keydown', this.onKeyDown);
     }
 
     // Mark the current version as seen
@@ -222,6 +182,7 @@ Enjoy exploring your new operating system!`;
 
     // Hide the popup without marking as seen (for programmatic hiding)
     hideUpdatePopup() {
+        document.removeEventListener('keydown', this.onKeyDown);
         const popup = document.getElementById('updatePopup');
         if (popup) {
             popup.remove();

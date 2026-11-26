@@ -268,7 +268,7 @@
 
             var priceTag = app.price === 0
                 ? '<span class="es-price es-price-free">Free</span>'
-                : '<span class="es-price">' + (app.price * 2).toFixed(2) + ' 🐍</span>';
+                : '<span class="es-price">' + (app.price * 2).toFixed(2) + ' §</span>';
 
             var stars = this._renderStars(app.rating);
 
@@ -409,7 +409,7 @@
                 case 'free':
                     return '<button class="es-btn es-btn-install" data-action="install">' + mdi('download') + ' Install — Free</button>';
                 default:
-                    return '<button class="es-btn es-btn-buy" data-action="buy">' + mdi('cart') + ' Buy — ' + snakePrice + ' 🐍</button>';
+                    return '<button class="es-btn es-btn-buy" data-action="buy">' + mdi('cart') + ' Buy — ' + snakePrice + ' §</button>';
             }
         },
 

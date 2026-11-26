@@ -437,6 +437,22 @@
     overflow: hidden;
 }
 
+dialog.np-dialog {
+    padding: 0;
+    margin: auto;
+    color: var(--menuText, #333);
+    min-width: min(400px, 90vw);
+}
+
+dialog.np-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.np-close-question {
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
+}
+
 .np-dlg-titlebar {
     display: flex;
     justify-content: space-between;

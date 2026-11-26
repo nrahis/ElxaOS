@@ -142,6 +142,7 @@ class FinanceService {
         // Load finance data when a user logs in
         this.eventBus.on('registry.userLoaded', async () => {
             await this._loadFinanceData();
+            this.eventBus.emit('finance.loaded');
         });
 
         // Clear cache on logout

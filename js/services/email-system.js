@@ -44,6 +44,12 @@ class ElxaMailSystem {
         this._timerIds = [];
         this._initialized = false;
 
+        if (typeof elxaOS !== 'undefined') {
+            elxaOS.eventBus.on('login.logout', () => {
+                this.resetMailbox();
+                if (document.querySelector('.elxamail-website-root')) this.showWelcome();
+            });
+        }
         this.loadSettings();
     }
 
@@ -81,9 +87,12 @@ class ElxaMailSystem {
         if (this.isLoggedIn) {
             this.showEmailInterface();
             this.processQueuedExternalEmails();
+        } else if (ElxaMailStore.signInRequested) {
+            this.showLogin();
         } else {
             this.showWelcome();
         }
+        ElxaMailStore.signInRequested = false;
 
         // Set up spam generation and corporate messages
         this.scheduleSpamGeneration();
@@ -112,6 +121,7 @@ class ElxaMailSystem {
         this._timerIds.forEach(id => clearTimeout(id));
         this._timerIds = [];
 
+        this.resetMailbox();
         this._initialized = false;
         console.log('✅ ElxaMail cleanup complete');
     }
@@ -731,15 +741,23 @@ class ElxaMailSystem {
     }
 
     logout() {
+        this.clearUserSession();
+        this.resetMailbox();
+        this.showWelcome();
+        this.showSuccess('You have been signed out successfully.');
+    }
+
+    resetMailbox() {
+        const userInfo = document.getElementById('elxamailUserInfo');
+        if (userInfo) userInfo.replaceChildren();
         this.currentUser = null;
         this.isLoggedIn = false;
         this.emails = { inbox: [], sent: [], drafts: [], trash: [] };
+        this.currentFolder = 'inbox';
+        this.selectedEmails.clear();
+        this.contextMenuEmail = null;
         this.composeMode = false;
         this.currentViewedEmail = null;
-
-        this.clearUserSession();
-        this.showWelcome();
-        this.showSuccess('You have been signed out successfully.');
     }
 
     // ===== USER INTERFACE =====
@@ -1254,12 +1272,13 @@ class ElxaMailSystem {
     // ===== AUTO-REPLY SYSTEM =====
 
     async scheduleAutoReply(contact, originalEmail) {
+        const recipient = this.currentUser;
         const delay = Math.random() * (5 * 60 * 1000 - 30 * 1000) + 30 * 1000;
 
         const timerId = setTimeout(async () => {
             try {
                 const response = await this.generateCharacterResponse(contact, originalEmail);
-                if (!response) return;
+                if (!response || this.currentUser !== recipient) return;
 
                 const replyEmail = {
                     id: Date.now() + Math.random(),
@@ -1626,39 +1645,18 @@ class ElxaMailSystem {
 
     saveUser(userData) {
         try {
-            localStorage.setItem(`elxaOS-mail-user-${userData.username}`, JSON.stringify(userData));
+            const content = JSON.stringify(userData);
+            localStorage.setItem(`elxaOS-mail-user-${userData.username}`, content);
+            ElxaMailStore.notify('elxaOS-mail-user-' + userData.username);
 
-            try {
-                if (typeof elxaOS !== 'undefined' && elxaOS.fileSystem) {
-                    try { elxaOS.fileSystem.createFolder(['root', 'System'], 'Mail'); } catch (e) { /* exists */ }
-                    elxaOS.fileSystem.createFile(['root', 'System', 'Mail'], `mail-user-${userData.username}.json`, JSON.stringify(userData, null, 2), 'json');
-                }
-            } catch (fsError) { /* localStorage succeeded, FS optional */ }
+            ElxaMailStore.backupFile('mail-user-' + userData.username + '.json', content);
         } catch (error) {
             console.error('❌ Failed to save user data:', error);
         }
     }
 
     loadUser(username) {
-        try {
-            const data = localStorage.getItem(`elxaOS-mail-user-${username}`);
-            if (data) return JSON.parse(data);
-
-            if (typeof elxaOS !== 'undefined' && elxaOS.fileSystem) {
-                try {
-                    const file = elxaOS.fileSystem.getFile(['root', 'System', 'Mail'], `mail-user-${username}.json`);
-                    if (file && file.content) {
-                        const userData = JSON.parse(file.content);
-                        localStorage.setItem(`elxaOS-mail-user-${username}`, JSON.stringify(userData));
-                        return userData;
-                    }
-                } catch (fsError) { /* FS optional */ }
-            }
-            return null;
-        } catch (error) {
-            console.error('❌ Failed to load user data:', error);
-            return null;
-        }
+        return ElxaMailStore.loadUser(username);
     }
 
     userExists(username) {
@@ -1673,66 +1671,40 @@ class ElxaMailSystem {
     }
 
     saveUserSession() {
+        const key = ElxaMailStore.sessionKey();
+        if (!key) return;
         try {
             const sessionData = { username: this.currentUser.username, loginTime: Date.now() };
-            localStorage.setItem('elxaOS-mail-session', JSON.stringify(sessionData));
+            localStorage.setItem(key, JSON.stringify(sessionData));
+            ElxaMailStore.notify(key);
 
-            if (typeof elxaOS !== 'undefined' && elxaOS.fileSystem) {
-                try {
-                    try { elxaOS.fileSystem.createFolder(['root', 'System'], 'Mail'); } catch (e) { /* exists */ }
-                    elxaOS.fileSystem.createFile(['root', 'System', 'Mail'], 'mail-session.json', JSON.stringify(sessionData), 'json');
-                } catch (fsError) { /* FS optional */ }
-            }
+            ElxaMailStore.backupFile(ElxaMailStore.sessionFile(key), JSON.stringify(sessionData));
         } catch (error) {
             console.error('❌ Failed to save mail session:', error);
         }
     }
 
     loadUserSession() {
-        try {
-            let sessionData = null;
-
-            const localData = localStorage.getItem('elxaOS-mail-session');
-            if (localData) {
-                sessionData = JSON.parse(localData);
-            }
-
-            if (!sessionData && typeof elxaOS !== 'undefined' && elxaOS.fileSystem) {
-                try {
-                    const file = elxaOS.fileSystem.getFile(['root', 'System', 'Mail'], 'mail-session.json');
-                    if (file && file.content) {
-                        sessionData = JSON.parse(file.content);
-                        localStorage.setItem('elxaOS-mail-session', JSON.stringify(sessionData));
-                    }
-                } catch (fsError) { /* FS optional */ }
-            }
-
-            if (sessionData) {
-                const sessionAge = Date.now() - sessionData.loginTime;
-                if (sessionAge < 24 * 60 * 60 * 1000) {
-                    const userData = this.loadUser(sessionData.username);
-                    if (userData) {
-                        this.currentUser = userData;
-                        this.isLoggedIn = true;
-                        this.emails = userData.folders || { inbox: [], sent: [], drafts: [], trash: [] };
-                        return true;
-                    }
-                } else {
-                    this.clearUserSession();
-                }
-            }
-        } catch (error) {
-            console.error('❌ Failed to load mail session:', error);
-        }
-        return false;
+        this.resetMailbox();
+        const session = ElxaMailStore.session();
+        const user = session && this.loadUser(session.username);
+        if (!user) return false;
+        this.currentUser = user;
+        this.isLoggedIn = true;
+        this.emails = user.folders || this.emails;
+        return true;
     }
 
     clearUserSession() {
+        const key = ElxaMailStore.sessionKey();
+        if (!key) return;
         try {
-            localStorage.removeItem('elxaOS-mail-session');
+            // A different tab may still hold an older virtual-filesystem backup.
+            localStorage.setItem(key, 'null');
             if (typeof elxaOS !== 'undefined' && elxaOS.fileSystem) {
-                try { elxaOS.fileSystem.deleteItem(['root', 'System', 'Mail'], 'mail-session.json'); } catch (e) { /* ok */ }
+                try { elxaOS.fileSystem.deleteItem(['root', 'System', 'Mail'], ElxaMailStore.sessionFile(key)); } catch (e) { /* ok */ }
             }
+            ElxaMailStore.notify(key);
         } catch (error) {
             console.error('❌ Failed to clear mail session:', error);
         }

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="application-version" content="5.1.0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ElxaOS</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
@@ -10,7 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto:wght@400;700&family=DM+Sans:opsz,wght@9..40,400;9..40,700&family=Ubuntu:wght@400;700&family=Nunito:wght@400;700&family=Quicksand:wght@400;700&family=IBM+Plex+Sans:wght@400;700&family=Outfit:wght@400;700&family=Space+Grotesk:wght@400;700&family=Poppins:wght@400;700&family=Montserrat:wght@400;700&family=Raleway:wght@400;700&family=Exo+2:wght@400;700&family=Barlow:wght@400;700&display=swap">
-<link rel="stylesheet" href="/css/desktop.css">
+<link rel="stylesheet" href="/css/desktop.css?v=20261125-widget-scrollbar">
+<link rel="stylesheet" href="css/system/elxabooks-widget.css">
+<link rel="stylesheet" href="css/system/elxamail-widget.css">
 </head>
 <body>
     <!-- Custom SVG Icon Sprites -->
@@ -75,29 +78,29 @@
     <!-- Start Menu (dynamically populated by Taskbar) -->
     <div class="start-menu" id="startMenu"></div>
 
-<script src="js/currency-symbol.js"></script>
 <script src="js/services/elxa-db.js"></script>
 <script src="js/elxa-core.js"></script>
 <script src="js/services/elxa-registry.js"></script>
-<script src="js/services/finance-core.js"></script>
+<script src="js/services/finance-core.js?v=20261125-books-widget"></script>
 <script src="js/services/finance-credit.js"></script>
 <script src="js/services/finance-score.js"></script>
 <script src="js/services/finance-loans.js"></script>
 <script src="js/services/finance-cycle.js"></script>
 <script src="js/services/finance-bills.js"></script>
 <script src="js/services/finance-bridge.js"></script>
-<script src="js/services/bank-core.js"></script>
+<script src="js/services/bank-core.js?v=20261125"></script>
 <script src="js/services/bank-transactions.js"></script>
 <script src="js/services/bank-credit-ui.js"></script>
 <script src="js/services/bank-loan-ui.js"></script>
 <script src="js/services/bank-storage.js"></script>
-<script src="js/services/inventory-service.js"></script>
+<script src="js/services/inventory-service.js?v=20261125-books-widget"></script>
 <script src="js/services/stock-data.js"></script>
 <script src="js/services/stock-news.js"></script>
 <script src="js/services/stock-articles.js"></script>
 <script src="js/services/stock-service.js"></script>
 <script src="js/services/notification-service.js"></script>
-<script src="js/services/finance-notifications.js"></script>
+<script src="js/services/elxamail-store.js"></script>
+<script src="js/services/finance-notifications.js?v=20261125-mail-widget"></script>
 <script src="assets/interwebs/animal-charity/swf-data.js"></script>
 <script src="assets/interwebs/environmental-protection/sci-data.js"></script>
 <script src="js/services/employment-service.js"></script>
@@ -107,7 +110,7 @@
 <script src="js/file-manager.js"></script>
 <script src="js/services/battery-service.js"></script>
 <script src="js/services/wifi-service.js"></script>
-<script src="js/services/theme-service.js"></script>
+<script src="js/services/theme-service.js?v=20261125-aero"></script>
 <script src="js/services/avatar-sprites.js"></script>
 <script src="js/services/login-service.js"></script>
 <script src="js/services/installer-service.js"></script>
@@ -118,11 +121,14 @@
 <script src="js/services/payment-system.js"></script>
 <script src="js/services/ad-service.js"></script>
 <script src="js/services/music-service.js"></script>
-<script src="js/services/widget-service.js"></script>
+<script src="js/services/elxabooks-widget.js"></script>
+<script src="js/services/elxamail-widget.js"></script>
+<script src="js/services/widget-service.js?v=20261125-mail-widget"></script>
 <script src="js/programs/clock-system.js"></script>
 <script src="js/elxa-debug-tools.js"></script>
 
 <script src="js/programs/browser.js"></script>
+<script src="js/programs/ai-provider-form.js"></script>
 <script src="js/programs/messenger.js"></script>
 <script src="js/programs/notepad.js"></script>
 <script src="js/programs/paint.js"></script>
@@ -153,14 +159,14 @@
 <script src="js/programs/antivirus-program.js"></script>
 <script src="js/programs/virus-lab.js"></script>
 
-<script src="js/update-popup.js"></script>
-<script src="js/boot-system.js"></script>
+<script src="js/update-popup.js?v=20261125-release"></script>
+<script src="js/boot-system.js?v=20261125-release"></script>
 <script src="js/desktop.js"></script>
 <script src="js/taskbar.js"></script>
 <script src="js/shutdown-manager.js"></script>
 <script src="js/default-files.js"></script>
 <script src="js/elxaos.js"></script>
-<script src="js/task-manager.js"></script>
+<script src="js/task-manager.js?v=20261125-release"></script>
 <script src="js/services/setup-wizard.js"></script>
 <script src="js/programs/system0.js"></script>
 </body>
