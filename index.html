@@ -1,13 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="boot-pending">
 <head>
     <meta charset="UTF-8">
     <meta name="application-version" content="6.0.0-beta.1">
+    <meta name="application-build" content="2026.1126.1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ElxaOS</title>
+    <style>
+        html.boot-pending { background: #000; }
+        .boot-pending body { visibility: hidden; }
+    </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
-<script src="https://cdn.jsdelivr.net/npm/midi-player-js@2.0.16/browser/midiplayer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto:wght@400;700&family=DM+Sans:opsz,wght@9..40,400;9..40,700&family=Ubuntu:wght@400;700&family=Nunito:wght@400;700&family=Quicksand:wght@400;700&family=IBM+Plex+Sans:wght@400;700&family=Outfit:wght@400;700&family=Space+Grotesk:wght@400;700&family=Poppins:wght@400;700&family=Montserrat:wght@400;700&family=Raleway:wght@400;700&family=Exo+2:wght@400;700&family=Barlow:wght@400;700&display=swap">
@@ -189,7 +192,7 @@
 <script src="js/taskbar.js"></script>
 <script src="js/shutdown-manager.js"></script>
 <script src="js/default-files.js"></script>
-<script src="js/elxaos.js"></script>
+<script src="js/elxaos.js?v=boot-paint-1"></script>
 <script src="js/task-manager.js?v=20261125-release"></script>
 <script src="js/services/setup-wizard.js"></script>
 <script src="js/programs/system0.js"></script>

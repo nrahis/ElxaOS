@@ -1,3 +1,5 @@
+var abbitTimers = document.currentScript?.snoogleTimers || window;
+
 console.log('🐍 Abbit: JavaScript loaded');
 
 // Guard: loaded as a page script, re-executed on every visit to abbit.ex.
@@ -1261,7 +1263,7 @@ Response as ${responder}:`;
 
         modal.style.display = 'flex';
         // Auto-focus title input
-        setTimeout(() => document.getElementById('composePostTitle').focus(), 100);
+        abbitTimers.setTimeout(() => document.getElementById('composePostTitle').focus(), 100);
     }
 
     closeComposeModal() {
@@ -1464,7 +1466,7 @@ if (document.readyState === 'loading') {
     initAbbit();
 }
 
-setTimeout(() => {
+abbitTimers.setTimeout(() => {
     if (!window.abbitApp) {
         console.log('🐍 Abbit: Fallback initialization...');
         initAbbit();

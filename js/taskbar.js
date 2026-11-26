@@ -290,7 +290,7 @@ class Taskbar {
 
         // --- Log Off / Shut Down ---
         html += this._menuAction('logout', 'mdi-logout', 'Log Off');
-        html += this._menuAction('shutdown', 'mdi-power', 'Shut Down');
+        html += this._menuAction('power', 'mdi-power', 'Power options');
 
         html += '</div>';
         return html;
@@ -519,8 +519,8 @@ class Taskbar {
             elxaOS.eventBus.emit('program.launch', { program: item.dataset.program });
         } else if (item.dataset.browserUrl) {
             elxaOS.eventBus.emit('program.launch', { program: 'browser', args: item.dataset.browserUrl });
-        } else if (item.dataset.action === 'shutdown') {
-            elxaOS.eventBus.emit('system.shutdown');
+        } else if (item.dataset.action === 'power') {
+            elxaOS.shutdownManager.open();
         } else if (item.dataset.action === 'personalize') {
             elxaOS.themeService.showThemeDialog();
         } else if (item.dataset.action === 'openSettings') {

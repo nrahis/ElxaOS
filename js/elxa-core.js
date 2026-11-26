@@ -99,11 +99,9 @@ class WindowManager {
         });
 
         this.setupWindowEvents(id, window);
+        this.addToTaskbar(id, title);
         this.showWindow(id);
         this.focusWindow(id);
-
-        // Add to taskbar
-        this.addToTaskbar(id, title);
 
         return window;
     }
@@ -144,38 +142,49 @@ class WindowManager {
 
     startDrag(windowId, e) {
         const windowData = this.windows.get(windowId);
-        if (!windowData || windowData.maximized) return; // Don't drag maximized windows
-        
-        const window = windowData.element;
-        const rect = window.getBoundingClientRect();
-        
+        if (!windowData || windowData.maximized || e.button !== 0) return;
+        this.stopDrag();
+        const element = windowData.element;
         this.dragData = {
             windowId,
+            element,
             startX: e.clientX,
             startY: e.clientY,
-            startLeft: rect.left,
-            startTop: rect.top
+            startLeft: element.offsetLeft,
+            startTop: element.offsetTop,
+            dx: 0,
+            dy: 0
         };
 
         document.addEventListener('mousemove', this._boundHandleDrag);
         document.addEventListener('mouseup', this._boundStopDrag);
+        window.addEventListener('blur', this._boundStopDrag);
     }
 
     handleDrag(e) {
-        if (!this.dragData) return;
-
-        const deltaX = e.clientX - this.dragData.startX;
-        const deltaY = e.clientY - this.dragData.startY;
-        
-        const window = this.windows.get(this.dragData.windowId).element;
-        window.style.left = (this.dragData.startLeft + deltaX) + 'px';
-        window.style.top = Math.max(0, this.dragData.startTop + deltaY) + 'px';
+        const drag = this.dragData;
+        if (!drag) return;
+        drag.dx = e.clientX - drag.startX;
+        drag.dy = Math.max(-drag.startTop, e.clientY - drag.startY);
+        drag.element.style.translate = `${drag.dx}px ${drag.dy}px`;
     }
 
-    stopDrag() {
+    stopDrag(e) {
+        const drag = this.dragData;
+        if (!drag) return;
+        if (e?.type === 'mouseup') {
+            drag.dx = e.clientX - drag.startX;
+            drag.dy = Math.max(-drag.startTop, e.clientY - drag.startY);
+        }
+        if (drag.dx || drag.dy) {
+            drag.element.style.left = (drag.startLeft + drag.dx) + 'px';
+            drag.element.style.top = (drag.startTop + drag.dy) + 'px';
+        }
+        drag.element.style.translate = '';
         this.dragData = null;
         document.removeEventListener('mousemove', this._boundHandleDrag);
         document.removeEventListener('mouseup', this._boundStopDrag);
+        window.removeEventListener('blur', this._boundStopDrag);
     }
 
     showWindow(id) {
@@ -188,6 +197,7 @@ class WindowManager {
     }
 
     hideWindow(id) {
+        if (this.dragData?.windowId === id) this.stopDrag();
         const windowData = this.windows.get(id);
         if (windowData) {
             windowData.element.style.display = 'none';
@@ -206,16 +216,19 @@ class WindowManager {
                     windowData.closing = false;
                 }
             }
-            windowData.element.remove();
-            this.windows.delete(id);
-            this.removeFromTaskbar(id);
-            
-            if (this.activeWindow === id) {
-                this.activeWindow = null;
-            }
-            
-            elxaOS.eventBus.emit('window.closed', { id });
+            this.removeWindow(id);
         }
+    }
+
+    removeWindow(id) {
+        const windowData = this.windows.get(id);
+        if (!windowData) return;
+        if (this.dragData?.windowId === id) this.stopDrag();
+        windowData.element.remove();
+        this.windows.delete(id);
+        this.removeFromTaskbar(id);
+        if (this.activeWindow === id) this.activeWindow = null;
+        elxaOS.eventBus.emit('window.closed', { id });
     }
 
     minimizeWindow(id) {
@@ -242,6 +255,7 @@ class WindowManager {
     maximizeWindow(id) {
         const windowData = this.windows.get(id);
         if (windowData && !windowData.maximized) {
+            if (this.dragData?.windowId === id) this.stopDrag();
             const window = windowData.element;
             
             // Store current dimensions before maximizing
@@ -293,20 +307,23 @@ class WindowManager {
     }
 
     focusWindow(id) {
-        // Remove active class from all windows
-        this.windows.forEach((windowData, windowId) => {
-            windowData.element.classList.remove('active');
-            windowData.element.querySelector('.window-titlebar').classList.add('inactive');
-        });
-
-        // Add active class to focused window
         const windowData = this.windows.get(id);
-        if (windowData) {
-            windowData.element.classList.add('active');
-            windowData.element.style.zIndex = this.nextZIndex++;
-            windowData.element.querySelector('.window-titlebar').classList.remove('inactive');
-            this.activeWindow = id;
+        if (!windowData) return;
+        if (windowData.minimized) this.showWindow(id);
+        if (this.activeWindow === id) return;
+
+        const previousId = this.activeWindow;
+        this.activeWindow = id;
+        const previous = this.windows.get(previousId);
+        if (previous) {
+            previous.element.classList.remove('active');
+            previous.element.querySelector('.window-titlebar').classList.add('inactive');
+            this.updateTaskbarButton(previousId);
         }
+        windowData.element.classList.add('active');
+        windowData.element.style.zIndex = this.nextZIndex++;
+        windowData.element.querySelector('.window-titlebar').classList.remove('inactive');
+        this.updateTaskbarButton(id);
     }
 
     addToTaskbar(id, title) {
@@ -343,13 +360,7 @@ class WindowManager {
         const windowData = this.windows.get(id);
         
         if (button && windowData) {
-            if (windowData.minimized) {
-                button.classList.remove('active');
-            } else if (this.activeWindow === id) {
-                button.classList.add('active');
-            } else {
-                button.classList.remove('active');
-            }
+            button.classList.toggle('active', !windowData.minimized && this.activeWindow === id);
         }
     }
 }

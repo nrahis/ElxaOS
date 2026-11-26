@@ -11,6 +11,8 @@
 //
 // Time clock + tickets remain portal-managed in localStorage.
 // =========================================================
+var employeeDataTimers = document.currentScript?.snoogleTimers || window;
+
 var EmployeeDataSystem = class {
     constructor(employeeId, salary, hireDate) {
         this.employeeId = employeeId;
@@ -210,11 +212,11 @@ var EmployeeDataSystem = class {
     startTimerDisplay() {
         this.stopTimerDisplay();
         var self = this;
-        this.timerInterval = setInterval(function() { self.updateTimerUI(); }, 1000);
+        this.timerInterval = employeeDataTimers.setInterval(function() { self.updateTimerUI(); }, 1000);
         this.updateTimerUI();
     }
     stopTimerDisplay() {
-        if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
+        if (this.timerInterval) { employeeDataTimers.clearInterval(this.timerInterval); this.timerInterval = null; }
     }
 
     updateTimerUI() {

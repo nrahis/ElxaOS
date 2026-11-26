@@ -686,6 +686,11 @@ class ThemeService {
                 type: 'gradient',
                 value: 'linear-gradient(45deg, #008080, #20B2AA)'
             },
+            blueberry: {
+                name: 'Blueberry',
+                type: 'image',
+                value: 'assets/backgrounds/blueberry.webp'
+            },
             bliss: {
                 name: 'Bliss',
                 type: 'gradient',

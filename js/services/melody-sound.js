@@ -14,7 +14,7 @@ const MelodySound = (() => {
         Kit: [['sine',200,48,.21],['noise',2700,900,.14]],
         Conga: [['sine',260,155,.22],['sine',490,280,.13]]
     };
-    const defaults = { startup: 'ElxaOS startup', notification: 'Silent', error: 'Silent' };
+    const defaults = { startup: 'ElxaOS startup', shutdown: 'ElxaOS shutdown', notification: 'Silent', error: 'Silent' };
     const maxBars = 64;
     const maxParts = 4;
     const rows = pitches.length + 2;
@@ -173,9 +173,12 @@ const MelodySound = (() => {
         patch.parts?.forEach(playPart);
     }
 
+    function isComputerSound(event) {
+        return event === 'startup' || event === 'shutdown';
+    }
     function key(event) {
         if (!Object.hasOwn(defaults, event)) throw Error('Unknown sound assignment.');
-        if (event === 'startup') return 'elxaOS-melody-startup';
+        if (isComputerSound(event)) return 'elxaOS-melody-' + event;
         const user = elxaOS.loginService.getCurrentUser();
         return user && 'elxaOS-melody-' + event + '-' + user.username;
     }
@@ -215,5 +218,5 @@ const MelodySound = (() => {
 
     return { pitches, voices, kits, defaults, rows, maxBars, maxParts, blankCells, starter, valid, upgrade,
         output, column, duration, frequency, noteName, midiName, sample,
-        assigned, assign, playEvent, stopEvent };
+        isComputerSound, assigned, assign, playEvent, stopEvent };
 })();

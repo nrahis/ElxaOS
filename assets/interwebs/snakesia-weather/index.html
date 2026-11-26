@@ -362,6 +362,8 @@
 
     <script>
         // Define main functions first to ensure they're available
+        var weatherTimers = document.currentScript?.snoogleTimers || window;
+
         function searchLocation(preset) {
             const locationInput = document.getElementById('locationInput');
             const location = preset || locationInput.value.trim();
@@ -396,7 +398,7 @@
 
         function fetchRealWeather(location) {
             // For now, show a demo result for real locations
-            setTimeout(() => {
+            weatherTimers.setTimeout(() => {
                 // Simulate real weather data
                 const demoWeather = {
                     name: location,
@@ -574,7 +576,7 @@
             });
 
             // Initialize with Snake City after page loads
-            setTimeout(() => {
+            weatherTimers.setTimeout(() => {
                 searchLocation('Snake City, Snakesia');
             }, 500);
         });

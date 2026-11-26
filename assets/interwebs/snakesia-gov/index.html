@@ -853,6 +853,8 @@
 
     <script>
         // Page navigation
+        var governmentTimers = document.currentScript?.snoogleTimers || window;
+
         function showPage(pageId) {
             var pages = document.querySelectorAll('.snakesia-page');
             for (var i = 0; i < pages.length; i++) {
@@ -1012,9 +1014,9 @@
         }
 
         // Initialize everything
-        setInterval(updateSnakesiaTime, 1000);
-        setInterval(updateStockTicker, 3000);
-        setInterval(updateVisitorCounter, 5000);
+        governmentTimers.setInterval(updateSnakesiaTime, 1000);
+        governmentTimers.setInterval(updateStockTicker, 3000);
+        governmentTimers.setInterval(updateVisitorCounter, 5000);
         updateSnakesiaTime();
         updateStockTicker();
     </script>

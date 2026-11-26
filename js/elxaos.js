@@ -14,6 +14,7 @@ class ElxaOS {
         this.wifiService = new WiFiService(this.eventBus, this.bootSystem.biosSettings.networkEnabled);
         this.themeService = new ThemeService(this.eventBus);
         this.loginService = new LoginService(this.eventBus);
+        this.shutdownManager = new ShutdownManager(this);
         this.registry = new ElxaRegistry(this.eventBus);
         this.cursorTheme = new CursorTheme(this.eventBus);
         this.financeService = new FinanceService(this.eventBus, this.registry);
@@ -201,40 +202,8 @@ class ElxaOS {
         console.warn('Unknown program:', programId);
     }
 
-    async shutdown() {
-        console.log('🔌 Initiating ElxaOS shutdown...');
-        
-        // Initialize shutdown manager if not exists
-        if (!this.shutdownManager) {
-            this.shutdownManager = new ShutdownManager();
-        }
-        
-        // Show custom confirmation dialog
-        const confirmed = await this.shutdownManager.showShutdownConfirmation();
-        
-        if (confirmed) {
-            if (!await this.fileSystem.whenSaved()) {
-                ElxaUI.showMessage('Shutdown paused because there are unsaved filesystem changes.', 'error');
-                return;
-            }
-            this.eventBus.emit('system.shutdownConfirmed');
-            console.log('🔌 Shutdown confirmed, proceeding...');
-            
-            // Flush pending conversation & registry data before shutdown
-            if (window.conversationHistoryManager) window.conversationHistoryManager._flushSave();
-            if (this.registry) await this.registry.forceSave();
-            
-            // Hide main UI
-            const desktop = document.getElementById('desktop');
-            const taskbar = document.querySelector('.taskbar');
-            if (desktop) desktop.style.display = 'none';
-            if (taskbar) taskbar.style.display = 'none';
-            
-            // Show shutdown screen with power button
-            this.shutdownManager.showShutdownScreen();
-        } else {
-            console.log('🔌 Shutdown cancelled by user');
-        }
+    shutdown() {
+        this.shutdownManager.open('shutdown');
     }
 
     initialize() {
@@ -279,6 +248,7 @@ class ElxaOS {
             console.error('❌ Boot system not found, falling back to login');
             this.loginService.initialize();
         }
+        document.documentElement.classList.remove('boot-pending');
     }
 
     refreshDesktop() {

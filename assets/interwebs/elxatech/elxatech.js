@@ -5,6 +5,7 @@
 
 var ElxaTechStore = (function() {
     'use strict';
+    const pageTimers = document.currentScript?.snoogleTimers || window;
 
     var _currentCategory = null;
     var _currentProductId = null;
@@ -351,7 +352,7 @@ var ElxaTechStore = (function() {
                 }
 
                 // Refresh current view to show owned status
-                setTimeout(function() {
+                pageTimers.setTimeout(function() {
                     if (_view === 'detail' && _currentProductId === product.id) {
                         navigate('detail', product.id);
                     } else if (_view === 'category') {

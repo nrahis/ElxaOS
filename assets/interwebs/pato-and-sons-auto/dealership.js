@@ -5,6 +5,7 @@
 
 var PatoAuto = (function() {
     'use strict';
+    const pageTimers = document.currentScript?.snoogleTimers || window;
 
     // ---- State ----
     var currentTab = 'browse';
@@ -72,7 +73,7 @@ var PatoAuto = (function() {
         t.innerHTML = html;
         var root = document.querySelector('.pato-root');
         if (root) root.appendChild(t);
-        setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 3500);
+        pageTimers.setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 3500);
     }
 
     // ---- Confirmation Dialog ----

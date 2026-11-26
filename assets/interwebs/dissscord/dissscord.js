@@ -1,3 +1,5 @@
+var dissscordTimers = document.currentScript?.snoogleTimers || window;
+
 console.log('🎮 Dissscord: JavaScript loaded');
 
 // Guard: loaded as a page script, re-executed on every visit to dissscord.ex.
@@ -240,7 +242,7 @@ class DissscordApp {
         this.loadChannel('general');
         
         // Start message generation for new server after a brief delay
-        setTimeout(() => {
+        dissscordTimers.setTimeout(() => {
             this.startMessageGeneration();
         }, 500);
         
@@ -339,7 +341,7 @@ class DissscordApp {
             this.stopMessageGeneration();
             
             // Start generation after a brief delay
-            setTimeout(() => {
+            dissscordTimers.setTimeout(() => {
                 this.startMessageGeneration();
             }, 100);
         }
@@ -514,7 +516,7 @@ class DissscordApp {
     stopMessageGeneration() {
         this.messageGenerationActive = false;
         if (this.messageTimeout) {
-            clearTimeout(this.messageTimeout);
+            dissscordTimers.clearTimeout(this.messageTimeout);
             this.messageTimeout = null;
             console.log('⏹️ Message generation stopped and timeout cleared');
         }
@@ -537,7 +539,7 @@ class DissscordApp {
         // Schedule next message (30 seconds to 3 minutes for more active chat)
         const delay = Math.random() * (180000 - 30000) + 30000; // 30 seconds to 3 minutes
         console.log(`⏰ Next message in ${Math.round(delay/1000)} seconds`);
-        this.messageTimeout = setTimeout(() => {
+        this.messageTimeout = dissscordTimers.setTimeout(() => {
             this.generateNextMessage();
         }, delay);
     }
@@ -806,7 +808,7 @@ class DissscordApp {
             const secondCharacter = this.getRandomActiveCharacter(firstResponder);
             if (secondCharacter) {
                 console.log('🎮 Second responder:', secondCharacter);
-                setTimeout(() => {
+                dissscordTimers.setTimeout(() => {
                     this.showTypingIndicator(secondCharacter);
                     this.generateLLMResponse(messageText, secondCharacter);
                 }, 4000 + Math.random() * 5000);
@@ -878,7 +880,7 @@ class DissscordApp {
         indicator.style.display = 'block';
         
         // Hide after a delay
-        setTimeout(() => {
+        dissscordTimers.setTimeout(() => {
             indicator.style.display = 'none';
         }, 3000);
     }
@@ -893,20 +895,20 @@ class DissscordApp {
             if (response) {
                 console.log('✅ LLM response received:', response);
                 // Add delay to simulate typing
-                setTimeout(() => {
+                dissscordTimers.setTimeout(() => {
                     this.addCharacterResponse(characterName, response);
                 }, 2000 + Math.random() * 3000);
             } else {
                 console.log('⚠️ No LLM response, using template fallback');
                 // Fallback to template response
-                setTimeout(() => {
+                dissscordTimers.setTimeout(() => {
                     this.addTemplateResponse(characterName, userMessage);
                 }, 2000 + Math.random() * 3000);
             }
         } catch (error) {
             console.error('❌ LLM response failed:', error);
             // Fallback to template response
-            setTimeout(() => {
+            dissscordTimers.setTimeout(() => {
                 this.addTemplateResponse(characterName, userMessage);
             }, 2000 + Math.random() * 3000);
         }
@@ -1208,7 +1210,7 @@ if (document.readyState === 'loading') {
 }
 
 // Fallback initialization after a short delay
-setTimeout(() => {
+dissscordTimers.setTimeout(() => {
     if (!window.dissscordApp) {
         console.log('🎮 Dissscord: Fallback initialization...');
         initDissscord();

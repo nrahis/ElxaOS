@@ -200,12 +200,22 @@ class SettingsProgram {
     }
 
     _buildSystemTab() {
+        const release = UpdatePopup.releaseInfo;
         const user = elxaOS.loginService.currentUser;
         const displayName = user ? user.displayName : 'User';
         const isDefault = user && user.username === 'kitkat';
 
         return `
             <div class="settings-section">
+                <div class="settings-system-group">
+                    <div class="settings-system-title">
+                        <span class="mdi mdi-information-outline elxa-icon-ui"></span> About ElxaOS
+                    </div>
+                    <div>Version ${release.version} · Build ${release.build}</div>
+                </div>
+
+                <div class="settings-separator"></div>
+
                 <div class="settings-system-group">
                     <div class="settings-system-title">
                         <span class="mdi mdi-monitor elxa-icon-ui"></span> Desktop

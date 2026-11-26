@@ -4,6 +4,7 @@
 
 (function() {
     'use strict';
+    const pageTimers = document.currentScript?.snoogleTimers || window;
 
     // ==========================================
     // State
@@ -454,9 +455,9 @@
             toast.classList.add('show');
         });
 
-        setTimeout(function() {
+        pageTimers.setTimeout(function() {
             toast.classList.remove('show');
-            setTimeout(function() { toast.remove(); }, 300);
+            pageTimers.setTimeout(function() { toast.remove(); }, 300);
         }, 2000);
     }
 

@@ -634,6 +634,8 @@
     </div>
 
     <script>
+        var corpTimers = document.currentScript?.snoogleTimers || window;
+
         function showPage(pageId) {
             // Hide all pages
             var pages = document.querySelectorAll('.snakee-page');
@@ -816,7 +818,7 @@
             }
             
             document.getElementById('contactForm').reset();
-            setTimeout(function() {
+            corpTimers.setTimeout(function() {
                 status.style.display = 'none';
             }, 8000);
         }
@@ -840,7 +842,7 @@
         }
 
         // Animate stock prices
-        setInterval(function() {
+        corpTimers.setInterval(function() {
             var snakePrice = 2025 + Math.random() * 10 - 5;
             var elxaPrice = 1337 + Math.random() * 10 - 5;
             var snakeChange = (snakePrice - 2025).toFixed(2);
@@ -862,7 +864,7 @@
         // Initialize portal time on load
         document.addEventListener('DOMContentLoaded', function() {
             updatePortalDateTime();
-            setInterval(updatePortalDateTime, 1000); // Update every second
+            corpTimers.setInterval(updatePortalDateTime, 1000); // Update every second
         });
     </script>
     <script src="./elxacorp-job-integration.js"></script>

@@ -191,8 +191,10 @@
 
     <script>
         // Simple animation for the player count
+        var remicraftTimers = document.currentScript?.snoogleTimers || window;
+
         let playerCount = 42;
-        setInterval(() => {
+        remicraftTimers.setInterval(() => {
             const delta = Math.floor(Math.random() * 3) - 1; // -1, 0, or 1
             playerCount = Math.max(1, Math.min(100, playerCount + delta));
             document.querySelector('.status-bar').children[1].textContent = 

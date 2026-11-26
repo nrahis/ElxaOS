@@ -8,6 +8,7 @@ class BrowserProgram {
         this.eventBus = eventBus;
         this.windowId = null;
         this.currentUrl = '';
+        this.pageVersion = 0;
         this.history = [];
         this.currentHistoryIndex = -1;
         this.favorites = [];
@@ -422,10 +423,11 @@ class BrowserProgram {
             return;
         }
 
+        this.clearPageScripts();
         this.showLoading();
 
         // Simulate loading time
-        setTimeout(() => {
+        this.navigationTimer = setTimeout(() => {
             this.hideLoading();
 
             // Check if it's a search query or URL
@@ -438,6 +440,8 @@ class BrowserProgram {
     }
 
     loadPage(url, options) {
+        this.clearPageScripts();
+        this.hideLoading();
         if (!this.isConnected) {
             this.showNoInternetPage();
             return;
@@ -1033,6 +1037,7 @@ class BrowserProgram {
         }
 
         if (site.type === 'file') {
+            const navigation = this.pageVersion;
             console.log(`📄 Loading website file: ${site.path}`);
             this.showLoading();
 
@@ -1059,16 +1064,17 @@ class BrowserProgram {
                     }
 
                     const content = css ? `<style>${css}</style>${html}` : html;
+                    if (navigation !== this.pageVersion) return;
                     this.setPageContent(content);
+                    const pageVersion = this.pageVersion;
                     this.hideLoading();
 
                     // Execute any scripts in the loaded content
                     await this.executePageScripts();
+                    if (pageVersion !== this.pageVersion) return;
 
                     // Set up link handling for this page
-                    setTimeout(() => {
-                        this.setupPageLinkHandling();
-                    }, 100);
+                    this.setupPageLinkHandling();
 
                     // Watch for overlay show/hide to fix scroll positioning
                     this.setupOverlayScrollFix();
@@ -1084,6 +1090,7 @@ class BrowserProgram {
                     throw new Error(`HTTP ${response.status}`);
                 }
             } catch (error) {
+                if (navigation !== this.pageVersion) return;
                 console.error('Error loading website:', error);
                 this.hideLoading();
                 this.showFileNotFoundPage(site, url);
@@ -1153,56 +1160,37 @@ class BrowserProgram {
         const scripts = Array.from(container.getElementsByTagName('script'));
         if (scripts.length === 0) return;
 
-        // Patch timers ONCE before all scripts run — tracks timers created
-        // during synchronous script execution for cleanup on page navigation
-        const originalSetInterval = window.setInterval;
-        const originalSetTimeout = window.setTimeout;
-        const pageIntervals = [];
-        const pageTimeouts = [];
-
-        window.setInterval = function(fn, delay) {
-            const intervalId = originalSetInterval(function() {
-                try {
-                    if (document.querySelector('#browserPage')) {
-                        fn();
-                    } else {
-                        clearInterval(intervalId);
-                    }
-                } catch (e) {
-                    console.warn('Page script error (interval):', e);
-                    clearInterval(intervalId);
-                }
-            }, delay);
-            pageIntervals.push(intervalId);
-            return intervalId;
+        const pageVersion = this.pageVersion;
+        const timers = new Set();
+        const clear = id => {
+            if (!timers.delete(id)) return;
+            clearTimeout(id); // DOM intervals and timeouts share their ID pool.
         };
-
-        window.setTimeout = function(fn, delay) {
-            const timeoutId = originalSetTimeout(function() {
-                try {
-                    if (document.querySelector('#browserPage')) {
-                        fn();
-                    }
-                } catch (e) {
-                    console.warn('Page script error (timeout):', e);
-                }
-            }, delay);
-            pageTimeouts.push(timeoutId);
-            return timeoutId;
+        const pageTimers = {
+            setTimeout: (callback, delay, ...args) => {
+                if (this.pageVersion !== pageVersion) return;
+                const id = setTimeout(() => {
+                    timers.delete(id);
+                    callback.apply(window, args);
+                }, delay);
+                timers.add(id);
+                return id;
+            },
+            setInterval: (callback, delay, ...args) => {
+                if (this.pageVersion !== pageVersion) return;
+                const id = setInterval(callback, delay, ...args);
+                timers.add(id);
+                return id;
+            },
+            clearTimeout: clear,
+            clearInterval: clear
         };
-
-        // Register cleanup (runs when browser navigates away from page)
-        if (!window.browserPageCleanup) {
-            window.browserPageCleanup = [];
-        }
-        window.browserPageCleanup.push(function() {
-            pageIntervals.forEach(id => clearInterval(id));
-            pageTimeouts.forEach(id => clearTimeout(id));
-        });
+        (window.browserPageCleanup ??= []).push(() => timers.forEach(clear));
 
         // Execute each script in global scope — classes/functions survive
         // across scripts (no try-block wrapping that kills block-scoped decls)
         for (const script of scripts) {
+            if (pageVersion !== this.pageVersion) return;
             try {
                 let scriptCode = script.textContent;
                 const srcAttr = script.getAttribute('src');
@@ -1235,6 +1223,9 @@ class BrowserProgram {
                 // in global scope so class/let/const declarations are visible
                 // to subsequent scripts
                 const newScript = document.createElement('script');
+                if (pageVersion !== this.pageVersion || !script.isConnected) return;
+                // Sites capture these for page UI timers. Desktop services use native timers.
+                newScript.snoogleTimers = pageTimers;
                 newScript.textContent = scriptCode;
                 script.parentNode.replaceChild(newScript, script);
             } catch (e) {
@@ -1242,9 +1233,6 @@ class BrowserProgram {
             }
         }
 
-        // Restore timer functions after all scripts have initialized
-        window.setInterval = originalSetInterval;
-        window.setTimeout = originalSetTimeout;
     }
 
     showFileNotFoundPage(site, url) {
@@ -1373,13 +1361,16 @@ class BrowserProgram {
             if (typeof AdService !== 'undefined') AdService.clearAd();
             page.innerHTML = content;
 
+            const pageVersion = this.pageVersion;
             setTimeout(() => {
-                this.setupPageLinkHandling();
+                if (this.pageVersion === pageVersion) this.setupPageLinkHandling();
             }, 50);
         }
     }
 
     clearPageScripts() {
+        clearTimeout(this.navigationTimer);
+        this.pageVersion++;
         // Disconnect overlay scroll observer
         if (this._overlayObserver) {
             this._overlayObserver.disconnect();

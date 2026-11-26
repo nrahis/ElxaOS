@@ -551,9 +551,9 @@ class ElxaOSSetupWizard {
         }).join('');
         
         // Build wallpaper options HTML
-        const wallpaperOptionsHTML = Object.entries(wallpapers).slice(0, 6).map(([key, wallpaper]) => {
+        const wallpaperOptionsHTML = Object.entries(wallpapers).slice(0, 7).map(([key, wallpaper]) => {
             const isSelected = this.setupData.wallpaper === key ? 'selected' : '';
-            const bgValue = wallpaper.value || (wallpaper.type === 'gradient' ? wallpaper.value : '#008080');
+            const bgValue = this.wallpaperPreviewStyle(wallpaper);
             
             return `
                 <div class="wallpaper-option ${isSelected}" data-wallpaper="${key}">
@@ -641,7 +641,7 @@ class ElxaOSSetupWizard {
         
         // Update desktop background
         if (currentWallpaper.value) {
-            desktopPreview.style.background = currentWallpaper.value;
+            desktopPreview.style.background = this.wallpaperPreviewStyle(currentWallpaper);
         }
         
         // Update taskbar colors
@@ -649,6 +649,10 @@ class ElxaOSSetupWizard {
             taskbarPreview.style.background = currentTheme.colors.taskbarBg || '#c0c0c0';
             taskbarPreview.style.borderColor = currentTheme.colors.taskbarBorder || '#ffffff';
         }
+    }
+
+    wallpaperPreviewStyle(wallpaper) {
+        return wallpaper.type === 'image' ? `url('${wallpaper.value}') center / cover no-repeat` : wallpaper.value || '#008080';
     }
 
     renderInstallation() {

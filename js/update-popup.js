@@ -2,8 +2,15 @@
 // UPDATE POPUP SYSTEM - What's New notifications
 // =================================
 class UpdatePopup {
+    static get releaseInfo() {
+        return {
+            version: document.querySelector('meta[name="application-version"]').content,
+            build: document.querySelector('meta[name="application-build"]').content
+        };
+    }
+
     constructor() {
-        this.currentVersion = document.querySelector('meta[name="application-version"]').content;
+        this.currentVersion = UpdatePopup.releaseInfo.version;
         
         this.isVisible = false;
         this.updateContent = '';

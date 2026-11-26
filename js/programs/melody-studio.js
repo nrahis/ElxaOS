@@ -87,7 +87,7 @@ class MelodyStudioProgram {
                     <strong data-id="readout"></strong><button data-action="octave" aria-pressed="false">×2 frequency</button></div>
                     <canvas width="520" height="66" aria-label="Oscillator waveform over ten milliseconds"></canvas>
                     <small>10 ms</small></div>
-                <div class="ms-routing"><div><label>System sound <select data-id="event"><option value="startup">Startup</option><option value="notification">Notification</option><option value="error">Error</option></select></label>
+                <div class="ms-routing"><div><label>System sound <select data-id="event"><option value="startup">Startup</option><option value="shutdown">Shutdown</option><option value="notification">Notification</option><option value="error">Error</option></select></label>
                     <small data-id="assignment"></small></div>
                     <button data-action="test">Test sound</button><button data-action="assign">Use this sound</button>
                     <button data-action="restore">Restore original</button></div></div>
@@ -750,7 +750,7 @@ class MelodyStudioProgram {
     showAssignment() {
         const event = this.ui.event.value;
         const assigned = MelodySound.assigned(event);
-        this.ui.assignment.textContent = (event === 'startup' ? 'This computer' : 'This player') + ' · ' + (assigned?.name || MelodySound.defaults[event]);
+        this.ui.assignment.textContent = (MelodySound.isComputerSound(event) ? 'This computer' : 'This player') + ' · ' + (assigned?.name || MelodySound.defaults[event]);
         this.button('restore').disabled = !assigned;
     }
     route(action) {
@@ -769,9 +769,13 @@ class MelodyStudioProgram {
             if (!enabled.soundEnabled || (event === 'startup' && !enabled.startupSoundEnabled)) {
                 this.status('This system sound is muted in BIOS.'); return;
             }
+            if (event === 'shutdown' && !this.os.shutdownManager.shutdownSoundEnabled) {
+                this.status('The shutdown sound is disabled.'); return;
+            }
             this.testedPatch = sound;
             if (event === 'notification') this.os.notificationService.previewSound(sound);
             else if (event === 'error') ElxaUI.showMessage('Melody Studio • Test error', 'error', sound);
+            else if (event === 'shutdown') this.os.shutdownManager.playShutdownSound(sound);
             else this.os.bootSystem.playStartupSound(sound);
             this.status('Testing ' + event + '.');
         } else {

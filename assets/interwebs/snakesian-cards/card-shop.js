@@ -7,6 +7,7 @@
 
 (function() {
   'use strict';
+  const pageTimers = document.currentScript?.snoogleTimers || window;
 
   // Image path — resolved from the ElxaOS root since the browser
   // injects site HTML into the main document's DOM
@@ -519,10 +520,10 @@
       'animation: sce-fadeIn 0.2s ease;';
     msg.textContent = text;
     document.querySelector('.sce-shop-root').appendChild(msg);
-    setTimeout(function() {
+    pageTimers.setTimeout(function() {
       msg.style.opacity = '0';
       msg.style.transition = 'opacity 0.3s';
-      setTimeout(function() { msg.remove(); }, 300);
+      pageTimers.setTimeout(function() { msg.remove(); }, 300);
     }, 2500);
   }
 
@@ -598,7 +599,7 @@
     });
 
     // Periodically update balance (in case user logs into bank while on this page)
-    setInterval(updateBalanceDisplay, 3000);
+    pageTimers.setInterval(updateBalanceDisplay, 3000);
   }
 
   // Start when DOM is ready

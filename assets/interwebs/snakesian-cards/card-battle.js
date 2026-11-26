@@ -8,6 +8,7 @@
 
 (function() {
   'use strict';
+  const pageTimers = document.currentScript?.snoogleTimers || window;
 
   var IMAGE_PATH = 'assets/interwebs/snakesian-cards/images/';
 
@@ -249,7 +250,7 @@
         addLog('Your ' + pActive.card.name + ' is stunned!');
         battle.phase = 'aiTurn';
         renderBattle();
-        setTimeout(doAiTurn, 1200);
+        pageTimers.setTimeout(doAiTurn, 1200);
       } else {
         battle.phase = 'playerTurn';
         renderBattle();
@@ -263,7 +264,7 @@
           battle.stunPlayer--;
           addLog('Your ' + pActive.card.name + ' is also stunned!');
           // Both stunned, next turn
-          setTimeout(function() { startTurn(); }, 1500);
+          pageTimers.setTimeout(function() { startTurn(); }, 1500);
         } else {
           battle.phase = 'playerTurn';
           renderBattle();
@@ -272,7 +273,7 @@
         battle.aiActedFirst = true;
         battle.phase = 'animating';
         renderBattle();
-        setTimeout(doAiTurn, 800);
+        pageTimers.setTimeout(doAiTurn, 800);
       }
     }
   }
@@ -312,7 +313,7 @@
 
       if (allKO('ai')) {
         battle.phase = 'done';
-        setTimeout(function() { showResult('win'); }, 1200);
+        pageTimers.setTimeout(function() { showResult('win'); }, 1200);
         renderBattle();
         return;
       }
@@ -334,7 +335,7 @@
 
       renderBattle();
       battle.aiActedFirst = false;
-      setTimeout(function() { startTurn(); }, 1500);
+      pageTimers.setTimeout(function() { startTurn(); }, 1500);
       return;
     }
 
@@ -343,15 +344,15 @@
     // If AI already acted first this turn, player just went second — start new turn
     if (battle.aiActedFirst) {
       battle.aiActedFirst = false;
-      setTimeout(function() { startTurn(); }, 1200);
+      pageTimers.setTimeout(function() { startTurn(); }, 1200);
     } else {
       // AI hasn't gone yet — let AI take their turn
       if (battle.stunAi > 0) {
         battle.stunAi--;
         addLog(getActive('ai').card.name + ' is stunned!');
-        setTimeout(function() { startTurn(); }, 1200);
+        pageTimers.setTimeout(function() { startTurn(); }, 1200);
       } else {
-        setTimeout(doAiTurn, 800);
+        pageTimers.setTimeout(doAiTurn, 800);
       }
     }
   }
@@ -383,7 +384,7 @@
       if (allKO('player')) {
         battle.phase = 'done';
         renderBattle();
-        setTimeout(function() { showResult('lose'); }, 1200);
+        pageTimers.setTimeout(function() { showResult('lose'); }, 1200);
         return;
       }
 
@@ -407,12 +408,12 @@
         if (battle.stunPlayer > 0) {
           battle.stunPlayer--;
           addLog('Your ' + getActive('player').card.name + ' is stunned!');
-          setTimeout(function() { startTurn(); }, 1200);
+          pageTimers.setTimeout(function() { startTurn(); }, 1200);
         } else {
-          setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
+          pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
         }
       } else {
-        setTimeout(function() { startTurn(); }, 1500);
+        pageTimers.setTimeout(function() { startTurn(); }, 1500);
       }
       return;
     }
@@ -423,12 +424,12 @@
       if (battle.stunPlayer > 0) {
         battle.stunPlayer--;
         addLog('Your ' + getActive('player').card.name + ' is stunned!');
-        setTimeout(function() { startTurn(); }, 1200);
+        pageTimers.setTimeout(function() { startTurn(); }, 1200);
       } else {
-        setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
+        pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
       }
     } else {
-      setTimeout(function() { startTurn(); }, 1200);
+      pageTimers.setTimeout(function() { startTurn(); }, 1200);
     }
   }
 
@@ -595,7 +596,7 @@
       if (allKO('player')) {
         battle.phase = 'done';
         renderBattle();
-        setTimeout(function() { showResult('lose'); }, 1200);
+        pageTimers.setTimeout(function() { showResult('lose'); }, 1200);
         return;
       }
 
@@ -615,12 +616,12 @@
         if (battle.stunPlayer > 0) {
           battle.stunPlayer--;
           addLog('Your ' + getActive('player').card.name + ' is stunned!');
-          setTimeout(function() { startTurn(); }, 1200);
+          pageTimers.setTimeout(function() { startTurn(); }, 1200);
         } else {
-          setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
+          pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
         }
       } else {
-        setTimeout(function() { startTurn(); }, 1500);
+        pageTimers.setTimeout(function() { startTurn(); }, 1500);
       }
       return;
     }
@@ -631,12 +632,12 @@
       if (battle.stunPlayer > 0) {
         battle.stunPlayer--;
         addLog('Your ' + getActive('player').card.name + ' is stunned!');
-        setTimeout(function() { startTurn(); }, 1200);
+        pageTimers.setTimeout(function() { startTurn(); }, 1200);
       } else {
-        setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
+        pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
       }
     } else {
-      setTimeout(function() { startTurn(); }, 1200);
+      pageTimers.setTimeout(function() { startTurn(); }, 1200);
     }
   };
 
@@ -1215,7 +1216,7 @@
         showDialogue('intro');
         renderBattle();
         // Start first turn after intro delay
-        setTimeout(function() { startTurn(); }, 1500);
+        pageTimers.setTimeout(function() { startTurn(); }, 1500);
         return;
       }
 

@@ -59,8 +59,30 @@ var MUSIC_GM_INSTRUMENTS = [
 ];
 
 class MusicService {
+    static libraryLoads = new Map();
+
+    static loadLibrary(name, url) {
+        if (window[name]) return Promise.resolve();
+        if (!this.libraryLoads.has(name)) {
+            const script = document.createElement('script');
+            const loading = new Promise((resolve, reject) => {
+                script.onload = () => window[name] ? resolve() : reject(new Error(name + ' is unavailable'));
+                script.onerror = () => reject(new Error('Could not load ' + name));
+                script.src = url;
+                document.head.appendChild(script);
+            }).catch(error => {
+                script.remove();
+                this.libraryLoads.delete(name);
+                throw error;
+            });
+            this.libraryLoads.set(name, loading);
+        }
+        return this.libraryLoads.get(name);
+    }
+
     constructor(eventBus) {
         this.eventBus = eventBus;
+        this._playRequest = 0;
 
         // Playback state
         this._midiPlayer = null;
@@ -119,6 +141,7 @@ class MusicService {
         this.eventBus.on('login.logout', function() {
             self.shutdown();
         });
+        this.eventBus.on('system.shutdownConfirmed', () => self.shutdown());
     }
 
     // =========================================================
@@ -274,15 +297,12 @@ class MusicService {
             if (this._audioCtx.state === 'suspended') {
                 try { await this._audioCtx.resume(); } catch (e) {}
             }
-            return;
+        } else {
+            this._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            this._gainNode = this._audioCtx.createGain();
+            this._gainNode.gain.value = this._volume;
+            this._gainNode.connect(this._audioCtx.destination);
         }
-        this._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        this._gainNode = this._audioCtx.createGain();
-        this._gainNode.gain.value = this._volume;
-        this._gainNode.connect(this._audioCtx.destination);
-
-        // Load piano as default fallback instrument (program 0)
-        await this._loadInstrument(0);
     }
 
     async _loadInstrument(program) {
@@ -291,6 +311,8 @@ class MusicService {
 
         var name = MUSIC_GM_INSTRUMENTS[program] || 'acoustic_grand_piano';
         var self = this;
+        const context = this._audioCtx;
+        const loadingPrograms = this._loadingPrograms;
 
         this._loadingPrograms[program] = (async function() {
             try {
@@ -298,14 +320,14 @@ class MusicService {
                     var inst = await Soundfont.instrument(self._audioCtx, name, {
                         destination: self._gainNode
                     });
-                    self._instruments[program] = inst;
+                    if (self._audioCtx === context) self._instruments[program] = inst;
                     return inst;
                 }
             } catch (e) {
                 console.warn('MusicService: Could not load ' + name + ', falling back to piano', e);
                 return self._instruments[0] || null;
             } finally {
-                delete self._loadingPrograms[program];
+                delete loadingPrograms[program];
             }
             return null;
         })();
@@ -325,7 +347,6 @@ class MusicService {
     async playTrack(track, queue) {
         if (!track || !track.file || !track.folder) return;
 
-        await this._initAudio();
         this._stopPlayback();
 
         var rest = Array.isArray(queue) ? queue.slice() : [];
@@ -342,15 +363,25 @@ class MusicService {
     async _loadAndPlay() {
         if (!this._currentTrack) return;
 
+        const request = ++this._playRequest;
         var path = 'assets/music/' + this._currentTrack.folder + '/' + this._currentTrack.file;
 
         // Reset per-channel instrument assignments for new track
         this._channelPrograms = {};
 
         try {
+            await this._initAudio();
+            await Promise.all([
+                MusicService.loadLibrary('MidiPlayer', 'https://cdn.jsdelivr.net/npm/midi-player-js@2.0.16/browser/midiplayer.js'),
+                MusicService.loadLibrary('Soundfont', 'https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js')
+            ]);
+            if (request !== this._playRequest) return;
+            await this._loadInstrument(0);
+            if (request !== this._playRequest) return;
             var response = await fetch(path);
             if (!response.ok) throw new Error('HTTP ' + response.status);
             var arrayBuffer = await response.arrayBuffer();
+            if (request !== this._playRequest) return;
 
             if (this._midiPlayer) {
                 try { this._midiPlayer.stop(); } catch (e) {}
@@ -379,7 +410,9 @@ class MusicService {
             });
             this._emit('music.playStateChanged', { isPlaying: true });
         } catch (e) {
+            if (request !== this._playRequest) return;
             console.error('MusicService: Failed to load MIDI file', path, e);
+            this._pendingRestore = true;
             this._isPlaying = false;
             this._emit('music.playStateChanged', { isPlaying: false });
         }
@@ -462,12 +495,7 @@ class MusicService {
         // user gesture, which is exactly what the AudioContext needs anyway.
         if (this._pendingRestore) {
             this._pendingRestore = false;
-            var self = this;
-            this._initAudio().then(function() {
-                return self._loadAndPlay();
-            }).catch(function(e) {
-                console.warn('MusicService: restore playback failed', e);
-            });
+            this._loadAndPlay();
             return;
         }
 
@@ -562,6 +590,7 @@ class MusicService {
     }
 
     _stopPlayback() {
+        this._playRequest++;
         if (this._midiPlayer) {
             try { this._midiPlayer.stop(); } catch (e) {}
         }

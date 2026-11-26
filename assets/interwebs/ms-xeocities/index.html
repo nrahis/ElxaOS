@@ -205,6 +205,8 @@
 
     <script>
         // Rotate through different welcome messages
+        var mrsSnakeTimers = document.currentScript?.snoogleTimers || window;
+
         const welcomeMessages = [
             "Welcome to my little slice of the ExWeb!",
             "So happy you stopped by!",
@@ -213,7 +215,7 @@
         ];
         
         let messageIndex = 0;
-        setInterval(() => {
+        mrsSnakeTimers.setInterval(() => {
             messageIndex = (messageIndex + 1) % welcomeMessages.length;
             document.querySelector('.mse-welcome').textContent = welcomeMessages[messageIndex];
         }, 3000);

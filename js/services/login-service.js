@@ -12,12 +12,8 @@ class LoginService {
         this.isLockedOut = false;
         
         // Default version info - can be customized
-        this.versionInfo = {
-            name: 'ElxaOS',
-            version: '1.0',
-            codename: 'KitKat',
-            build: '2024.01'
-        };
+        this.defaultVersionInfo = { name: 'ElxaOS', codename: '', ...UpdatePopup.releaseInfo };
+        this.versionInfo = { ...this.defaultVersionInfo };
         
         // Default user - can be changed
         this.users = {
@@ -57,11 +53,6 @@ class LoginService {
             this.attemptLogin(data.username, data.password);
         });
 
-        // Listen for logout requests
-        this.eventBus.on('login.logout', () => {
-            this.logout();
-        });
-
         // Listen for password change requests
         this.eventBus.on('login.changePassword', () => {
             this.showChangePasswordDialog();
@@ -74,155 +65,118 @@ class LoginService {
     }
 
     showLoginScreen() {
-        // Hide desktop and taskbar
+        const previouslySelected = document.querySelector('#loginScreen .account[aria-pressed="true"]')?.dataset.username;
+        this.hideLoginScreen();
         document.getElementById('desktop').style.display = 'none';
         document.querySelector('.taskbar').style.display = 'none';
-
-        // Remove any existing login screen
-        this.hideLoginScreen();
-
-        // Create login screen
-        const loginScreen = document.createElement('div');
-        loginScreen.id = 'loginScreen';
-        loginScreen.className = 'login-screen';
-
-        const welcomeText = this.isLockedOut ? 
-            `Account locked. Try again in ${Math.ceil(this.lockoutTime / 1000)} seconds.` :
-            this.loginAttempts > 0 ? 
-                `Incorrect password. ${this.maxAttempts - this.loginAttempts} attempts remaining.` :
-                'Welcome to ElxaOS';
-
-        loginScreen.innerHTML = `
-            <section class="login-container" aria-labelledby="loginLogo">
-                <header class="login-header">
-                    <h1 class="login-logo" id="loginLogo">ElxaOS</h1>
-                    <p class="login-welcome" role="status">${welcomeText}</p>
-                </header>
-                <div class="login-content">
-                    <div class="user-selection" role="group" aria-label="Accounts"></div>
-                    <form class="login-form">
-                        <div class="login-field-heading">
-                            <label for="loginPassword">Password</label>
-                            <button type="button" class="hint-button" id="hintButton"
-                                    aria-expanded="false" aria-controls="loginHint">Password Hint</button>
-                        </div>
-                        <div class="password-section">
-                            <input type="password" id="loginPassword" class="login-password"
-                                   placeholder="Enter password" autocomplete="current-password"
-                                   ${this.isLockedOut ? 'disabled' : ''}>
-                            <button type="submit" id="loginButton" class="login-button"
-                                    ${this.isLockedOut ? 'disabled' : ''}>Sign in <span aria-hidden="true">→</span></button>
-                        </div>
-                        <p class="password-hint" id="loginHint" hidden>Hint: It's your usual!</p>
+        const screen = document.createElement('section');
+        screen.id = 'loginScreen';
+        screen.className = 'login-screen session-screen';
+        screen.setAttribute('aria-label', 'Sign in to ElxaOS');
+        screen.innerHTML = `
+            <div class="stage">
+                <header><button class="build-label" id="versionInfo" title="Edit displayed version and build">
+                    <span class="version-text"></span><small class="build-text"></small>
+                </button></header>
+                <div class="session-clock"><time data-clock-time></time><span data-clock-date></span></div>
+                <div class="identity">
+                    <span class="portrait" data-profile-avatar aria-hidden="true"></span><h1 data-profile-name></h1>
+                    <form class="credential">
+                        <input id="loginPassword" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password">
+                        <button type="submit" class="submit" id="loginButton" aria-label="Sign in" title="Sign in">→</button>
                     </form>
-                    <div class="login-actions">
-                        <button type="button" class="guest-button" id="guestButton">
-                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3h6v14h-6M2 10h9m-4-4 4 4-4 4"/></svg>
-                            Guest Login
-                        </button>
-                        <button type="button" class="new-user-button" id="newUserButton">
-                            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="6" r="3"/><path d="M1.5 16c0-5.5 10.5-5.5 10.5 0m3-9v6m-3-3h6"/></svg>
-                            New User
-                        </button>
-                    </div>
+                    <button class="link hint" id="hintButton" aria-controls="loginHint" aria-expanded="false">Password hint</button>
+                    <p id="loginHint" class="hint-text" hidden>Hint: It’s your usual!</p>
+                    <p class="login-welcome" role="status"></p>
                 </div>
-                <button type="button" class="version-info" id="versionInfo" title="Click to edit version">
-                    <span class="version-text"></span>
-                    <span class="build-text"></span>
-                </button>
-            </section>
-        `;
-
-        const activeUsers = Object.values(this.users).filter(user => user.isActive !== false);
-        const primary = this.getPrimaryUser();
-        const selected = activeUsers.find(user => user.username === primary) || activeUsers[0];
-        const accountList = loginScreen.querySelector('.user-selection');
-        for (const user of activeUsers) {
+                <aside class="account-panel" aria-label="Accounts">
+                    <div class="account-list" role="group" aria-label="Select an account"></div>
+                    <button class="link newuser" id="newUserButton"><span aria-hidden="true">＋</span>New user</button>
+                </aside>
+                <div class="power-area"><button class="iconbtn" id="loginPower">⏻ Power</button></div>
+            </div>`;
+        this.fillVersionLabel(screen);
+        const accounts = screen.querySelector('.account-list');
+        const users = Object.values(this.users).filter(user => user.isActive !== false);
+        for (const user of [...users, {displayName: 'Guest', avatar: 'sprite:person'}]) {
             const tile = document.createElement('button');
-            tile.type = 'button';
-            tile.className = 'user-tile';
-            tile.dataset.username = user.username;
-            tile.setAttribute('aria-pressed', String(user === selected));
-            tile.innerHTML = `
-                <span class="user-avatar" aria-hidden="true">${renderAvatar(user.avatar)}</span>
-                <span class="login-identity"><strong class="user-name"></strong><small></small></span>
-                <span class="login-check" aria-hidden="true">✓</span>`;
-            tile.querySelector('.user-name').textContent = user.displayName;
-            tile.querySelector('small').textContent = user.lastLogin
-                ? `Last login: ${new Date(user.lastLogin).toLocaleDateString()}`
-                : 'First time login';
-            accountList.appendChild(tile);
-        }
-
-        const { name, version, codename, build } = this.versionInfo;
-        loginScreen.querySelector('.version-text').textContent = `${name} ${version}${codename ? ` “${codename}”` : ''}`;
-        loginScreen.querySelector('.build-text').textContent = `Build ${build}`;
-        document.body.appendChild(loginScreen);
-        
-        this.setupLoginEvents(loginScreen);
-        
-        // Auto-focus password field
-        if (!this.isLockedOut) {
-            setTimeout(() => {
-                loginScreen.querySelector('.login-password').focus();
-            }, 100);
-        }
-
-        // Handle lockout timer
-        if (this.isLockedOut) {
-            this.startLockoutTimer();
-        }
-    }
-
-    setupLoginEvents(loginScreen) {
-        loginScreen.querySelector('.login-form').addEventListener('submit', event => {
-            event.preventDefault();
-            this.handleLoginClick();
-        });
-
-        const accounts = loginScreen.querySelector('.user-selection');
-        accounts.addEventListener('click', event => {
-            const tile = event.target.closest('.user-tile');
-            if (!tile || tile.getAttribute('aria-pressed') === 'true') return;
-            accounts.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
-            tile.setAttribute('aria-pressed', 'true');
-        });
-
-        document.getElementById('hintButton').addEventListener('click', () => {
-            this.showPasswordHint();
-        });
-
-        document.getElementById('guestButton').addEventListener('click', () => {
-            this.guestLogin();
-        });
-
-        document.getElementById('newUserButton').addEventListener('click', () => {
-            this.showCreateUserDialog();
-        });
-
-        // Version info click
-        document.getElementById('versionInfo').addEventListener('click', () => {
-            this.showVersionEditDialog();
-        });
-
-        // Escape key for guest login — store ref so it can be removed
-        this._loginEscapeHandler = (e) => {
-            if (e.key === 'Escape') {
-                this.guestLogin();
+            tile.className = 'account';
+            if (user.username) tile.dataset.username = user.username;
+            tile.setAttribute('aria-pressed','false');
+            tile.innerHTML = '<span class="portrait" aria-hidden="true"></span><strong></strong>';
+            const portrait = tile.querySelector('.portrait');
+            if (user.avatar?.startsWith('sprite:') && Object.hasOwn(AVATAR_SPRITES,user.avatar.slice(7))) {
+                portrait.innerHTML = renderAvatar(user.avatar);
+            } else {
+                const emoji = document.createElement('span');
+                emoji.className = 'avatar-emoji';
+                emoji.textContent = user.avatar || '👤';
+                portrait.append(emoji);
             }
+            tile.querySelector('strong').textContent = user.displayName;
+            accounts.append(tile);
+        }
+        document.body.append(screen);
+        const password = screen.querySelector('#loginPassword');
+        const submit = screen.querySelector('#loginButton');
+        const hint = screen.querySelector('#hintButton');
+        let selected;
+        const select = tile => {
+            selected?.setAttribute('aria-pressed','false');
+            selected = tile;
+            selected.setAttribute('aria-pressed','true');
+            const guest = !tile.dataset.username;
+            screen.querySelector('[data-profile-name]').textContent = tile.querySelector('strong').textContent;
+            screen.querySelector('[data-profile-avatar]').replaceChildren(tile.querySelector('.portrait').firstElementChild.cloneNode(true));
+            password.value = '';
+            password.hidden = hint.hidden = guest;
+            password.disabled = this.isLockedOut;
+            submit.disabled = this.isLockedOut && !guest;
+            submit.classList.toggle('guest',guest);
+            submit.textContent = guest ? 'Continue as guest' : '→';
+            submit.setAttribute('aria-label',guest ? 'Continue as guest' : 'Sign in');
+            screen.querySelector('#loginHint').hidden = true;
+            hint.setAttribute('aria-expanded','false');
+            (guest ? submit : password).focus({preventScroll:true});
         };
-        document.addEventListener('keydown', this._loginEscapeHandler);
+        const primary = previouslySelected || this.getPrimaryUser();
+        select([...accounts.children].find(tile => tile.dataset.username === primary) || accounts.firstElementChild);
+        accounts.onclick = event => {
+            const tile = event.target.closest('.account');
+            if (tile && tile !== selected) select(tile);
+        };
+        screen.querySelector('form').onsubmit = event => {
+            event.preventDefault();
+            if (!selected.dataset.username) this.guestLogin();
+            else if (!this.isLockedOut) this.attemptLogin(selected.dataset.username,password.value);
+        };
+        hint.onclick = () => this.showPasswordHint();
+        screen.querySelector('#newUserButton').onclick = () => this.showCreateUserDialog();
+        screen.querySelector('#versionInfo').onclick = () => this.showVersionEditDialog();
+        screen.querySelector('#loginPower').onclick = () => elxaOS.shutdownManager.open();
+        this._loginEscapeHandler = event => {
+            if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open], .login-dialog-overlay, .dialog-overlay')) this.guestLogin();
+        };
+        document.addEventListener('keydown',this._loginEscapeHandler);
+        const time = new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',hour12:!elxaOS.clockSystem.settings.format24});
+        const date = new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'});
+        const updateClock = () => {
+            const now = new Date();
+            const clock = screen.querySelector('time');
+            clock.dateTime = now.toISOString();
+            clock.textContent = time.formatToParts(now).filter(part => part.type !== 'dayPeriod').map(part => part.value).join('').trim();
+            screen.querySelector('[data-clock-date]').textContent = date.format(now);
+            this.clockTimer = setTimeout(updateClock,60000 - Date.now() % 60000);
+        };
+        updateClock();
+        if (this.isLockedOut) this.startLockoutTimer();
+        else if (this.loginAttempts) screen.querySelector('.login-welcome').textContent =
+            `Incorrect password. ${this.maxAttempts - this.loginAttempts} attempts remaining.`;
     }
 
-    handleLoginClick() {
-        if (this.isLockedOut) return;
-
-        const selectedTile = document.querySelector('#loginScreen .user-tile[aria-pressed="true"]');
-        if (!selectedTile) return;
-        const username = selectedTile.dataset.username;
-        const password = document.getElementById('loginPassword').value;
-
-        this.attemptLogin(username, password);
+    fillVersionLabel(screen) {
+        screen.querySelector('.version-text').textContent = 'Version ' + this.versionInfo.version;
+        screen.querySelector('.build-text').textContent = 'Build ' + this.versionInfo.build;
     }
 
     attemptLogin(username, password) {
@@ -267,14 +221,6 @@ class LoginService {
                 this.lockAccount();
             } else {
                 this.showLoginScreen(); // Refresh with error message
-                // Clear password field
-                setTimeout(() => {
-                    const passwordField = document.getElementById('loginPassword');
-                    if (passwordField) {
-                        passwordField.value = '';
-                        passwordField.focus();
-                    }
-                }, 100);
             }
 
             this.eventBus.emit('login.failed', { 
@@ -286,6 +232,7 @@ class LoginService {
 
     lockAccount() {
         this.isLockedOut = true;
+        this.lockedUntil = Date.now() + this.lockoutTime;
         this.showLoginScreen();
         this.showMessage('Account locked due to too many failed attempts', 'error');
         
@@ -293,22 +240,18 @@ class LoginService {
     }
 
     startLockoutTimer() {
-        const timer = setInterval(() => {
-            this.lockoutTime -= 1000;
-            
-            const welcomeElement = document.querySelector('.login-welcome');
-            if (welcomeElement) {
-                welcomeElement.textContent = `Account locked. Try again in ${Math.ceil(this.lockoutTime / 1000)} seconds.`;
-            }
-            
-            if (this.lockoutTime <= 0) {
-                clearInterval(timer);
+        const update = () => {
+            const seconds = Math.ceil((this.lockedUntil - Date.now()) / 1000);
+            if (seconds <= 0) {
                 this.isLockedOut = false;
                 this.loginAttempts = 0;
-                this.lockoutTime = 30000; // Reset timer
                 this.showLoginScreen();
+                return;
             }
-        }, 1000);
+            document.querySelector('#loginScreen .login-welcome').textContent = `Account locked. Try again in ${seconds} seconds.`;
+            this.lockTimer = setTimeout(update,1000);
+        };
+        update();
     }
 
     guestLogin() {
@@ -331,33 +274,22 @@ class LoginService {
         this.eventBus.emit('login.guest');
     }
 
-    async logout() {
-        console.log('👋 Initiating logout...');
-        
-        // Initialize shutdown manager if not exists (we reuse it for logout dialogs)
-        if (!elxaOS.shutdownManager) {
-            elxaOS.shutdownManager = new ShutdownManager();
-        }
-        
-        // Show custom logout confirmation
-        const confirmed = await elxaOS.shutdownManager.showLogoutConfirmation();
-        
-        if (confirmed) {
-            console.log('👋 Logout confirmed');
-            this.isLoggedIn = false;
-            this.currentUser = null;
-            this.loginAttempts = 0;
-            
-            this.hideDesktop();
-            this.showLoginScreen();
-            
-            this.eventBus.emit('login.logout');
-        } else {
-            console.log('👋 Logout cancelled');
-        }
+    logout() {
+        return elxaOS.shutdownManager.open('logout');
+    }
+
+    finishLogout() {
+        this.isLoggedIn = false;
+        this.currentUser = null;
+        this.loginAttempts = 0;
+        this.eventBus.emit('login.logout');
+        this.hideDesktop();
+        this.showLoginScreen();
     }
 
     hideLoginScreen() {
+        clearTimeout(this.clockTimer);
+        clearTimeout(this.lockTimer);
         clearTimeout(this._hintTimer);
         const loginScreen = document.getElementById('loginScreen');
         if (loginScreen) {
@@ -383,10 +315,9 @@ class LoginService {
         document.getElementById('desktop').style.display = 'none';
         document.querySelector('.taskbar').style.display = 'none';
         
-        // Close all windows
-        document.querySelectorAll('.window').forEach(window => {
-            window.remove();
-        });
+        const wm = elxaOS.windowManager;
+        for (const id of [...wm.windows.keys()]) wm.removeWindow(id);
+        document.querySelectorAll('#desktop .window').forEach(win => win.remove());
         
         // Clear taskbar programs
         document.getElementById('taskbarPrograms').innerHTML = '';
@@ -642,147 +573,61 @@ class LoginService {
     }
 
     showVersionEditDialog() {
-        // Remove any existing dialog first
-        const existingDialog = document.getElementById('versionEditDialog');
-        if (existingDialog) existingDialog.remove();
-
-        // Create backdrop
-        const backdrop = document.createElement('div');
-        backdrop.id = 'versionEditDialog';
-        backdrop.className = 'login-dialog-overlay';
-
-        // Create the actual dialog
-        const dialog = document.createElement('div');
-        dialog.className = 'login-dialog-box';
-
+        if (document.getElementById('versionEditDialog')) return;
+        const dialog = document.createElement('dialog');
+        dialog.id = 'versionEditDialog';
+        dialog.className = 'session-version-dialog';
+        dialog.setAttribute('aria-labelledby','versionEditTitle');
         dialog.innerHTML = `
-            <div class="login-dialog-header">
-                <div class="login-dialog-title">${ElxaIcons.renderAction('settings')} Edit OS Version</div>
-                <button class="login-dialog-close-btn">${ElxaIcons.renderAction('close')}</button>
-            </div>
-            <div class="login-dialog-body">
-                <div class="version-edit-form">
-                    <div class="login-dialog-hint">
-                        Customize your operating system version information
-                    </div>
-                    
-                    <div class="login-form-group">
-                        <label class="login-form-label">OS Name:</label>
-                        <input type="text" id="veOsName" class="login-form-input" value="${this.versionInfo.name}" placeholder="e.g., ElxaOS" maxlength="20">
-                        <div class="login-form-help">The main name of your OS</div>
-                    </div>
-                    
-                    <div class="login-form-group">
-                        <label class="login-form-label">Version Number:</label>
-                        <input type="text" id="veVersionNumber" class="login-form-input" value="${this.versionInfo.version}" placeholder="e.g., 1.0, 2.1, 13.4" maxlength="15">
-                        <div class="login-form-help">Version like 1.0, 2.5, 14.2, etc.</div>
-                    </div>
-                    
-                    <div class="login-form-group">
-                        <label class="login-form-label">Codename (Optional):</label>
-                        <input type="text" id="veCodeName" class="login-form-input" value="${this.versionInfo.codename}" placeholder="e.g., KitKat, Oreo, Ice Cream" maxlength="25">
-                        <div class="login-form-help">Fun name like Android versions (optional)</div>
-                    </div>
-                    
-                    <div class="login-form-group">
-                        <label class="login-form-label">Build Number:</label>
-                        <input type="text" id="veBuildNumber" class="login-form-input" value="${this.versionInfo.build}" placeholder="e.g., 2024.01, 230415.1" maxlength="20">
-                        <div class="login-form-help">Build identifier (date or number)</div>
-                    </div>
-                    
-                    <div class="version-preview-box">
-                        <div class="version-preview-label">Preview:</div>
-                        <div class="version-preview-content">
-                            <div class="preview-name"></div>
-                            <div class="preview-build"></div>
-                        </div>
-                    </div>
-                    
-                    <div class="login-dialog-actions">
-                        <button class="login-btn-primary save-version-btn">${ElxaIcons.renderAction('save')} Save Version</button>
-                        <button class="login-btn-warning reset-version-btn">${ElxaIcons.renderAction('restore')} Reset</button>
-                        <button class="login-btn cancel-version-btn">Cancel</button>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        backdrop.appendChild(dialog);
-        document.body.appendChild(backdrop);
-
-        // Update preview function
-        const updatePreview = () => {
-            const name = document.getElementById('veOsName').value.trim() || 'ElxaOS';
-            const version = document.getElementById('veVersionNumber').value.trim() || '1.0';
-            const codename = document.getElementById('veCodeName').value.trim();
-            const build = document.getElementById('veBuildNumber').value.trim() || '2024.01';
-            
-            dialog.querySelector('.preview-name').textContent = `${name} ${version}${codename ? ` "${codename}"` : ''}`;
-            dialog.querySelector('.preview-build').textContent = `Build ${build}`;
+            <form method="dialog">
+                <section>
+                    <h1 id="versionEditTitle">Sign-in version</h1>
+                    <label>Version<input id="veVersionNumber" name="version" maxlength="32" autocomplete="off"></label>
+                    <label>Build<input id="veBuildNumber" name="build" maxlength="20" autocomplete="off"></label>
+                    <details><summary>More options</summary>
+                        <label>OS name<input name="name" maxlength="20"></label>
+                        <label>Codename<input name="codename" maxlength="25"></label>
+                    </details>
+                </section>
+                <footer><button type="button" data-reset>Reset</button><button type="button" data-cancel>Cancel</button>
+                    <button class="save-version-btn" type="submit">Save</button></footer>
+            </form>`;
+        const form = dialog.querySelector('form');
+        const fill = info => {
+            for (const key of Object.keys(this.defaultVersionInfo)) form.elements.namedItem(key).value = info[key];
         };
-
-        // Event listeners
-        dialog.querySelector('.login-dialog-close-btn').addEventListener('click', () => backdrop.remove());
-        dialog.querySelector('.cancel-version-btn').addEventListener('click', () => backdrop.remove());
-
-        dialog.querySelector('.save-version-btn').addEventListener('click', () => {
-            this.saveVersionChanges();
-            backdrop.remove();
-        });
-
-        dialog.querySelector('.reset-version-btn').addEventListener('click', async () => {
-            const confirmed = await ElxaUI.showConfirmDialog(
-                'Reset to default version info?',
-                'Reset Version'
-            );
-            if (confirmed) {
-                document.getElementById('veOsName').value = 'ElxaOS';
-                document.getElementById('veVersionNumber').value = '1.0';
-                document.getElementById('veCodeName').value = 'KitKat';
-                document.getElementById('veBuildNumber').value = '2024.01';
-                updatePreview();
-            }
-        });
-
-        // Live preview updates
-        ['veOsName', 'veVersionNumber', 'veCodeName', 'veBuildNumber'].forEach(id => {
-            document.getElementById(id).addEventListener('input', updatePreview);
-        });
-
-        // Click backdrop to close
-        backdrop.addEventListener('click', (e) => {
-            if (e.target === backdrop) backdrop.remove();
-        });
-
-        updatePreview();
-        setTimeout(() => document.getElementById('veOsName').focus(), 100);
+        fill(this.versionInfo);
+        dialog.querySelector('[data-reset]').onclick = () => fill(this.defaultVersionInfo);
+        dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
+        form.onsubmit = event => {
+            event.preventDefault();
+            const values = Object.fromEntries(Object.entries(this.defaultVersionInfo).map(([key, fallback]) =>
+                [key, form.elements.namedItem(key).value.trim() || fallback]));
+            dialog.close();
+            this.saveVersionChanges(values);
+        };
+        dialog.onclose = () => dialog.remove();
+        document.body.append(dialog);
+        dialog.showModal();
     }
 
-    saveVersionChanges() {
-        const name = document.getElementById('veOsName').value.trim() || 'ElxaOS';
-        const version = document.getElementById('veVersionNumber').value.trim() || '1.0';
-        const codename = document.getElementById('veCodeName').value.trim();
-        const build = document.getElementById('veBuildNumber').value.trim() || '2024.01';
-
-        this.versionInfo = {
-            name: name,
-            version: version,
-            codename: codename,
-            build: build
-        };
+    saveVersionChanges(info) {
+        this.versionInfo = info;
 
         this.saveVersionInfo();
         this.showMessage('Version information updated!', 'success');
         
-        // Refresh login screen to show new version
-        this.showLoginScreen();
+        const screen = document.getElementById('loginScreen');
+        if (screen) this.fillVersionLabel(screen);
 
         this.eventBus.emit('version.updated', this.versionInfo);
     }
 
     // Save version info to IndexedDB
     saveVersionInfo() {
-        elxaDB.put('system:version', this.versionInfo)
+        const overrides = Object.fromEntries(Object.entries(this.versionInfo)
+            .filter(([key, value]) => value !== this.defaultVersionInfo[key]));
+        return elxaDB.put('system:version', { overrides })
             .then(() => console.log('📱 Version info saved to IndexedDB'))
             .catch(err => console.error('❌ Failed to save version info:', err));
     }
@@ -790,19 +635,18 @@ class LoginService {
     // Load version info from IndexedDB (called from init)
     async _loadVersionFromDB() {
         try {
-            const saved = await elxaDB.get('system:version');
-            if (saved) {
-                this.versionInfo = saved;
-                console.log('📱 Version info loaded from IndexedDB');
-            } else {
-                // One-time migration from localStorage
-                const legacy = localStorage.getItem('elxaOS-version');
-                if (legacy) {
-                    this.versionInfo = JSON.parse(legacy);
-                    await elxaDB.put('system:version', this.versionInfo);
-                    console.log('📱 Version info migrated from localStorage to IndexedDB');
+            const saved = await elxaDB.get('system:version') ?? JSON.parse(localStorage.getItem('elxaOS-version') || 'null');
+            if (!saved) return;
+            // Older saves included every field even when the player only edited one.
+            const oldDefaults = {name: 'ElxaOS', version: '1.0', codename: 'KitKat', build: '2024.01'};
+            const values = saved.overrides ?? saved;
+            this.versionInfo = { ...this.defaultVersionInfo };
+            for (const key of Object.keys(this.defaultVersionInfo)) {
+                if (typeof values[key] === 'string' && (saved.overrides || values[key] !== oldDefaults[key])) {
+                    this.versionInfo[key] = values[key];
                 }
             }
+            if (!saved.overrides) await this.saveVersionInfo();
         } catch (error) {
             console.error('❌ Failed to load version info:', error);
         }
@@ -1127,12 +971,8 @@ class LoginService {
             await elxaDB.delete('system:version');
             console.log('🗑️ Version data cleared from IndexedDB');
             
-            this.versionInfo = {
-                name: 'ElxaOS',
-                version: '1.0',
-                codename: 'KitKat',
-                build: '2024.01'
-            };
+            localStorage.removeItem('elxaOS-version');
+            this.versionInfo = { ...this.defaultVersionInfo };
         } catch (error) {
             console.error('❌ Failed to clear version data:', error);
         }

@@ -47,6 +47,7 @@ class ElxaSheetsProgram {
             { width: '900px', height: '600px', x: '80px', y: '40px' }
         );
         
+        this.mountGrid(windowId);
         this.setupEventHandlers(windowId);
         this.selectCell(windowId, 0, 0);
         
@@ -104,7 +105,7 @@ class ElxaSheetsProgram {
                 <!-- Grid Area -->
                 <div class="sheets-grid-wrapper" id="sheets-grid-wrapper-${windowId}">
                     <div class="sheets-grid" id="sheets-grid-${windowId}">
-                        ${this.renderGrid(windowId)}
+                        ${this.renderGrid()}
                     </div>
                 </div>
 
@@ -125,45 +126,88 @@ class ElxaSheetsProgram {
         `;
     }
 
-    renderGrid(windowId) {
-        const sheet = this.sheets[this.activeSheet];
-        let html = '<table class="sheets-table"><thead><tr><th class="sheets-row-header sheets-corner"></th>';
-        
-        // Column headers A-Z
+    renderGrid() {
+        let html = '<table class="sheets-table"><colgroup><col style="width:40px">';
+        html += '<col style="width:80px">'.repeat(this.maxCols);
+        html += '</colgroup><thead><tr><th class="sheets-row-header sheets-corner"></th>';
         for (let c = 0; c < this.maxCols; c++) {
-            const colLetter = String.fromCharCode(65 + c);
-            const width = sheet.colWidths[c] || 80;
-            html += `<th class="sheets-col-header" data-col="${c}" style="width:${width}px;min-width:${width}px;max-width:${width}px">
-                ${colLetter}
+            html += `<th class="sheets-col-header" data-col="${c}">
+                ${this.colLetter(c)}
                 <div class="sheets-col-resize" data-col="${c}"></div>
             </th>`;
         }
         html += '</tr></thead><tbody>';
         
-        // Data rows
+        // Row headers reserve the full scroll range before their cells are needed.
         for (let r = 0; r < this.maxRows; r++) {
-            html += `<tr><td class="sheets-row-header" data-row="${r}">${r + 1}</td>`;
-            for (let c = 0; c < this.maxCols; c++) {
-                const key = this.cellKey(r, c);
-                const rawValue = sheet.data[key] || '';
-                const displayValue = this.getDisplayValue(rawValue, r, c);
-                const style = sheet.styles[key] || {};
-                const styleStr = this.cellStyleString(style);
-                const width = sheet.colWidths[c] || 80;
-                html += `<td class="sheets-cell" data-row="${r}" data-col="${c}" style="${styleStr}width:${width}px;min-width:${width}px;max-width:${width}px">${this.escapeHtml(displayValue)}</td>`;
-            }
-            html += '</tr>';
+            html += `<tr><td class="sheets-row-header" data-row="${r}">${r + 1}</td></tr>`;
         }
         
         html += '</tbody></table>';
         return html;
     }
 
+    mountGrid(windowId) {
+        const wrapper = document.getElementById(`sheets-grid-wrapper-${windowId}`);
+        this.table = wrapper.querySelector('table');
+        this.rows = this.table.tBodies[0].rows;
+        this.displayedSheet = this.sheets[this.activeSheet];
+        this.applyColumnWidths();
+        this.rowObserver = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) this.fillRow(entry.target.sectionRowIndex);
+            }
+        }, {root: wrapper, rootMargin: '88px 0px'});
+        // Fill the first screen synchronously so cells are ready to click on open.
+        const firstScreen = Math.ceil(wrapper.clientHeight / 22) + 2;
+        for (let r = 0; r < this.rows.length; r++) {
+            if (r < firstScreen) this.fillRow(r);
+            else this.rowObserver.observe(this.rows[r]);
+        }
+        const onClose = ({id}) => {
+            if (id !== windowId) return;
+            this.rowObserver.disconnect();
+            if (this.isResizing) this.endColResize(windowId);
+            this.eventBus.off('window.closed', onClose);
+        };
+        this.eventBus.on('window.closed', onClose);
+    }
+
+    fillRow(r) {
+        const row = this.rows[r];
+        if (!row || row.cells.length > 1) return;
+        this.rowObserver.unobserve(row);
+        const sheet = this.sheets[this.activeSheet];
+        const range = this.selectedRange;
+        let cells = '';
+        for (let c = 0; c < this.maxCols; c++) {
+            const inRange = range && r >= range.r1 && r <= range.r2 && c >= range.c1 && c <= range.c2;
+            cells += `<td class="sheets-cell${inRange ? ' range-selected' : ''}" data-row="${r}" data-col="${c}"></td>`;
+        }
+        row.insertAdjacentHTML('beforeend', cells);
+        for (let c = 0; c < this.maxCols; c++) {
+            const key = this.cellKey(r, c);
+            if (sheet.data[key] || sheet.styles[key]) this.paintCell(r, c, key);
+        }
+    }
+
+    applyColumnWidths() {
+        const widths = this.sheets[this.activeSheet].colWidths;
+        const columns = this.table.querySelector('colgroup').children;
+        let totalWidth = 40;
+        for (let c = 0; c < this.maxCols; c++) {
+            const width = widths[c] || 80;
+            if (columns[c + 1].style.width !== width + 'px') columns[c + 1].style.width = width + 'px';
+            totalWidth += width;
+        }
+        if (this.table.style.width !== totalWidth + 'px') this.table.style.width = totalWidth + 'px';
+    }
+
     renderTabs(windowId) {
         return this.sheets.map((sheet, i) => {
             const activeClass = i === this.activeSheet ? 'active' : '';
             return `<div class="sheets-tab ${activeClass}" data-sheet="${i}">
-                <span class="sheets-tab-name">${sheet.name}</span>
+                <span class="sheets-tab-name">${ElxaUI.escapeText(sheet.name)}</span>
                 ${this.sheets.length > 1 ? '<span class="sheets-tab-close" data-action="remove-sheet" data-sheet="' + i + '">×</span>' : ''}
             </div>`;
         }).join('');
@@ -201,15 +245,16 @@ class ElxaSheetsProgram {
                     this.cancelEdit(windowId);
                 }
             });
-            formulaInput.addEventListener('focus', () => {
+            formulaInput.addEventListener('input', () => {
                 if (this.selectedCell) {
                     this.isEditing = true;
+                    this.editingFormula = true;
                     this.editingCell = { ...this.selectedCell };
                 }
             });
         }
 
-        // Grid clicks — event delegation
+        // One set of handlers serves every worksheet and newly visible row.
         const grid = container.querySelector(`#sheets-grid-${windowId}`);
         if (grid) {
             grid.addEventListener('mousedown', (e) => {
@@ -308,6 +353,7 @@ class ElxaSheetsProgram {
     // =================================
 
     selectCell(windowId, row, col) {
+        this.fillRow(row);
         this.clearSelection(windowId);
         this.selectedCell = { row, col };
         this.selectedRange = null;
@@ -350,9 +396,9 @@ class ElxaSheetsProgram {
         if (!windowElement) return;
         
         for (let r = this.selectedRange.r1; r <= this.selectedRange.r2; r++) {
-            for (let c = this.selectedRange.c1; c <= this.selectedRange.c2; c++) {
-                const cell = windowElement.querySelector(`.sheets-cell[data-row="${r}"][data-col="${c}"]`);
-                if (cell) cell.classList.add('range-selected');
+            const cells = this.rows[r].cells;
+            for (let c = this.selectedRange.c1; c <= this.selectedRange.c2 && c + 1 < cells.length; c++) {
+                cells[c + 1].classList.add('range-selected');
             }
         }
         
@@ -392,6 +438,7 @@ class ElxaSheetsProgram {
     startCellEdit(windowId, row, col) {
         this.selectCell(windowId, row, col);
         this.isEditing = true;
+        this.editingFormula = false;
         this.editingCell = { row, col };
         
         const windowElement = document.getElementById(`window-${windowId}`);
@@ -425,16 +472,20 @@ class ElxaSheetsProgram {
         const { row, col } = this.editingCell;
         const cell = windowElement.querySelector(`.sheets-cell[data-row="${row}"][data-col="${col}"]`);
         
-        let newValue = '';
-        if (cell) {
-            newValue = cell.textContent.trim();
+        const newValue = this.editingFormula
+            ? windowElement.querySelector('.sheets-formula-input').value
+            : cell.textContent.trim();
+        if (cell.isContentEditable) {
             cell.contentEditable = false;
             cell.classList.remove('editing');
         }
-        
-        this.setCellValue(windowId, row, col, newValue);
         this.isEditing = false;
         this.editingCell = null;
+        if (newValue === (this.sheets[this.activeSheet].data[this.cellKey(row, col)] || '')) {
+            this.refreshCell(windowId, row, col);
+        } else {
+            this.setCellValue(windowId, row, col, newValue);
+        }
     }
 
     commitFormulaBar(windowId) {
@@ -443,11 +494,7 @@ class ElxaSheetsProgram {
         const windowElement = document.getElementById(`window-${windowId}`);
         if (!windowElement) return;
         
-        const formulaInput = windowElement.querySelector(`#sheets-formula-${windowId}`);
-        if (!formulaInput) return;
-        
-        const { row, col } = this.selectedCell;
-        this.setCellValue(windowId, row, col, formulaInput.value);
+        this.commitEdit(windowId);
         
         // Re-focus the grid area
         windowElement.focus();
@@ -474,6 +521,7 @@ class ElxaSheetsProgram {
             const key = this.cellKey(row, col);
             const rawValue = this.sheets[this.activeSheet].data[key] || '';
             cell.textContent = this.getDisplayValue(rawValue, row, col);
+            windowElement.querySelector('.sheets-formula-input').value = rawValue;
             cell.contentEditable = false;
             cell.classList.remove('editing');
         }
@@ -513,22 +561,21 @@ class ElxaSheetsProgram {
     }
 
     refreshCell(windowId, row, col) {
-        const windowElement = document.getElementById(`window-${windowId}`);
-        if (!windowElement) return;
-        
-        const cell = windowElement.querySelector(`.sheets-cell[data-row="${row}"][data-col="${col}"]`);
-        if (!cell) return;
-        
-        const key = this.cellKey(row, col);
-        const rawValue = this.sheets[this.activeSheet].data[key] || '';
-        const displayValue = this.getDisplayValue(rawValue, row, col);
-        cell.textContent = displayValue;
-        
-        // Apply styles
-        const style = this.sheets[this.activeSheet].styles[key] || {};
-        cell.style.fontWeight = style.bold ? 'bold' : '';
-        cell.style.fontStyle = style.italic ? 'italic' : '';
-        cell.style.textAlign = style.align || '';
+        if (this.rows[row]?.cells[col + 1]) this.paintCell(row, col, this.cellKey(row, col));
+    }
+
+    paintCell(row, col, key) {
+        const cell = this.rows[row].cells[col + 1];
+        const sheet = this.sheets[this.activeSheet];
+        const text = this.getDisplayValue(sheet.data[key], row, col);
+        if (cell.textContent !== text) cell.textContent = text;
+        const style = sheet.styles[key];
+        const weight = style?.bold ? 'bold' : '';
+        const italic = style?.italic ? 'italic' : '';
+        const align = style?.align || '';
+        if (cell.style.fontWeight !== weight) cell.style.fontWeight = weight;
+        if (cell.style.fontStyle !== italic) cell.style.fontStyle = italic;
+        if (cell.style.textAlign !== align) cell.style.textAlign = align;
     }
 
     refreshDependents(windowId, row, col) {
@@ -1131,24 +1178,7 @@ class ElxaSheetsProgram {
         const newWidth = Math.max(30, this.resizeStartWidth + delta);
         
         this.sheets[this.activeSheet].colWidths[this.resizeCol] = newWidth;
-        
-        const windowElement = document.getElementById(`window-${windowId}`);
-        if (!windowElement) return;
-        
-        // Update header width
-        const header = windowElement.querySelector(`.sheets-col-header[data-col="${this.resizeCol}"]`);
-        if (header) {
-            header.style.width = newWidth + 'px';
-            header.style.minWidth = newWidth + 'px';
-            header.style.maxWidth = newWidth + 'px';
-        }
-        
-        // Update all cells in this column
-        windowElement.querySelectorAll(`.sheets-cell[data-col="${this.resizeCol}"]`).forEach(cell => {
-            cell.style.width = newWidth + 'px';
-            cell.style.minWidth = newWidth + 'px';
-            cell.style.maxWidth = newWidth + 'px';
-        });
+        this.applyColumnWidths();
     }
 
     endColResize(windowId) {
@@ -1164,24 +1194,28 @@ class ElxaSheetsProgram {
     addSheet(windowId) {
         const name = 'Sheet' + (this.sheets.length + 1);
         this.sheets.push({ name, data: {}, colWidths: {}, styles: {} });
+        this.refreshTabs(windowId);
         this.switchSheet(windowId, this.sheets.length - 1);
     }
 
     removeSheet(windowId, index) {
         if (this.sheets.length <= 1) return;
+        if (this.isEditing) this.commitEdit(windowId);
         this.sheets.splice(index, 1);
-        if (this.activeSheet >= this.sheets.length) {
-            this.activeSheet = this.sheets.length - 1;
-        }
+        if (index < this.activeSheet) this.activeSheet--;
+        this.activeSheet = Math.min(this.activeSheet, this.sheets.length - 1);
         this.refreshAll(windowId);
+        this.selectCell(windowId, 0, 0);
     }
 
     switchSheet(windowId, index) {
+        if (index === this.activeSheet) return;
         if (this.isEditing) this.commitEdit(windowId);
+        const tabs = document.getElementById(`sheets-tabs-${windowId}`).children;
+        tabs[this.activeSheet].classList.remove('active');
+        tabs[index].classList.add('active');
         this.activeSheet = index;
-        this.selectedCell = null;
-        this.selectedRange = null;
-        this.refreshAll(windowId);
+        this.refreshGrid();
         this.selectCell(windowId, 0, 0);
     }
 
@@ -1201,6 +1235,7 @@ class ElxaSheetsProgram {
         if (this.isDirty) {
             if (!confirm('Discard unsaved changes?')) return;
         }
+        this.cancelEdit(windowId);
         this.sheets = [{ name: 'Sheet1', data: {}, colWidths: {}, styles: {} }];
         this.activeSheet = 0;
         this.currentFile = null;
@@ -1323,6 +1358,7 @@ class ElxaSheetsProgram {
             }
         }
         
+        this.cancelEdit(windowId);
         this.sheets = [{ name: 'Sheet1', data: newData, colWidths: {}, styles: {} }];
         this.activeSheet = 0;
         this.filePath = [...path];
@@ -1394,61 +1430,24 @@ class ElxaSheetsProgram {
     // =================================
 
     refreshAll(windowId) {
-        const windowElement = document.getElementById(`window-${windowId}`);
-        if (!windowElement) return;
-        
-        const grid = windowElement.querySelector(`#sheets-grid-${windowId}`);
-        if (grid) grid.innerHTML = this.renderGrid(windowId);
-        
+        this.refreshGrid();
         this.refreshTabs(windowId);
-        
-        // Re-setup grid event handlers (since innerHTML was replaced)
-        this.setupGridEvents(windowId);
     }
 
-    setupGridEvents(windowId) {
-        const windowElement = document.getElementById(`window-${windowId}`);
-        if (!windowElement) return;
-        
-        const grid = windowElement.querySelector(`#sheets-grid-${windowId}`);
-        if (!grid) return;
-        
-        grid.addEventListener('mousedown', (e) => {
-            const cell = e.target.closest('.sheets-cell');
-            if (cell) {
-                const row = parseInt(cell.dataset.row);
-                const col = parseInt(cell.dataset.col);
-                if (e.shiftKey && this.selectedCell) {
-                    this.selectRange(windowId, this.selectedCell.row, this.selectedCell.col, row, col);
-                } else {
-                    if (this.isEditing) this.commitEdit(windowId);
-                    this.selectCell(windowId, row, col);
+    refreshGrid() {
+        const previous = this.displayedSheet;
+        const sheet = this.sheets[this.activeSheet];
+        this.displayedSheet = sheet;
+        this.applyColumnWidths();
+        for (let r = 0; r < this.rows.length; r++) {
+            const cellCount = this.rows[r].cells.length - 1;
+            for (let c = 0; c < cellCount; c++) {
+                const key = this.cellKey(r, c);
+                if (previous.data[key] || previous.styles[key] || sheet.data[key] || sheet.styles[key]) {
+                    this.paintCell(r, c, key);
                 }
             }
-            
-            const colHeader = e.target.closest('.sheets-col-header');
-            if (colHeader && !e.target.classList.contains('sheets-col-resize')) {
-                this.selectColumn(windowId, parseInt(colHeader.dataset.col));
-            }
-            
-            const rowHeader = e.target.closest('.sheets-row-header');
-            if (rowHeader && rowHeader.dataset.row !== undefined) {
-                this.selectRow(windowId, parseInt(rowHeader.dataset.row));
-            }
-            
-            const resizeHandle = e.target.closest('.sheets-col-resize');
-            if (resizeHandle) {
-                e.preventDefault();
-                this.startColResize(windowId, parseInt(resizeHandle.dataset.col), e.clientX);
-            }
-        });
-
-        grid.addEventListener('dblclick', (e) => {
-            const cell = e.target.closest('.sheets-cell');
-            if (cell) {
-                this.startCellEdit(windowId, parseInt(cell.dataset.row), parseInt(cell.dataset.col));
-            }
-        });
+        }
     }
 
     refreshTabs(windowId) {
@@ -1517,16 +1516,4 @@ class ElxaSheetsProgram {
     
     colLetter(col) { return String.fromCharCode(65 + col); }
     
-    cellStyleString(style) {
-        let s = '';
-        if (style.bold) s += 'font-weight:bold;';
-        if (style.italic) s += 'font-style:italic;';
-        if (style.align) s += `text-align:${style.align};`;
-        return s;
-    }
-    
-    escapeHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
 }

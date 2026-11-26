@@ -517,8 +517,10 @@ class QuackerPond {
 
     startGame() {
         var self = this;
+        const pondWindow = this.windowManager.windows.get(this.windowId);
         // Load saved state, then start game loop
         this.loadState().then(function(loaded) {
+            if (!pondWindow || self.windowManager.windows.get(self.windowId) !== pondWindow) return;
             self.updateBalance();
             self.updateDuckCount();
             self.updateStatsPanel();
@@ -528,7 +530,10 @@ class QuackerPond {
             self.animFrameId = requestAnimationFrame(function tick(now) {
                 if (!self.running) return;
                 self.update(now);
-                self.render();
+                if (!pondWindow.minimized && !document.hidden) {
+                    self.render();
+                    if (self.selectedDuck) self.updateDuckInfoPanel();
+                }
                 self.animFrameId = requestAnimationFrame(tick);
             });
             // Auto-save every 30 seconds
@@ -568,6 +573,7 @@ class QuackerPond {
         if (!container) return;
         var w = container.clientWidth;
         var h = container.clientHeight - 40;
+        if (w <= 0 || h <= 0) return;
         this.canvas.width = w;
         this.canvas.height = h;
         this.scaleX = w / this.NATIVE_W;
@@ -735,7 +741,6 @@ class QuackerPond {
 
         this.updateEggIncubation(dt);
         if (this.hatchFlashTimer > 0) this.hatchFlashTimer -= dt;
-        if (this.selectedDuck) this.updateDuckInfoPanel();
     }
 
     updateDuck(duck, dt, index) {

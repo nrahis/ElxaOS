@@ -122,6 +122,10 @@
     table-layout: fixed;
 }
 
+.sheets-table tbody tr {
+    height: 22px;
+}
+
 /* Corner cell */
 .sheets-corner {
     width: 40px;

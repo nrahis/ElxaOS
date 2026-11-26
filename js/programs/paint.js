@@ -12,18 +12,30 @@ class PaintProgram {
         
         // Add this property to track original file paths
         this.documentPaths = new Map();
+        this.eventBus.on('window.closed', ({ id }) => {
+            const doc = this.documents.get(id);
+            if (!doc) return;
+            doc.listeners.abort();
+            clearInterval(doc.sprayInterval);
+            cancelAnimationFrame(doc.selAnimFrame);
+            doc.textInput = null;
+            this.documents.delete(id);
+            this.documentPaths.delete(id);
+            if (this.activeDocumentId === id) this.activeDocumentId = null;
+            for (const dialog of document.querySelectorAll(`[data-paint-owner="${id}"]`)) dialog.remove();
+        });
         
         // Drawing tools
         this.tools = {
-            brush:      { name: 'Brush',      actionId: 'brush',      cursor: 'crosshair' },
-            pencil:     { name: 'Pencil',     actionId: 'pencil',     cursor: 'crosshair' },
-            eraser:     { name: 'Eraser',     actionId: 'eraser',     cursor: 'crosshair' },
-            spray:      { name: 'Spray',      actionId: 'spray',      cursor: 'crosshair' },
-            bucket:     { name: 'Fill',       actionId: 'bucket',     cursor: 'crosshair' },
-            eyedropper: { name: 'Eyedropper', actionId: 'eyedropper', cursor: 'crosshair' },
-            select:     { name: 'Select',     actionId: 'select',     cursor: 'default' },
-            shapes:     { name: 'Shapes',     actionId: 'shapes',     cursor: 'crosshair' },
-            text:       { name: 'Text',       actionId: 'text-tool',  cursor: 'text' }
+            brush:      { name: 'Brush', shortcut: 'b',      actionId: 'brush',      cursor: 'crosshair' },
+            pencil:     { name: 'Pencil', shortcut: 'p',     actionId: 'pencil',     cursor: 'crosshair' },
+            eraser:     { name: 'Eraser', shortcut: 'e',     actionId: 'eraser',     cursor: 'crosshair' },
+            spray:      { name: 'Spray', shortcut: 'a',      actionId: 'spray',      cursor: 'crosshair' },
+            bucket:     { name: 'Fill', shortcut: 'f',       actionId: 'bucket',     cursor: 'crosshair' },
+            eyedropper: { name: 'Eyedropper', shortcut: 'i', actionId: 'eyedropper', cursor: 'crosshair' },
+            select:     { name: 'Select', shortcut: 's',     actionId: 'select',     cursor: 'default' },
+            shapes:     { name: 'Shapes', shortcut: 'h',     actionId: 'shapes',     cursor: 'crosshair' },
+            text:       { name: 'Text', shortcut: 't',       actionId: 'text-tool',  cursor: 'text' }
         };
 
         // Shape sub-types (used when shapes tool is active)
@@ -67,15 +79,19 @@ class PaintProgram {
         this.createNewDocument();
     }
 
-    createNewDocument(width = 800, height = 600, filename = null) {
+    createNewDocument(width = 800, height = 600, filename = null, image = null) {
         this.documentCounter++;
         const documentId = `paint-${Date.now()}-${this.documentCounter}`;
         const title = filename || `Untitled Image ${this.documentCounter}`;
         
         const document = {
             id: documentId,
+            listeners: new AbortController(),
             filename: filename,
-            saved: filename ? true : false,
+            saved: true,
+            savedRevision: 0,
+            nextRevision: 0,
+            zoom: 100,
             settings: { ...this.defaultSettings },
             canvasWidth: width,
             canvasHeight: height,
@@ -91,7 +107,8 @@ class PaintProgram {
             sprayInterval: null,
             // Selection state
             selection: null,        // {x, y, w, h}
-            selectionData: null,    // ImageData of lifted region
+            selectionData: null,    // Canvas containing the selected pixels
+            selectionOrigin: null,
             selMoving: false,
             selMoveStart: null,     // {mx, my, sx, sy}
             selAnimFrame: null,
@@ -107,12 +124,12 @@ class PaintProgram {
             documentId,
             `${ElxaIcons.render('paint', 'ui')} ${ElxaUI.escapeText(title)}`,
             windowContent,
-            { width: '1000px', height: '700px', x: '50px', y: '50px' }
+            { width: '1000px', height: '700px', x: '50px', y: '50px',
+              beforeClose: () => this.confirmClose(documentId) }
         );
         
         this.setupEventHandlers(documentId);
-        this.initializeCanvas(documentId);
-        this.updateWindowTitle(documentId);
+        this.initializeCanvas(documentId, image);
         
         return documentId;
     }
@@ -132,8 +149,8 @@ class PaintProgram {
                     <div class="menu-item" data-action="saveas">${ElxaIcons.renderAction('save')} Save As</div>
                     <div class="menu-item" data-action="export"><span class="mdi mdi-export elxa-icon-action"></span> Export</div>
                     <div class="menu-separator">|</div>
-                    <div class="menu-item" data-action="undo">${ElxaIcons.renderAction('undo')} Undo</div>
-                    <div class="menu-item" data-action="redo">${ElxaIcons.renderAction('redo')} Redo</div>
+                    <button type="button" class="menu-item" data-action="undo" title="Undo (Ctrl+Z)" disabled>${ElxaIcons.renderAction('undo')} Undo</button>
+                    <button type="button" class="menu-item" data-action="redo" title="Redo (Ctrl+Shift+Z)" disabled>${ElxaIcons.renderAction('redo')} Redo</button>
                     <div class="menu-item" data-action="clear">${ElxaIcons.renderAction('clear')} Clear</div>
                     <div class="menu-separator">|</div>
                     <div class="menu-item" data-action="resize">${ElxaIcons.renderAction('resize')} Resize</div>
@@ -148,7 +165,7 @@ class PaintProgram {
                             ${Object.entries(this.tools).map(([key, tool]) => 
                                 `<button class="tool-btn ${key === paintDoc.settings.tool ? 'active' : ''}" 
                                          data-tool="${key}" 
-                                         title="${tool.name}">
+                                         title="${tool.name} (${tool.shortcut.toUpperCase()})" aria-label="${tool.name}">
                                     ${ElxaIcons.renderAction(tool.actionId)}
                                     </button>`
                             ).join('')}
@@ -238,14 +255,14 @@ class PaintProgram {
                     <div class="status-info">
                         <span class="canvas-size">Canvas: ${paintDoc.canvasWidth}×${paintDoc.canvasHeight}</span>
                         <span class="mouse-pos">Position: 0, 0</span>
-                        <span class="save-status">${paintDoc.saved ? 'Saved' : 'Unsaved Changes'}</span>
+                        <span class="save-status">${paintDoc.saved ? (paintDoc.filename ? 'Saved' : 'New image') : 'Unsaved Changes'}</span>
                         <span class="current-tool">Tool: ${this.tools[paintDoc.settings.tool].name}</span>
                     </div>
                     <div class="zoom-controls">
-                        <button class="zoom-btn" data-zoom="out">${ElxaIcons.renderAction('zoom-out')}</button>
+                        <button class="zoom-btn" data-zoom="out" title="Zoom out" aria-label="Zoom out">${ElxaIcons.renderAction('zoom-out')}</button>
                         <span class="zoom-level">100%</span>
-                        <button class="zoom-btn" data-zoom="in">${ElxaIcons.renderAction('zoom-in')}</button>
-                        <button class="zoom-btn" data-zoom="fit">${ElxaIcons.renderAction('zoom-fit')}</button>
+                        <button class="zoom-btn" data-zoom="in" title="Zoom in" aria-label="Zoom in">${ElxaIcons.renderAction('zoom-in')}</button>
+                        <button class="zoom-btn" data-zoom="fit" title="Fit canvas to window" aria-label="Fit canvas to window">${ElxaIcons.renderAction('zoom-fit')}</button>
                     </div>
                 </div>
             </div>
@@ -258,6 +275,8 @@ class PaintProgram {
         const canvas = container.querySelector('.paint-canvas');
         const tempCanvas = container.querySelector('.temp-canvas');
         
+        paintDoc.positionDisplay = container.querySelector('.mouse-pos');
+
         // Menu actions
         container.querySelectorAll('.menu-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -365,7 +384,8 @@ class PaintProgram {
         }
         
         // Add to document temporarily
-        document.body.appendChild(colorInput);
+        container.appendChild(colorInput);
+        colorInput.addEventListener('cancel', () => colorInput.remove(), { once: true });
         
         // Set up event handler
         colorInput.addEventListener('change', (e) => {
@@ -378,7 +398,7 @@ class PaintProgram {
             }
             
             // Clean up
-            document.body.removeChild(colorInput);
+            colorInput.remove();
         }, { once: true });
         
         // Open the color picker
@@ -387,8 +407,6 @@ class PaintProgram {
 
     setupOtherControls(documentId) {
         const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
-        
         // Zoom controls
         container.querySelectorAll('.zoom-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -396,32 +414,29 @@ class PaintProgram {
             });
         });
         
-        // Mouse position tracking
-        canvas.addEventListener('mousemove', (e) => {
-            this.updateMousePosition(e, documentId);
-        });
-        
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
-            if (this.activeDocumentId === documentId) {
+            if (this.windowManager.activeWindow === documentId && !this.windowManager.windows.get(documentId)?.minimized) {
                 this.handleKeyboardShortcuts(e, documentId);
             }
-        });
+        }, { signal: this.documents.get(documentId).listeners.signal });
     }
 
-    initializeCanvas(documentId) {
+    initializeCanvas(documentId, image) {
         const container = document.querySelector(`[data-document-id="${documentId}"]`);
         const canvas = container.querySelector('.paint-canvas');
         const ctx = canvas.getContext('2d');
         const paintDoc = this.documents.get(documentId);
         
-        // Clear canvas and fill with background color - NO TEST DOT!
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = paintDoc.settings.backgroundColor;
-        ctx.fillRect(0, 0, paintDoc.canvasWidth, paintDoc.canvasHeight);
-        
+        if (image) {
+            ctx.drawImage(image, 0, 0);
+        } else {
+            ctx.fillStyle = paintDoc.settings.backgroundColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
         // Save initial state for undo
-        this.saveState(documentId);
+        this.saveState(documentId, true);
         
         // Update tool options visibility
         this.updateToolOptionsVisibility(documentId);
@@ -433,6 +448,8 @@ class PaintProgram {
         const paintDoc = this.documents.get(documentId);
         if (!paintDoc) return;
         
+        if (paintDoc.isDrawing || paintDoc.selMoving) this.stopDrawing(documentId);
+
         // Commit any pending text before switching tools
         if (paintDoc.textInput && tool !== 'text') {
             this.commitText(documentId);
@@ -544,11 +561,9 @@ class PaintProgram {
 
     startDrawing(e, documentId) {
         const paintDoc = this.documents.get(documentId);
-        const canvas = e.target;
-        const rect = canvas.getBoundingClientRect();
-        
-        paintDoc.startX = e.clientX - rect.left;
-        paintDoc.startY = e.clientY - rect.top;
+        const point = this.canvasPoint(e);
+        paintDoc.startX = point.x;
+        paintDoc.startY = point.y;
         
         const tool = paintDoc.settings.tool;
         
@@ -562,34 +577,36 @@ class PaintProgram {
             return;
         }
         
+        if (tool === 'eyedropper') {
+            this.pickColor(point.x, point.y, documentId);
+            return;
+        }
+
         paintDoc.isDrawing = true;
-        
+
         if (tool === 'brush' || tool === 'pencil') {
             this.drawDot(paintDoc.startX, paintDoc.startY, documentId);
         } else if (tool === 'eraser') {
             this.erase(paintDoc.startX, paintDoc.startY, documentId);
         } else if (tool === 'bucket') {
-            this.floodFill(paintDoc.startX, paintDoc.startY, documentId);
-        } else if (tool === 'eyedropper') {
-            this.pickColor(paintDoc.startX, paintDoc.startY, documentId);
+            paintDoc.isDrawing = this.floodFill(point.x, point.y, documentId);
         } else if (tool === 'spray') {
-            this.sprayDot(paintDoc.startX, paintDoc.startY, documentId);
+            paintDoc._sprayX = point.x;
+            paintDoc._sprayY = point.y;
+            this.sprayDot(point.x, point.y, documentId);
             paintDoc.sprayInterval = setInterval(() => {
                 if (paintDoc.isDrawing) {
                     this.sprayDot(paintDoc._sprayX, paintDoc._sprayY, documentId);
                 }
             }, 30);
         }
-        
-        this.markUnsaved(documentId);
     }
 
     draw(e, documentId) {
         const paintDoc = this.documents.get(documentId);
-        const canvas = e.target;
-        const rect = canvas.getBoundingClientRect();
-        const currentX = e.clientX - rect.left;
-        const currentY = e.clientY - rect.top;
+        const { x: currentX, y: currentY } = this.canvasPoint(e);
+        const status = paintDoc.positionDisplay;
+        status.textContent = `Position: ${Math.floor(currentX)}, ${Math.floor(currentY)}`;
 
         const tool = paintDoc.settings.tool;
 
@@ -849,7 +866,6 @@ class PaintProgram {
             ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
         }
         ctx.restore();
-        this.markUnsaved(documentId);
     }
 
     // =================================
@@ -872,9 +888,6 @@ class PaintProgram {
 
         // Cancel any existing marquee animation
         this.cancelSelectionAnim(documentId);
-
-        // Stamp down old selection if it had data
-        if (paintDoc.selectionData) this.stampSelection(documentId);
 
         paintDoc.selection = { x: Math.round(x), y: Math.round(y), w: 0, h: 0 };
         paintDoc.selectionData = null;
@@ -910,9 +923,12 @@ class PaintProgram {
         if (!paintDoc.selection) return;
 
         if (paintDoc.selMoving) {
+            const start = paintDoc.selMoveStart;
             paintDoc.selMoving = false;
             paintDoc.selMoveStart = null;
-            this.saveState(documentId);
+            if (start.sx !== paintDoc.selection.x || start.sy !== paintDoc.selection.y) {
+                this.saveState(documentId);
+            }
             return;
         }
 
@@ -930,15 +946,15 @@ class PaintProgram {
             return;
         }
 
-        // Lift the region from the canvas
+        // Keep the artwork intact until the floating selection is placed.
         const container = document.querySelector(`[data-document-id="${documentId}"]`);
         const canvas = container.querySelector('.paint-canvas');
-        const ctx = canvas.getContext('2d');
-        paintDoc.selectionData = ctx.getImageData(s.x, s.y, s.w, s.h);
-
-        // Clear that region on main canvas (replace with bg color)
-        ctx.fillStyle = paintDoc.settings.backgroundColor;
-        ctx.fillRect(s.x, s.y, s.w, s.h);
+        const selected = document.createElement('canvas');
+        selected.width = s.w;
+        selected.height = s.h;
+        selected.getContext('2d').drawImage(canvas, -s.x, -s.y);
+        paintDoc.selectionData = selected;
+        paintDoc.selectionOrigin = { x: s.x, y: s.y, background: paintDoc.settings.backgroundColor };
 
         // Start marching ants animation
         this.startSelectionAnim(documentId);
@@ -952,10 +968,7 @@ class PaintProgram {
 
         ctx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
 
-        // Draw floating selection content if any
-        if (paintDoc.selectionData) {
-            ctx.putImageData(paintDoc.selectionData, paintDoc.selection.x, paintDoc.selection.y);
-        }
+        this.paintSelection(ctx, paintDoc);
 
         const s = paintDoc.selection;
         if (!s) return;
@@ -1001,26 +1014,36 @@ class PaintProgram {
         }
     }
 
+    paintSelection(ctx, doc) {
+        const origin = doc.selectionOrigin;
+        const s = doc.selection;
+        if (!origin || !s || (s.x === origin.x && s.y === origin.y)) return;
+        ctx.fillStyle = origin.background;
+        ctx.fillRect(origin.x, origin.y, s.w, s.h);
+        ctx.drawImage(doc.selectionData, s.x, s.y);
+    }
+
     stampSelection(documentId) {
-        const paintDoc = this.documents.get(documentId);
-        if (!paintDoc.selectionData || !paintDoc.selection) return;
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
-        const ctx = canvas.getContext('2d');
-        ctx.putImageData(paintDoc.selectionData, paintDoc.selection.x, paintDoc.selection.y);
-        paintDoc.selectionData = null;
-        paintDoc.selection = null;
-        this.cancelSelectionAnim(documentId);
-        this.saveState(documentId);
+        const doc = this.documents.get(documentId);
+        const canvas = document.querySelector(`[data-document-id="${documentId}"] .paint-canvas`);
+        this.paintSelection(canvas.getContext('2d'), doc);
+        this.cancelSelection(documentId);
     }
 
     cancelSelection(documentId) {
-        const paintDoc = this.documents.get(documentId);
-        if (paintDoc.selectionData) this.stampSelection(documentId);
-        paintDoc.selection = null;
-        paintDoc.selectionData = null;
-        paintDoc.selMoving = false;
+        const doc = this.documents.get(documentId);
+        doc.selection = null;
+        doc.selectionOrigin = null;
+        doc.selectionData = null;
+        doc.selMoving = false;
+        doc.selMoveStart = null;
         this.cancelSelectionAnim(documentId);
+    }
+
+    finishGesture(documentId) {
+        const doc = this.documents.get(documentId);
+        if (doc.isDrawing || doc.selMoving) this.stopDrawing(documentId);
+        if (doc.textInput) this.commitText(documentId);
     }
 
     placeTextInput(x, y, documentId) {
@@ -1142,74 +1165,89 @@ class PaintProgram {
         paintDoc.textInput = null;
         
         this.saveState(documentId);
-        this.markUnsaved(documentId);
     }
 
     floodFill(x, y, documentId) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
+        const canvas = document.querySelector(`[data-document-id="${documentId}"] .paint-canvas`);
         const ctx = canvas.getContext('2d');
-        const paintDoc = this.documents.get(documentId);
-        
+        const { width, height } = canvas;
         x = Math.floor(x);
         y = Math.floor(y);
-        
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imageData.data;
-        
-        const targetColor = this.getPixelColor(data, x, y, canvas.width);
-        const fillColor = this.hexToRgb(paintDoc.settings.color);
-        fillColor.a = 255;
-        
-        if (this.colorsEqual(targetColor, fillColor)) return;
-        
-        this.floodFillStack(data, x, y, canvas.width, canvas.height, targetColor, fillColor);
-        ctx.putImageData(imageData, 0, 0);
-    }
+        if (x < 0 || x >= width || y < 0 || y >= height) return false;
 
-    floodFillStack(data, startX, startY, width, height, targetColor, fillColor) {
-        const stack = [[startX, startY]];
-        const visited = new Set();
-        
-        while (stack.length > 0) {
-            const [x, y] = stack.pop();
-            
-            if (x < 0 || x >= width || y < 0 || y >= height) continue;
-            
-            const key = y * width + x;
-            if (visited.has(key)) continue;
-            visited.add(key);
-            
-            const currentColor = this.getPixelColor(data, x, y, width);
-            if (!this.colorsEqual(currentColor, targetColor)) continue;
-            
-            this.setPixelColor(data, x, y, width, fillColor);
-            
-            stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        const color = this.hexToRgb(this.documents.get(documentId).settings.color);
+        // Pack RGBA in the same native byte order as the ImageData pixel view.
+        const rgba = Uint8Array.of(color.r, color.g, color.b, 255);
+        const replacement = new Uint32Array(rgba.buffer)[0];
+
+        // Try a small neighborhood first so filling an enclosed detail stays cheap.
+        const probeWidth = Math.min(128, width);
+        const probeHeight = Math.min(128, height);
+        let left = Math.max(0, Math.min(x - 64, width - probeWidth));
+        let top = Math.max(0, Math.min(y - 64, height - probeHeight));
+        let image = ctx.getImageData(left, top, probeWidth, probeHeight);
+        let bounds = this.fillScanlines(image, x - left, y - top, replacement);
+        if (!bounds) return false;
+
+        // A run touching an interior edge may continue outside the probe. The
+        // probe is still private, so restart from the original canvas pixels.
+        if ((bounds.left === 0 && left > 0) ||
+            (bounds.top === 0 && top > 0) ||
+            (bounds.right === probeWidth - 1 && left + probeWidth < width) ||
+            (bounds.bottom === probeHeight - 1 && top + probeHeight < height)) {
+            left = 0;
+            top = 0;
+            image = ctx.getImageData(0, 0, width, height);
+            bounds = this.fillScanlines(image, x, y, replacement);
         }
+
+        ctx.putImageData(image, left, top, bounds.left, bounds.top,
+            bounds.right - bounds.left + 1, bounds.bottom - bounds.top + 1);
+        return true;
     }
 
-    getPixelColor(data, x, y, width) {
-        const index = (y * width + x) * 4;
-        return {
-            r: data[index],
-            g: data[index + 1],
-            b: data[index + 2],
-            a: data[index + 3]
+    fillScanlines(image, x, y, replacement) {
+        const { width, height, data } = image;
+        const pixels = new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4);
+        const start = y * width + x;
+        const target = pixels[start];
+        if (target === replacement) return null;
+
+        const bounds = { left: x, right: x, top: y, bottom: y };
+        const pending = [start];
+        // Each neighboring run needs just one seed. Recolored pixels mark visited runs.
+        const queueRuns = (first, last) => {
+            let index = first;
+            while (index <= last) {
+                if (pixels[index] === target) {
+                    pending.push(index++);
+                    while (index <= last && pixels[index] === target) index++;
+                } else {
+                    index++;
+                }
+            }
         };
-    }
 
-    setPixelColor(data, x, y, width, color) {
-        const index = (y * width + x) * 4;
-        data[index] = color.r;
-        data[index + 1] = color.g;
-        data[index + 2] = color.b;
-        data[index + 3] = color.a || 255;
-    }
+        while (pending.length) {
+            const seed = pending.pop();
+            if (pixels[seed] !== target) continue;
+            const row = Math.floor(seed / width);
+            const rowStart = row * width;
+            const rowEnd = rowStart + width - 1;
+            let first = seed;
+            let last = seed;
+            while (first > rowStart && pixels[first - 1] === target) first--;
+            while (last < rowEnd && pixels[last + 1] === target) last++;
+            pixels.fill(replacement, first, last + 1);
 
-    colorsEqual(color1, color2) {
-        return color1.r === color2.r && color1.g === color2.g && 
-               color1.b === color2.b && color1.a === color2.a;
+            bounds.left = Math.min(bounds.left, first - rowStart);
+            bounds.right = Math.max(bounds.right, last - rowStart);
+            bounds.top = Math.min(bounds.top, row);
+            bounds.bottom = Math.max(bounds.bottom, row);
+            if (row > 0) queueRuns(first - width, last - width);
+            if (row + 1 < height) queueRuns(first + width, last + width);
+        }
+        return bounds;
     }
 
     pickColor(x, y, documentId) {
@@ -1306,63 +1344,94 @@ class PaintProgram {
         }
     }
 
-    saveState(documentId) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
-        const paintDoc = this.documents.get(documentId);
-        
-        paintDoc.undoStack.push(canvas.toDataURL());
-        
-        if (paintDoc.undoStack.length > 50) {
-            paintDoc.undoStack.shift();
+    saveState(documentId, baseline = false) {
+        const doc = this.documents.get(documentId);
+        const canvas = document.querySelector(`[data-document-id="${documentId}"] .paint-canvas`);
+        const image = document.createElement('canvas');
+        image.width = canvas.width;
+        image.height = canvas.height;
+        const ctx = image.getContext('2d');
+        ctx.drawImage(canvas, 0, 0);
+        this.paintSelection(ctx, doc);
+
+        const revision = ++doc.nextRevision;
+        if (baseline) {
+            doc.undoStack.length = 0;
+            doc.savedRevision = revision;
         }
-        
-        paintDoc.redoStack = [];
+        doc.undoStack.push({ image, revision });
+        doc.redoStack.length = 0;
+        // Keep the most recent undo even for large imported pictures.
+        let bytes = doc.undoStack.reduce((total, state) => total + state.image.width * state.image.height * 4, 0);
+        while (doc.undoStack.length > 2 && (doc.undoStack.length > 50 || bytes > 64 * 1024 * 1024)) {
+            const oldest = doc.undoStack.shift().image;
+            bytes -= oldest.width * oldest.height * 4;
+        }
+        this.updateHistoryControls(documentId);
+    }
+
+    updateHistoryControls(documentId) {
+        const doc = this.documents.get(documentId);
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        container.querySelector('[data-action="undo"]').disabled = doc.undoStack.length <= 1;
+        container.querySelector('[data-action="redo"]').disabled = !doc.redoStack.length;
+        doc.saved = doc.undoStack.at(-1).revision === doc.savedRevision;
+        this.updateStatus(documentId);
+        this.updateWindowTitle(documentId);
+    }
+
+    setCanvasSize(documentId, width, height) {
+        const doc = this.documents.get(documentId);
+        const container = document.querySelector(`[data-document-id="${documentId}"]`);
+        for (const canvas of container.querySelectorAll('canvas')) {
+            if (canvas.width !== width) canvas.width = width;
+            if (canvas.height !== height) canvas.height = height;
+        }
+        const frame = container.querySelector('.canvas-container');
+        frame.style.width = width + 'px';
+        frame.style.height = height + 'px';
+        doc.canvasWidth = width;
+        doc.canvasHeight = height;
+        container.querySelector('.canvas-size').textContent = `Canvas: ${width}×${height}`;
+    }
+
+    restoreHistory(documentId) {
+        const doc = this.documents.get(documentId);
+        this.cancelSelection(documentId);
+        const { image } = doc.undoStack.at(-1);
+        this.setCanvasSize(documentId, image.width, image.height);
+        const canvas = document.querySelector(`[data-document-id="${documentId}"] .paint-canvas`);
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0);
+        this.updateHistoryControls(documentId);
     }
 
     undo(documentId) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
-        const ctx = canvas.getContext('2d');
-        const paintDoc = this.documents.get(documentId);
-        
-        if (paintDoc.undoStack.length > 1) {
-            paintDoc.redoStack.push(paintDoc.undoStack.pop());
-            
-            const img = new Image();
-            img.onload = () => {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0);
-            };
-            img.src = paintDoc.undoStack[paintDoc.undoStack.length - 1];
-            
-            this.markUnsaved(documentId);
-        }
+        const doc = this.documents.get(documentId);
+        this.finishGesture(documentId);
+        if (doc.undoStack.length <= 1) return;
+        doc.redoStack.push(doc.undoStack.pop());
+        this.restoreHistory(documentId);
     }
 
     redo(documentId) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
-        const ctx = canvas.getContext('2d');
-        const paintDoc = this.documents.get(documentId);
-        
-        if (paintDoc.redoStack.length > 0) {
-            const redoState = paintDoc.redoStack.pop();
-            paintDoc.undoStack.push(redoState);
-            
-            const img = new Image();
-            img.onload = () => {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0);
-            };
-            img.src = redoState;
-            
-            this.markUnsaved(documentId);
-        }
+        const doc = this.documents.get(documentId);
+        this.finishGesture(documentId);
+        if (!doc.redoStack.length) return;
+        doc.undoStack.push(doc.redoStack.pop());
+        this.restoreHistory(documentId);
+    }
+
+    currentArtwork(documentId) {
+        this.finishGesture(documentId);
+        return this.documents.get(documentId).undoStack.at(-1).image;
     }
 
     clearCanvas(documentId) {
         if (confirm('Are you sure you want to clear the canvas?')) {
+            this.finishGesture(documentId);
+            this.cancelSelection(documentId);
             const container = document.querySelector(`[data-document-id="${documentId}"]`);
             const canvas = container.querySelector('.paint-canvas');
             const ctx = canvas.getContext('2d');
@@ -1372,17 +1441,16 @@ class PaintProgram {
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             
             this.saveState(documentId);
-            this.markUnsaved(documentId);
         }
     }
 
-    updateMousePosition(e, documentId) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const rect = e.target.getBoundingClientRect();
-        const x = Math.floor(e.clientX - rect.left);
-        const y = Math.floor(e.clientY - rect.top);
-        
-        container.querySelector('.mouse-pos').textContent = `Position: ${x}, ${y}`;
+    canvasPoint(event) {
+        const canvas = event.target;
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (event.clientX - rect.left) * canvas.width / rect.width,
+            y: (event.clientY - rect.top) * canvas.height / rect.height
+        };
     }
 
     handleKeyboardShortcuts(e, documentId) {
@@ -1390,8 +1458,10 @@ class PaintProgram {
         const container = document.querySelector(`[data-document-id="${documentId}"]`);
         if (!container) return;
 
-        if (e.ctrlKey) {
-            switch(e.key) {
+        if (e.target.closest?.('input, textarea, select, dialog, .file-dialog, [contenteditable="true"]')) return;
+        if (e.altKey || e.isComposing) return;
+        if (e.ctrlKey || e.metaKey) {
+            switch(e.key.toLowerCase()) {
                 case 's':
                     e.preventDefault();
                     this.handleMenuAction('save', documentId);
@@ -1415,48 +1485,28 @@ class PaintProgram {
             }
         }
         
-        const toolKeys = {
-            'b': 'brush',
-            'p': 'pencil',
-            'e': 'eraser',
-            'a': 'spray',
-            'f': 'bucket',
-            'i': 'eyedropper',
-            's': 'select',
-            'h': 'shapes',
-            't': 'text'
-        };
-        
-        if (toolKeys[e.key.toLowerCase()] && !e.ctrlKey) {
-            this.selectTool(toolKeys[e.key.toLowerCase()], documentId);
-        }
+        if (e.ctrlKey || e.metaKey) return;
+        const tool = Object.keys(this.tools).find(key => this.tools[key].shortcut === e.key.toLowerCase());
+        if (tool) this.selectTool(tool, documentId);
     }
 
     handleZoom(direction, documentId) {
+        const doc = this.documents.get(documentId);
         const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvasContainer = container.querySelector('.canvas-container');
-        const zoomLevel = container.querySelector('.zoom-level');
-        
-        let currentZoom = parseInt(zoomLevel.textContent.replace('%', ''));
-        
-        if (direction === 'in' && currentZoom < 500) {
-            currentZoom += 25;
-        } else if (direction === 'out' && currentZoom > 25) {
-            currentZoom -= 25;
-        } else if (direction === 'fit') {
-            currentZoom = 100;
+        const frame = container.querySelector('.canvas-container');
+        if (direction === 'fit') {
+            const area = container.querySelector('.canvas-area');
+            const style = getComputedStyle(area);
+            const width = area.offsetWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            const height = area.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+            doc.zoom = Math.max(1, Math.floor(100 * Math.min(width / frame.offsetWidth, height / frame.offsetHeight)));
+        } else if (direction === 'in' && doc.zoom < 500) {
+            doc.zoom = Math.min(500, doc.zoom + 25);
+        } else if (direction === 'out' && doc.zoom > 25) {
+            doc.zoom = Math.max(25, doc.zoom - 25);
         }
-        
-        zoomLevel.textContent = `${currentZoom}%`;
-        canvasContainer.style.transform = `scale(${currentZoom / 100})`;
-        canvasContainer.style.transformOrigin = 'top left';
-    }
-
-    markUnsaved(documentId) {
-        const paintDoc = this.documents.get(documentId);
-        paintDoc.saved = false;
-        this.updateStatus(documentId);
-        this.updateWindowTitle(documentId);
+        frame.style.zoom = doc.zoom / 100;
+        container.querySelector('.zoom-level').textContent = doc.zoom + '%';
     }
 
     updateStatus(documentId) {
@@ -1464,7 +1514,7 @@ class PaintProgram {
         const container = document.querySelector(`[data-document-id="${documentId}"]`);
         const saveStatus = container.querySelector('.save-status');
         
-        saveStatus.textContent = paintDoc.saved ? 'Saved' : 'Unsaved Changes';
+        saveStatus.textContent = paintDoc.saved ? (paintDoc.filename ? 'Saved' : 'New image') : 'Unsaved Changes';
         saveStatus.className = `save-status ${paintDoc.saved ? 'saved' : 'unsaved'}`;
     }
 
@@ -1534,6 +1584,7 @@ class PaintProgram {
             </div>
         `;
         
+        dialog.dataset.paintOwner = documentId;
         document.body.appendChild(dialog);
         
         // File selection
@@ -1573,181 +1624,130 @@ class PaintProgram {
             return;
         }
         
-        // Create new document and load image
-        const documentId = this.createNewDocument(800, 600, filename);
-        this.documentPaths.set(documentId, [...filePath]);
-        
-        // Load image content into canvas
-        this.loadImageToCanvas(file.content, documentId);
-        
-        this.showMessage(`Opened ${filename}`, 'success');
-    }
-
-    loadImageToCanvas(imageData, documentId) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
-        const ctx = canvas.getContext('2d');
-        
-        const img = new Image();
-        img.onload = () => {
-            // Resize canvas to fit image
-            canvas.width = img.width;
-            canvas.height = img.height;
-            
-            // Update document settings
-            const paintDoc = this.documents.get(documentId);
-            paintDoc.canvasWidth = img.width;
-            paintDoc.canvasHeight = img.height;
-            
-            // Update canvas container size
-            const canvasContainer = container.querySelector('.canvas-container');
-            canvasContainer.style.width = img.width + 'px';
-            canvasContainer.style.height = img.height + 'px';
-            
-            // Update temp canvas too
-            const tempCanvas = container.querySelector('.temp-canvas');
-            tempCanvas.width = img.width;
-            tempCanvas.height = img.height;
-            
-            // Draw image
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0);
-            
-            // Update status
-            container.querySelector('.canvas-size').textContent = `Canvas: ${img.width}×${img.height}`;
-            
-            // Save initial state
-            this.saveState(documentId);
-            
-            // Mark as saved since we just loaded it
-            paintDoc.saved = true;
-            this.updateStatus(documentId);
-            this.updateWindowTitle(documentId);
+        const image = new Image();
+        image.onload = () => {
+            const id = this.createNewDocument(image.width, image.height, filename, image);
+            this.documentPaths.set(id, [...filePath]);
+            this.showMessage(`Opened ${filename}`, 'success');
         };
-        
-        img.onerror = () => {
-            this.showMessage('Error loading image file', 'error');
-        };
-        
-        img.src = imageData;
+        image.onerror = () => this.showMessage('Error loading image file', 'error');
+        image.src = file.content;
     }
 
-    async saveDocument(documentId) {
-        const paintDoc = this.documents.get(documentId);
-        
-        if (paintDoc.filename) {
-            const container = document.querySelector(`[data-document-id="${documentId}"]`);
-            const canvas = container.querySelector('.paint-canvas');
-            
-            // Get canvas data as PNG
-            const imageData = canvas.toDataURL('image/png');
-            
-            const savePath = this.documentPaths.get(documentId) || ['root', 'Pictures'];
-            if (!this.fileSystem.createFile(savePath, paintDoc.filename, imageData)) {
-                this.showMessage('Save failed. Check the folder and filename.', 'error');
-                return;
-            }
-
-            paintDoc.saved = true;
-            this.updateStatus(documentId);
-            this.updateWindowTitle(documentId);
-            if (!await this.fileSystem.whenSaved()) {
-                this.markUnsaved(documentId);
-                return;
-            }
-            this.showMessage(`Saved ${paintDoc.filename}`, 'success');
-        } else {
-            this.showSaveAsDialog(documentId);
-        }
-    }
-
-    showSaveAsDialog(documentId) {
-        const paintDoc = this.documents.get(documentId);
-        const defaultExt = '.png';
-        
-        const currentPath = this.documentPaths.get(documentId) || ['root', 'Pictures'];
-        const locationName = currentPath.length > 1 ? currentPath[currentPath.length - 1] : 'Pictures';
-        
-        const dialog = document.createElement('div');
-        dialog.className = 'file-dialog save-dialog';
-        dialog.innerHTML = `
-            <div class="dialog-content">
-                <div class="dialog-header">
-                    <div class="dialog-title">${ElxaIcons.renderAction('save')} Save Image As</div>
-                    <div class="dialog-close" onclick="this.closest('.file-dialog').remove()">×</div>
-                </div>
-                <div class="dialog-body">
-                    <div class="save-form">
-                        <label>Filename:</label>
-                        <input type="text" class="filename-input" value="${ElxaUI.escapeText(paintDoc.filename || ('Untitled' + defaultExt))}" placeholder="Enter filename">
-                        <div class="save-location">Save to: ${locationName} folder</div>
-                        <div class="format-info">
-                            ℹ️ Image will be saved as PNG format
-                        </div>
-                    </div>
-                    <div class="dialog-buttons">
-                        <button class="save-btn" onclick="elxaOS.programs.paint.saveWithFilename('${documentId}')">Save</button>
-                        <button class="dialog-button" onclick="this.closest('.file-dialog').remove()">Cancel</button>
-                    </div>
-                </div>
-            </div>
-        `;
-        
+    showPaintModal(documentId, dialog) {
+        dialog.classList.add('file-dialog', 'paint-modal');
+        dialog.dataset.paintOwner = documentId;
         document.body.appendChild(dialog);
-        
-        const filenameInput = dialog.querySelector('.filename-input');
-        filenameInput.focus();
-        filenameInput.select();
-        
-        filenameInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                this.saveWithFilename(documentId);
-            }
+        return new Promise(resolve => {
+            dialog.addEventListener('close', () => {
+                const choice = dialog.returnValue;
+                dialog.remove();
+                resolve(choice);
+            }, { once: true });
+            dialog.showModal();
         });
     }
 
-    async saveWithFilename(documentId) {
-        const dialog = document.querySelector('.save-dialog');
-        const filename = dialog.querySelector('.filename-input').value.trim();
-        
-        if (!filename) {
-            this.showMessage('Please enter a filename', 'warning');
-            return;
-        }
-        
-        const paintDoc = this.documents.get(documentId);
-        
-        let finalFilename = filename;
-        
-        // Ensure it has a proper image extension
-        if (!this.hasImageExtension(finalFilename)) {
-            finalFilename += '.png';
-        }
-        
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
-        const imageData = canvas.toDataURL('image/png');
-        
-        const savePath = this.documentPaths.get(documentId) || ['root', 'Pictures'];
-        const existingFile = this.fileSystem.getFile(savePath, finalFilename);
-        
-        if (existingFile && !confirm('Overwrite "' + finalFilename + '"?')) return;
-        if (!this.fileSystem.createFile(savePath, finalFilename, imageData)) {
-            this.showMessage('Save failed. Check the folder and filename.', 'error');
-            return;
-        }
+    async confirmClose(documentId) {
+        const doc = this.documents.get(documentId);
+        while (doc.pendingSave) await doc.pendingSave;
+        this.finishGesture(documentId);
+        if (doc.saved) return true;
+        const dialog = document.createElement('dialog');
+        dialog.setAttribute('aria-label', 'Unsaved Paint drawing');
+        dialog.innerHTML = `
+            <div class="dialog-header">Paint</div>
+            <form method="dialog" class="dialog-body">
+                <p>Save changes to <strong></strong> before closing?</p>
+                <div class="dialog-buttons">
+                    <button class="save-btn" value="save" autofocus>Save</button>
+                    <button class="dialog-button" value="discard">Discard</button>
+                    <button class="dialog-button" value="cancel">Cancel</button>
+                </div>
+            </form>`;
+        dialog.querySelector('strong').textContent = doc.filename || 'Untitled Image ' + documentId.split('-').pop();
+        const choice = await this.showPaintModal(documentId, dialog);
+        if (choice === 'discard') return true;
+        if (choice !== 'save' || !await this.saveDocument(documentId)) return false;
+        this.finishGesture(documentId);
+        return doc.saved;
+    }
 
-        paintDoc.filename = finalFilename;
-        paintDoc.saved = true;
-        this.updateStatus(documentId);
-        this.updateWindowTitle(documentId);
-        
-        dialog.remove();
-        if (!await this.fileSystem.whenSaved()) {
-            this.markUnsaved(documentId);
-            return;
+    saveDocument(documentId) {
+        const doc = this.documents.get(documentId);
+        return doc.filename ? this.writeImage(documentId, doc.filename) : this.showSaveAsDialog(documentId);
+    }
+
+    async writeImage(documentId, filename) {
+        const doc = this.documents.get(documentId);
+        while (doc.pendingSave) await doc.pendingSave;
+        const image = this.currentArtwork(documentId);
+        const revision = doc.undoStack.at(-1).revision;
+        const path = this.documentPaths.get(documentId) || ['root', 'Pictures'];
+        const persist = async () => {
+            try {
+                const written = this.fileSystem.createFile(path, filename, image.toDataURL('image/png'));
+                if (!written || !await this.fileSystem.whenSaved()) {
+                    this.showMessage('Save failed. Check the folder and available space.', 'error');
+                    return false;
+                }
+                doc.filename = filename;
+                doc.savedRevision = revision;
+                this.updateHistoryControls(documentId);
+                this.showMessage(`Saved ${filename}`, 'success');
+                return true;
+            } catch (error) {
+                this.showMessage('Could not save the drawing.', 'error');
+                return false;
+            }
+        };
+        const writing = persist();
+        doc.pendingSave = writing;
+        try {
+            return await writing;
+        } finally {
+            if (doc.pendingSave === writing) doc.pendingSave = null;
         }
-        this.showMessage(`Saved as ${finalFilename}`, 'success');
+    }
+
+    async showSaveAsDialog(documentId) {
+        const doc = this.documents.get(documentId);
+        const path = this.documentPaths.get(documentId) || ['root', 'Pictures'];
+        const dialog = document.createElement('dialog');
+        dialog.className = 'save-dialog';
+        dialog.setAttribute('aria-label', 'Save Image As');
+        dialog.innerHTML = `
+            <div class="dialog-header">
+                <span>Save Image As</span>
+                <button type="button" class="dialog-close" aria-label="Close">×</button>
+            </div>
+            <form class="dialog-body">
+                <div class="save-form">
+                    <label>Filename <input class="filename-input" required autofocus></label>
+                    <div class="save-location"></div>
+                    <div class="format-info">Image will be saved in PNG format.</div>
+                </div>
+                <div class="dialog-buttons">
+                    <button class="save-btn" type="submit">Save</button>
+                    <button class="dialog-button" type="button">Cancel</button>
+                </div>
+            </form>`;
+        const input = dialog.querySelector('input');
+        input.value = doc.filename || 'Untitled.png';
+        dialog.querySelector('.save-location').textContent = 'Save to: ' + path.at(-1) + ' folder';
+        dialog.querySelector('.dialog-close').onclick = dialog.querySelector('.dialog-button').onclick = () => dialog.close();
+        dialog.querySelector('form').onsubmit = event => {
+            event.preventDefault();
+            let filename = input.value.trim();
+            if (!filename) return;
+            if (!this.hasImageExtension(filename)) filename += '.png';
+            if (this.fileSystem.getFile(path, filename) && !confirm('Overwrite "' + filename + '"?')) return;
+            dialog.close(filename);
+        };
+        const closed = this.showPaintModal(documentId, dialog);
+        input.select();
+        const filename = await closed;
+        return filename ? this.writeImage(documentId, filename) : false;
     }
 
     hasImageExtension(filename) {
@@ -1786,6 +1786,7 @@ class PaintProgram {
             </div>
         `;
         
+        dialog.dataset.paintOwner = documentId;
         document.body.appendChild(dialog);
         
         const widthInput = dialog.querySelector('.width-input');
@@ -1835,6 +1836,7 @@ class PaintProgram {
             </div>
         `;
         
+        dialog.dataset.paintOwner = documentId;
         document.body.appendChild(dialog);
         
         const widthInput = dialog.querySelector('.width-input');
@@ -1843,49 +1845,26 @@ class PaintProgram {
     }
 
     resizeCanvas(documentId) {
-        const dialog = document.querySelector('.resize-dialog');
+        const dialog = document.querySelector(`.resize-dialog[data-paint-owner="${documentId}"]`);
         const newWidth = parseInt(dialog.querySelector('.width-input').value);
         const newHeight = parseInt(dialog.querySelector('.height-input').value);
         
         if (newWidth > 0 && newHeight > 0 && newWidth <= 2000 && newHeight <= 2000) {
             const container = document.querySelector(`[data-document-id="${documentId}"]`);
             const canvas = container.querySelector('.paint-canvas');
-            const tempCanvas = container.querySelector('.temp-canvas');
             const ctx = canvas.getContext('2d');
             const paintDoc = this.documents.get(documentId);
-            
-            // Save current image data
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            
-            // Resize canvases
-            canvas.width = newWidth;
-            canvas.height = newHeight;
-            tempCanvas.width = newWidth;
-            tempCanvas.height = newHeight;
-            
-            // Update container size
-            const canvasContainer = container.querySelector('.canvas-container');
-            canvasContainer.style.width = newWidth + 'px';
-            canvasContainer.style.height = newHeight + 'px';
-            
-            // Fill with background color
-            ctx.fillStyle = paintDoc.settings.backgroundColor;
-            ctx.fillRect(0, 0, newWidth, newHeight);
-            
-            // Put back the old image data (will crop if smaller, or show on white background if larger)
-            ctx.putImageData(imageData, 0, 0);
-            
-            // Update document settings
-            paintDoc.canvasWidth = newWidth;
-            paintDoc.canvasHeight = newHeight;
-            
-            // Update status
-            container.querySelector('.canvas-size').textContent = `Canvas: ${newWidth}×${newHeight}`;
-            
-            // Save state and mark as modified
-            this.saveState(documentId);
-            this.markUnsaved(documentId);
-            
+            const previous = this.currentArtwork(documentId);
+            if (newWidth !== previous.width || newHeight !== previous.height) {
+                this.cancelSelection(documentId);
+                this.setCanvasSize(documentId, newWidth, newHeight);
+                ctx.fillStyle = paintDoc.settings.backgroundColor;
+                ctx.fillRect(0, 0, newWidth, newHeight);
+                // Preserve transparency within the previous image's bounds.
+                ctx.clearRect(0, 0, previous.width, previous.height);
+                ctx.drawImage(previous, 0, 0);
+                this.saveState(documentId);
+            }
             dialog.remove();
             this.showMessage(`Canvas resized to ${newWidth}×${newHeight}`, 'success');
         } else {
@@ -1933,6 +1912,7 @@ class PaintProgram {
             </div>
         `;
 
+        dialog.dataset.paintOwner = documentId;
         document.body.appendChild(dialog);
 
         const filenameInput = dialog.querySelector('.export-filename');
@@ -1953,8 +1933,7 @@ class PaintProgram {
     }
 
     doExport(documentId, scale, filename) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
+        const canvas = this.currentArtwork(documentId);
 
         const exportCanvas = document.createElement('canvas');
         exportCanvas.width = canvas.width * scale;
@@ -1975,8 +1954,7 @@ class PaintProgram {
     //  SET AS WALLPAPER
     // =================================
     setAsWallpaper(documentId) {
-        const container = document.querySelector(`[data-document-id="${documentId}"]`);
-        const canvas = container.querySelector('.paint-canvas');
+        const canvas = this.currentArtwork(documentId);
         const dataURL = canvas.toDataURL('image/png');
 
         const desktop = document.querySelector('.desktop');

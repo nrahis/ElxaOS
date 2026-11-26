@@ -6,6 +6,22 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- Paint’s bucket fills connected rows in batches and updates only the affected rectangle. Small enclosed areas use a local pixel read even on large drawings.
+
+- Paint saves and exports floating selections, draws accurately at every zoom, and can fit the canvas to its window. Undo restores cropped pixels and canvas dimensions. Closing an edited drawing offers Save, Discard, and Cancel. The classic toolbar adapts to narrower windows and shows tool shortcuts and undo availability.
+
+- ElxaSheets opens with cells for the visible rows and fills in more as you scroll. Worksheet tabs reuse the same grid and restore each sheet’s values, formulas, formatting and column widths.
+
+- Melody Studio can use a short tune or a selected bar as this computer’s shutdown sound. Preview it in the editor or restore the original descending chime.
+
+- Dragging a window updates its screen position without laying it out on every mouse move. Switching windows updates just the two title bars and taskbar buttons involved. ElxaSheets handles each cell click once after switching worksheet tabs.
+
+- SnakeTunes loads its MIDI libraries on first playback. Paint releases closed canvases, undo history and keyboard handlers. Snoogle cleans up site timers on navigation while desktop timers keep running. Quacker Pond keeps simulating and saving while minimized and resumes drawing when restored.
+
+- The Blueberry sign-in screen has a live clock, an account picker at the lower left, and password entry at the lower center. Click the version and build to customize them. Start → Power options brings together Log out, Restart, and Shut down with matching session screens. Blueberry is also a built-in desktop wallpaper in Personalize and setup.
+
+- Sign-in defaults to the installed release version and build. Players can customize the sign-in label or reset it to the release defaults. Settings → System shows the installed version and build regardless of that customization.
+
 - BIOS Setup adds an Overclock button beside the processor. Select 4.2 or 5.2 GHz, dial in a custom clock, or return to the 3.7 GHz stock setting. Diagnostics shows the multiplier and compares the sustained benchmark score against stock. POST identifies a saved overclock.
 
 - Melody Studio’s Merge notes tool joins neighboring notes of the same pitch into one sustained note, including across bars. Double-click the held note to restore the original steps. Songs and system sounds retain the ties.

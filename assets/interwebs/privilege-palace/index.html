@@ -712,6 +712,8 @@
     
     <script>
         // Privilege Palace Shopping System - Enhanced with Trust Account Integration
+        var palaceTimers = document.currentScript?.snoogleTimers || window;
+
         class PrivilegePalace {
             constructor() {
                 this.cart = [];
@@ -726,7 +728,7 @@
                 this.updatePrivilegesDisplay();
                 
                 // Update bank status periodically
-                setInterval(() => {
+                palaceTimers.setInterval(() => {
                     this.updateBankStatus();
                 }, 5000);
             }
@@ -984,7 +986,7 @@
                 this.showMessage(`👑 Payment successful from Trust Account! Your privileges are now available in the "My Privileges" section. 🎉`, 'success');
                 
                 // Auto-switch to privileges section after a delay
-                setTimeout(() => {
+                palaceTimers.setTimeout(() => {
                     this.showSection('privileges');
                 }, 2000);
             }
@@ -1066,7 +1068,7 @@
                 content.insertBefore(messageDiv, content.firstChild);
                 
                 // Auto-remove after 5 seconds
-                setTimeout(() => {
+                palaceTimers.setTimeout(() => {
                     if (messageDiv.parentNode) {
                         messageDiv.parentNode.removeChild(messageDiv);
                     }

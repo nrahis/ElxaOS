@@ -4,6 +4,7 @@
 // =======================================
 (function() {
     'use strict';
+    const pageTimers = document.currentScript?.snoogleTimers || window;
 
     // ===== MDI HELPER =====
     function mdi(name) {
@@ -855,6 +856,6 @@
     }
 
     // Also try init after a short delay in case scripts load after DOM
-    setTimeout(function() { store.init(); }, 100);
+    pageTimers.setTimeout(function() { store.init(); }, 100);
 
 })();

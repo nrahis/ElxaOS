@@ -2,6 +2,8 @@
 // SSSTEAM STORE APP
 // Depends on: sssteam-catalog.js, sssteam-installer.js
 // =======================================
+var sssteamTimers = document.currentScript?.snoogleTimers || window;
+
 window.SssteamStore = {
     currentView: 'store',
     featuredGameId: 'sussy_cat',
@@ -400,7 +402,7 @@ window.SssteamStore = {
 
                 // Refresh detail view to show "Install" button
                 self.renderWallet();
-                setTimeout(function() {
+                sssteamTimers.setTimeout(function() {
                     if (self._currentDetailId === game.id) {
                         self.renderDetail(game.id);
                     }

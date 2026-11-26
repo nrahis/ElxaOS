@@ -3,6 +3,8 @@
 // =========================================================
 
 // Position lookup table (shared with job application page)
+var portalTimers = document.currentScript?.snoogleTimers || window;
+
 var ELXACORP_POSITIONS = {
     it:             { title: 'IT Specialist',                  department: 'Information Technology',   annualSalary: 75000, manager: 'Mr. Snake-E (CEO)' },
     gaming:         { title: 'Gaming Division Specialist',     department: 'Gaming & Entertainment',   annualSalary: 70000, manager: 'Remi Marway' },
@@ -39,7 +41,7 @@ var EmployeePortalSystem = class {
             this.handleLogin();
         });
         this.updateDateTime();
-        setInterval(() => this.updateDateTime(), 60000);
+        portalTimers.setInterval(() => this.updateDateTime(), 60000);
         console.log('Employee Portal initialized');
     }
 
@@ -63,7 +65,7 @@ var EmployeePortalSystem = class {
                 } else {
                     this.showSuccess('Login successful!');
                 }
-                setTimeout(() => this.showDashboard(), 1200);
+                portalTimers.setTimeout(() => this.showDashboard(), 1200);
             } else {
                 this.showError('Invalid username or password.');
             }
@@ -450,7 +452,7 @@ var EmployeePortalSystem = class {
         badge.innerHTML = '<span class="mdi mdi-check-circle"></span> Password updated';
 
         // Auto-close after 2 seconds
-        setTimeout(() => this.closePasswordChange(), 2000);
+        portalTimers.setTimeout(() => this.closePasswordChange(), 2000);
     }
 
     // ===== TICKET SYSTEM UI =====
@@ -1172,12 +1174,12 @@ var EmployeePortalSystem = class {
     showError(msg) {
         var el = document.getElementById('loginError');
         el.textContent = msg; el.style.display = 'block';
-        setTimeout(function() { el.style.display = 'none'; }, 5000);
+        portalTimers.setTimeout(function() { el.style.display = 'none'; }, 5000);
     }
     showSuccess(msg) {
         var el = document.getElementById('loginSuccess');
         el.textContent = msg; el.style.display = 'block';
-        setTimeout(function() { el.style.display = 'none'; }, 3000);
+        portalTimers.setTimeout(function() { el.style.display = 'none'; }, 3000);
     }
     hideMessages() {
         document.getElementById('loginError').style.display = 'none';
