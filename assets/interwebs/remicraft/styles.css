@@ -1,0 +1,33 @@
+.rc-world { container-type: inline-size; min-height: 100%; padding: 13px; background: #253634; color: #30291f; font: 16px/1.5 Georgia, serif; }
+.rc-world, .rc-world * { box-sizing: border-box; }
+.rc-board { max-width: 930px; margin: auto; border: 3px solid #332920; background: #f8f0da; box-shadow: 4px 4px 0 #172522; }
+.rc-hero { position: relative; background: #374b3e; }
+.rc-hero img { width: 100%; height: clamp(190px,37cqi,325px); object-fit: cover; display: block; }
+.rc-name { position: absolute; inset: auto 0 0; padding: 24px 4% 12px; background: linear-gradient(transparent,#151d20ee); color: ivory; }
+.rc-name p, .rc-status, .rc-label, .rc-nav, .rc-foot, .rc-build figcaption { font: bold 12px/1.5 "Courier New", monospace; }
+.rc-name p { margin: 0; letter-spacing: .1em; }
+.rc-name h1 { margin: 0; color: #ffedbb; font: bold clamp(42px,8cqi,72px)/1 Rockwell, Georgia, serif; text-shadow: 3px 3px #4b3929; }
+.rc-status, .rc-nav { display: flex; flex-wrap: wrap; padding: 6px 4%; gap: 6px 20px; }
+.rc-status { background: #24483b; color: #f6f3d3; justify-content: space-between; }
+.rc-status i { display: inline-block; width: 9px; height: 9px; background: #abdf80; }
+.rc-nav, .rc-foot { background: #e4ceb0; }
+.rc-world a, .rc-world summary { color: #28513f; font-weight: bold; text-underline-offset: 3px; }
+.rc-world summary { cursor: pointer; }
+.rc-world :is(a,summary):focus-visible { outline: 2px solid #3a7751; outline-offset: 2px; }
+.rc-content { padding: 18px 4% 23px; }
+.rc-world h2 { color: #453723; font: bold clamp(22px,4cqi,31px)/1.15 Georgia, serif; margin: 0 0 7px; }
+.rc-content p { margin: 4px 0 8px; }
+.rc-content details { margin-top: 7px; }
+.rc-content details ol { padding-left: 22px; margin: 7px 0; }
+.rc-build, .rc-columns { display: grid; gap: 18px; border-top: 3px double #ac9572; padding-top: 15px; margin-top: 18px; }
+.rc-build { grid-template-columns: 1.2fr 1fr; align-items: center; }
+.rc-build figure { padding: 5px; margin: 0; background: #fffaf0; border: 1px solid #aa9575; }
+.rc-build img { display: block; width: 100%; height: auto; }
+.rc-build figcaption { padding: 4px 0 0; }
+.rc-label { text-transform: uppercase; color: #725031; letter-spacing: .08em; }
+.rc-columns { grid-template-columns: 1fr 1fr; }
+.rc-roster { margin: 0; padding-left: 24px; font: 14px/1.5 "Courier New", monospace; }
+.rc-roster li { padding: 3px 0; border-bottom: 1px dotted #bbab90; }
+.rc-roster b { float: right; color: #38533c; }
+.rc-foot { text-align: center; padding: 10px; }
+@container (max-width: 500px) { .rc-build, .rc-columns { grid-template-columns: 1fr; } }

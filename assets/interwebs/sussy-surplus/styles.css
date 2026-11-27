@@ -1,0 +1,100 @@
+.surplus-store {
+    --sur-ink: #202c26;
+    --sur-dark: #17372f;
+    --sur-paper: #f5efdb;
+    --sur-yellow: #f3c657;
+    --sur-line: #b4aa8e;
+    container-type: inline-size;
+    min-height: 100%;
+    background: var(--sur-paper);
+    color: var(--sur-ink);
+    font: 16px/1.45 'Trebuchet MS', sans-serif;
+}
+.surplus-store, .surplus-store * { box-sizing: border-box; }
+.surplus-store [hidden] { display: none !important; }
+.surplus-store button { font: inherit; cursor: pointer; }
+.surplus-store button:focus-visible { outline: 3px solid #b9541d; outline-offset: 3px; }
+.surplus-store .sur-main:focus { outline: none; }
+.sur-mast {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--sur-dark); color: var(--sur-paper); padding: 11px clamp(12px, 4%, 45px);
+    border-bottom: 4px solid var(--sur-yellow);
+}
+.sur-mast button { border: none; background: transparent; color: inherit; }
+.surplus-store .sur-brand { display: flex; align-items: center; gap: 9px; padding: 0; font: bold 19px Georgia, serif; }
+.surplus-store .sur-paw { display: inline-grid; place-items: center; border-radius: 4px; background: var(--sur-yellow); width: 30px; height: 27px; font-size: 16px; }
+.surplus-store .sur-dock-link { text-decoration: underline; text-underline-offset: 3px; font: bold 12px 'Courier New', monospace; }
+.sur-hero { position: relative; isolation: isolate; max-width: 1200px; margin: auto; overflow: hidden; background: #2b392c; }
+.sur-warehouse { display: block; width: 100%; height: clamp(220px, 39cqw, 400px); object-fit: cover; object-position: 55% 52%; }
+.sur-hero::after { position: absolute; content: ''; inset: 0; background: linear-gradient(90deg,#102720ed, #1027209c 34%,transparent 65%); pointer-events:none; }
+.sur-hero-copy { position: absolute; left: 5%; bottom: 12%; z-index: 1; color: #fff5cf; }
+.sur-hero-copy p { display: inline-block; margin: 0 0 9px; padding: 3px 6px; background: var(--sur-yellow); color: #273628; font: bold clamp(9px,1.7cqw,13px) 'Courier New', monospace; }
+.surplus-store .sur-hero h1 { margin: 0; color: inherit; font: 900 clamp(44px,9.8cqw,108px)/.84 Georgia, serif; letter-spacing: -.07em; text-shadow: 1px 2px #17372f; }
+.sur-hero h1 em { color: var(--sur-yellow); }
+.surplus-store .sur-bell, .sur-shelves, .sur-detail, .sur-shift { max-width: 1040px; margin: 0 auto; }
+.sur-bell {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 4%;
+    background: #eadbb4; border-bottom: 1px solid var(--sur-line);
+}
+.sur-bell h2, .sur-lab h3, .sur-shift h2 { margin: 0; color: var(--sur-dark); font: bold 16px/1.2 'Courier New', monospace; }
+.sur-bell p, .sur-lab .sur-reading { margin: 4px 0 0; font-size: 14px; }
+.sur-bell-actions, .sur-destinations, .sur-sizes { display: flex; gap: 7px; flex-wrap: wrap; }
+.surplus-store .sur-bell-actions button, .sur-lab button:not([data-bubble]), .sur-shift-slip button, .surplus-store .sur-buy {
+    border: 1px solid var(--sur-dark); background: var(--sur-yellow); color: var(--sur-ink);
+    padding: 7px 12px; box-shadow: 2px 2px var(--sur-dark); font: bold 14px/1.25 'Courier New', monospace;
+}
+.sur-bell-actions { flex-shrink: 0; }
+.sur-shelves, .sur-detail, .sur-shift { padding: 20px 4% 30px; }
+.sur-shelves h2 { margin: 0 0 12px; font: bold clamp(23px,4cqw,33px)/1.1 Georgia, serif; letter-spacing: -.045em; }
+.sur-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.surplus-store .sur-tile { border: 1px solid var(--sur-line); padding: 0; background: #fff8e5; color: var(--sur-dark); text-align: left; display: flex; flex-direction: column; }
+.sur-tile img { width: 100%; height: auto; aspect-ratio: 1.37; object-fit: contain; background: #f4e7c9; }
+.sur-tile-info { width:100%; display: grid; gap: 4px; padding: 8px 10px 10px; border-top: 1px dashed var(--sur-line); }
+.sur-tile-info b { font: bold 16px/1.16 Georgia, serif; }
+.sur-tile-info small, .sur-review small, .sur-review cite { font: 12px/1.3 'Courier New', monospace; }
+.surplus-store .sur-tile:hover { border-color: var(--sur-dark); box-shadow: 2px 2px var(--sur-dark); }
+.surplus-store .sur-back { padding: 3px 0; border: 0; background: none; color: var(--sur-dark); text-decoration: underline; text-underline-offset: 3px; font: bold 13px 'Courier New', monospace; }
+.sur-product { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.15fr); align-items: center; gap: 5%; padding: 16px 0 22px; }
+.sur-product-art { border: 1px solid var(--sur-line); background: #eddfc0; }
+.sur-product-art img { display: block; width: 100%; height: auto; max-height: 360px; aspect-ratio: 1.12; object-fit: contain; }
+.sur-product-copy h1, .sur-shift-slip h1 { color: var(--sur-dark); margin: 0; font: bold clamp(32px,6cqw,61px)/.99 Georgia, serif; letter-spacing: -.055em; }
+.sur-product-copy p { margin: 13px 0; }
+.sur-sizes { margin: 12px 0; }
+.sur-sizes button { background: #fff7df; color: var(--sur-ink); border: 1px solid #96876d; padding: 5px 9px; font: bold 13px 'Courier New', monospace; }
+.sur-sizes button[aria-pressed="true"], .surplus-store .sur-buy { background: var(--sur-dark); color: #fff6d7; }
+.surplus-store .sur-buy { padding: 10px 19px; box-shadow: 3px 3px #c1953d; }
+.sur-lab { background: #e4ecd7; border: 1px solid #9cae91; padding: 14px 16px; }
+.sur-lab h3 { margin-bottom: 10px; }
+.sur-lab .sur-reading:not(:empty) { margin-top: 10px; }
+.sur-cutaway { display: block; width: min(100%, 440px); margin: 12px auto 0; aspect-ratio: 1; object-fit: cover; border: 1px solid #887555; }
+.sur-review { margin-top: 15px; padding: 12px 0 0; border-top: 1px dashed var(--sur-line); }
+.sur-stars { display: block; color: #8a5214; letter-spacing: .1em; }
+.sur-review blockquote { margin: 3px 0; font: italic 18px/1.3 Georgia, serif; }
+.sur-desk { position: relative; overflow: hidden; height: 82px; background: #f5edcf; border: 1px dashed #bcb092; margin-bottom: 10px; }
+.sur-desk i { position: absolute; top: 57px; width: 66%; height: 8px; background: #795a41; }
+.sur-desk img { position: absolute; z-index: 1; bottom: 24px; left: 26%; width: 52px; height: 50px; object-fit: contain; mix-blend-mode: multiply; transition: left .23s, transform .23s; }
+.sur-desk[data-step="1"] img { left: 54%; }
+.sur-desk[data-step="2"] img { left: 62%; transform: rotate(12deg); }
+.sur-desk[data-step="3"] img { left: 73%; transform: translateY(90px) rotate(75deg); }
+.sur-bubbles { display: grid; grid-template-columns: repeat(6,32px); gap: 5px; }
+.surplus-store [data-bubble] { width:32px; height:32px; border-radius:50%; border:1px solid #3c7d72; background:radial-gradient(circle at 34% 27%, #fbffed 6%,#bee6cd 16%,#82c6b6 46%,#51958a 78%); }
+.surplus-store [data-bubble][aria-pressed="true"] { background: #bfd3be; border: 1px dashed #719485; box-shadow: inset 1px 2px 3px #65867a; }
+.sur-lab [data-fresh] { margin-top: 9px; }
+.sur-shift-slip { max-width: 630px; margin: 22px auto 0; padding: clamp(18px,5%,45px); background: #fff9e6; border: 1px dashed #8a7352; border-top: 7px solid var(--sur-dark); box-shadow: 4px 4px #dacfad; }
+.sur-shift-slip > p:first-of-type { color: #70572b; font: bold 13px 'Courier New', monospace; }
+.sur-shift-slip blockquote { margin: 20px 0; padding: 12px; background: #f2dfaa; font: italic 20px/1.32 Georgia, serif; }
+.sur-shift-slip h2 { margin-bottom: 10px; }
+.sur-shift-paw { float: right; width: 48px; height: 48px; transform: rotate(9deg); }
+@container (max-width: 620px) {
+    .sur-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .sur-bell { flex-wrap: wrap; }
+    .sur-tile img { aspect-ratio: 1.65; }
+}
+@container (max-width: 450px) {
+    .surplus-store .sur-dock-link { display: none; }
+    .sur-hero-copy { left: 4%; }
+    .sur-product { grid-template-columns: 1fr; gap: 12px; }
+    .sur-product-art { max-width: 260px; width: 100%; justify-self: center; }
+    .sur-bell-actions { flex-shrink: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .sur-desk img { transition: none; } }

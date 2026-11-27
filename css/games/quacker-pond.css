@@ -1,219 +1,332 @@
-/* ============================================
-   QUACKER POND — Duck Management Sim
-   ============================================ */
-
+/* Quacker Pond — playfield and care shelf */
 .qp-container {
     width: 100%;
     height: 100%;
     position: relative;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
-    background: #000;
-    cursor: default;
+    background: #24473c;
+    container-type: inline-size;
+    font-family: 'Trebuchet MS', sans-serif;
 }
-
+.qp-field {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
 .qp-canvas {
     display: block;
-    width: 100%;
-    height: 100%;
     image-rendering: pixelated;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
 }
-
-/* HUD overlay — pixel-style top bar */
 .qp-hud {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 40px;
-    background: #5C4A32;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 0 8px;
-    font-family: 'Courier New', monospace;
-    font-size: 13px;
-    font-weight: 700;
-    color: #E8D5B0;
-    z-index: 10;
-    pointer-events: auto;
-    box-shadow:
-        inset 0 -3px 0 #3A2D1E,
-        inset 0 2px 0 #7A6548;
-    image-rendering: pixelated;
+    gap: 12px;
+    padding: 5px 12px;
+    background: #214e46;
+    color: #fff3cf;
+    border-bottom: 3px solid #192f2a;
+    box-shadow: inset 0 2px #608371;
+    font: bold 13px 'Courier New', monospace;
+    z-index: 12;
 }
-
-.qp-hud-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-shrink: 0;
+.qp-title {
+    margin-right: auto;
+    font: bold 22px Georgia, serif;
+    letter-spacing: -.7px;
 }
-
-.qp-hud-stat {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    white-space: nowrap;
-    text-shadow: 0 1px 1px rgba(0,0,0,0.5);
-}
-
-.qp-hud-tools {
-    display: flex;
-    gap: 4px;
-}
-
-.qp-hud-right {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.qp-hud-btn {
-    background: #4A3A28;
-    border: none;
-    padding: 3px 8px;
-    color: #E8D5B0;
-    font-family: 'Courier New', monospace;
-    font-size: 12px;
-    font-weight: 700;
+.qp-hud b { color: #ffda78; }
+.qp-wallet { border-left: 1px solid #729387; padding-left: 12px; }
+.qp-settings-btn, .qp-info-close {
+    border: 0;
+    color: inherit;
+    background: transparent;
     cursor: pointer;
+}
+.qp-hud-tools {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 7px;
+    background: repeating-linear-gradient(0deg,#94633e 0 2px,#9d6d46 2px 9px,#a77349 9px 10px);
+    border-top: 3px solid #5e432b;
+    box-shadow: inset 0 2px #d39a63;
+}
+.qp-hud-btn {
     display: flex;
     align-items: center;
-    gap: 4px;
-    text-shadow: 0 1px 1px rgba(0,0,0,0.4);
-    box-shadow:
-        inset -1px -1px 0 #3A2D1E,
-        inset 1px 1px 0 #6A5540;
-    transition: background 0.05s;
+    gap: 6px;
+    min-height: 35px;
+    padding: 4px 9px;
+    border: 2px solid #775533;
+    border-radius: 5px;
+    background: #fff0c9;
+    color: #3b3427;
+    box-shadow: inset 0 -3px #e0c597, 0 2px #604026;
+    font: bold 13px 'Trebuchet MS', sans-serif;
+    cursor: pointer;
 }
-
-.qp-hud-btn:hover {
-    background: #6B5840;
-    box-shadow:
-        inset -1px -1px 0 #3A2D1E,
-        inset 1px 1px 0 #8A7558;
+.qp-hud-btn:hover { background: #fff7de; }
+.qp-hud-btn[aria-pressed="true"] { background: #254f45; color: #fff5d6; box-shadow: inset 0 2px #487666; }
+.qp-hud-btn small { color: #715a40; font-size: 11px; }
+.qp-hud-btn[aria-pressed="true"] small { color: #f2cf7c; }
+.qp-hud-btn img { width: 22px; height: 22px; image-rendering: pixelated; }
+.qp-heart { color: #b95340; font-size: 20px; }
+.qp-album-open, .qp-flock-open {
+    background: #315f53;
+    border: 1px solid #92aa94;
+    border-radius: 3px;
+    padding: 3px 7px;
+    color: #fff3cf;
+    font: inherit;
+    cursor: pointer;
 }
-
-.qp-hud-btn.active {
-    background: #3A5A28;
-    box-shadow:
-        inset 1px 1px 0 #2A4018,
-        inset -1px -1px 0 #5A7A40;
-    color: #C8E8A0;
+.qp-viewfinder {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid #fff9de;
+    box-shadow: 0 0 0 1px #24463f, inset 0 0 0 1px #24463f, 0 0 0 160vmax #102c302e;
+    pointer-events: none;
 }
-
-.qp-hud-btn:active {
-    transform: translate(1px, 1px);
+.qp-camera-tip {
+    position: absolute;
+    top: 5px;
+    max-width: 95%;
+    padding: 4px 8px;
+    background: #fff3d8;
+    border: 1px solid #765c3b;
+    color: #293e34;
+    border-radius: 3px;
+    font-size: 12px;
+    text-align: center;
+    pointer-events: none;
 }
-
-.qp-hud-btn img {
-    width: 16px;
-    height: 16px;
-    image-rendering: pixelated;
+.qp-camera-tip b { margin-right: 4px; font-family: Georgia, serif; }
+.qp-photo-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 18;
+    background: #183c37ba;
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    color: #354638;
+    font: 14px 'Trebuchet MS', sans-serif;
+    cursor: default;
 }
+.qp-photo-overlay [hidden], .qp-photo-overlay[hidden] { display: none; }
+.qp-photo-book {
+    box-sizing: border-box;
+    width: min(490px, 100%);
+    max-height: 100%;
+    min-height: 0;
+    overflow: auto;
+    background: #f6e9cb;
+    border: 3px solid #79603e;
+    border-radius: 5px;
+    box-shadow: 3px 4px #193a32;
+    padding: 12px;
+}
+.qp-photo-book header, .qp-photo-book footer { display: flex; align-items: center; gap: 6px; }
+.qp-photo-book header { justify-content: space-between; padding-bottom: 8px; }
+.qp-photo-book h2, .qp-photo-book h3, .qp-photo-book h4 { font-family: Georgia, serif; margin: 0; }
+.qp-photo-book h2 { font-size: 22px; }
+.qp-photo-book button {
+    cursor: pointer;
+    border: 1px solid #92794d;
+    border-radius: 3px;
+    color: #314639;
+    background: #fff7e0;
+    padding: 4px 8px;
+    font: bold 12px 'Trebuchet MS', sans-serif;
+}
+.qp-photo-book button:hover { background: #fffdf4; }
+.qp-photo-book button:disabled { opacity: .5; }
+.qp-photo-page { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; align-items: start; }
+.qp-photo-print {
+    min-width: 0;
+    padding: 7px;
+    background: #fffaf0;
+    box-shadow: 1px 2px 3px #66523855;
+}
+.qp-photo-print img, .qp-photo-empty { width: 100%; aspect-ratio: 4 / 3; display: block; }
+.qp-photo-empty { box-sizing: border-box; display: grid; place-items: center; background: #e1e6d9; margin: 0; padding: 12px; text-align: center; }
+.qp-photo-print input { box-sizing: border-box; margin-top: 6px; width: 100%; border: 0; border-bottom: 1px dotted #aa9572; color: #3e503e; background: transparent; font: italic 14px Georgia, serif; }
+.qp-photo-credit { display: block; font-size: 11px; color: #68614f; overflow-wrap: anywhere; margin-top: 3px; }
+.qp-gazette { border-block: 3px double #756747; padding: 6px 0; }
+.qp-gazette h3 { font-size: 19px; letter-spacing: -.7px; }
+.qp-gazette small { display: block; margin: 7px 0 4px; font: bold 9px 'Courier New', monospace; letter-spacing: 1px; color: #69644f; }
+.qp-gazette h4 { font-size: 16px; }
+.qp-gazette p { margin: 4px 0 8px; }
+.qp-gazette b { display: block; font-size: 12px; }
+.qp-gazette button { margin-top: 7px; }
+.qp-photo-status { margin: 6px 0; font-weight: bold; font-size: 12px; }
+.qp-photo-book footer { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid #bba882; padding-top: 7px; }
+.qp-photo-book [data-photo="keep"], .qp-photo-book [data-photo="shoot"] { background: #315b4b; color: #fff6d9; }
+.qp-photo-book [data-photo="keep"]:hover, .qp-photo-book [data-photo="shoot"]:hover { background: #244839; }
 
+.qp-hatch-overlay {
+    position: absolute; inset: 0; z-index: 17; display: grid; place-items: center;
+    padding: 8px; background: #173b36ab; cursor: default;
+}
+.qp-hatch-overlay[hidden], .qp-hatch-overlay [hidden] { display: none; }
+.qp-flock-overlay {
+    position: absolute; inset: 0; z-index: 18; display: grid; place-items: center;
+    padding: 8px; background: #173b36ab; cursor: default;
+}
+.qp-flock-overlay[hidden] { display: none; }
+.qp-flock-book {
+    display: flex; flex-direction: column; min-height: 0; max-height: 100%; width: min(540px, 100%);
+    box-sizing: border-box; border: 4px solid #654730; border-radius: 6px;
+    background: #faf1d9; color: #3e4335; box-shadow: 2px 4px #193b32;
+    font: 13px 'Trebuchet MS', sans-serif;
+}
+.qp-flock-book header {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 14px;
+    background: #305548; color: #fff1c8; border-bottom: 2px solid #9a784b;
+}
+.qp-flock-book h2, .qp-flock-book h3, .qp-flock-book h4 { margin: 0; font-family: Georgia, serif; }
+.qp-flock-book h2 { font-size: 22px; }
+.qp-flock-book header button { background: transparent; border: 0; color: inherit; font-size: 22px; cursor: pointer; }
+.qp-flock-spread { display: grid; grid-template-columns: 40% minmax(0,1fr); min-height: 0; overflow: auto; }
+.qp-flock-index {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); align-content: start; gap: 5px;
+    padding: 12px 10px; border-right: 3px double #bfaa82; background: #efe3c5;
+}
+.qp-flock-index button {
+    display: grid; place-items: center; height: 39px; min-width: 0; padding: 0; cursor: pointer;
+    background: #f8efd9; color: #807861; border: 1px dashed #bbab86; border-radius: 3px;
+    font: italic 18px Georgia, serif;
+}
+.qp-flock-index button:has(canvas) { border-style: solid; background: #fff9e9; }
+.qp-flock-index button[aria-current="page"] { outline: 2px solid #4c7360; outline-offset: -2px; background: #e8eddb; }
+.qp-flock-book canvas { image-rendering: pixelated; max-width: 100%; }
+.qp-flock-page { padding: 12px 15px; overflow-wrap: anywhere; }
+.qp-flock-page h3 { font-size: 22px; padding-bottom: 5px; border-bottom: 1px solid #baa981; }
+.qp-flock-page p { margin: 7px 0; line-height: 1.38; }
+.qp-flock-page select { max-width: 100%; color: inherit; background: #fff8e7; border: 1px solid #ae9b75; padding: 4px; }
+.qp-flock-portrait { display: flex; align-items: center; gap: 7px; }
+.qp-flock-portrait strong { display: block; font: bold 18px Georgia, serif; }
+.qp-flock-portrait small { display: block; margin-top: 2px; }
+.qp-flock-page h4 { margin-top: 12px; font-size: 16px; }
+.qp-flock-tree { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+.qp-flock-tree section { min-width: 0; border-left: 2px solid #b6aa89; padding-left: 6px; }
+.qp-flock-tree small { display: block; margin: 4px 0 1px; color: #645d49; }
+.qp-flock-tree button, .qp-flock-back, .qp-duck-book-link {
+    display: block; padding: 3px 0; border: 0; color: #315c4d; background: transparent;
+    text-align: left; text-decoration: underline; cursor: pointer; font: inherit; overflow-wrap: anywhere;
+}
+@container (max-width: 470px) {
+    .qp-flock-spread { display: block; }
+    .qp-flock-index { grid-template-columns: repeat(9,minmax(0,1fr)); gap: 3px; padding: 6px; border: 0; border-bottom: 1px solid #bfaa82; }
+    .qp-flock-index button { height: 28px; }
+    .qp-flock-index canvas { width: 27px; }
+    .qp-flock-page { padding: 8px 11px; }
+    .qp-hud { flex-wrap: wrap; }
+}
+.qp-hatch-book {
+    box-sizing: border-box; width: min(440px, 100%); max-height: 100%; overflow: auto;
+    min-height: 0; padding: 14px; color: #37483a; background: #fff0ce;
+    border: 3px solid #795e39; border-radius: 6px; box-shadow: 3px 4px #163c32;
+    font: 14px 'Trebuchet MS', sans-serif;
+}
+.qp-hatch-book header, .qp-hatch-book nav, .qp-hatch-book footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qp-hatch-book header { justify-content: space-between; margin-bottom: 9px; }
+.qp-hatch-book h2, .qp-hatch-book h3 { margin: 0; font-family: Georgia, serif; }
+.qp-hatch-book h2 { font-size: 23px; }
+.qp-hatch-book button, .qp-hatch-book select, .qp-hatch-book input {
+    box-sizing: border-box; border: 1px solid #9b8159; border-radius: 3px; background: #fff9e9;
+    color: #33483a; font: 600 12px 'Trebuchet MS', sans-serif; padding: 5px 8px;
+}
+.qp-hatch-book button, .qp-hatch-book select { cursor: pointer; }
+.qp-hatch-book button:disabled { opacity: .52; cursor: default; }
+.qp-hatch-book button[aria-pressed="true"], .qp-hatch-book .qp-hatch-primary { background: #315c4b; color: #fff3d8; }
+.qp-hatch-book nav { border-bottom: 3px double #a48e62; padding-bottom: 8px; margin-bottom: 10px; }
+.qp-hatch-book footer { justify-content: flex-end; border-top: 1px solid #c8b690; padding-top: 9px; }
+.qp-hatch-book footer input { min-width: 90px; width: 130px; flex: 1; }
+.qp-parent-pair, .qp-yard-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qp-parent-pair label {
+    display: grid; justify-items: center; align-content: start; min-width: 0; padding: 3px 8px 7px;
+    border: 1px solid #c0a57a; background: #fff9e9; box-shadow: 1px 2px #d7c59e;
+}
+.qp-parent-pair canvas { image-rendering: pixelated; }
+.qp-parent-pair select { width: 100%; }
+.qp-parent-pair small { text-align: center; margin-top: 4px; text-transform: capitalize; }
+.qp-pair-note { font: italic 15px/1.35 Georgia, serif; overflow-wrap: anywhere; }
+.qp-pair-note:empty { display: none; }
+.qp-hatch-status { font-size: 12px; }
+.qp-hatch-scene { display: block; width: 100%; image-rendering: pixelated; border-radius: 3px; }
+.qp-yard-lists section { min-width: 0; }
+.qp-yard-lists h3 { border-bottom: 1px solid #bca780; padding-bottom: 4px; }
+.qp-yard-lists section div { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 5px 0; }
+.qp-yard-lists span { overflow-wrap: anywhere; min-width: 0; }
+.qp-yard-lists button { white-space: nowrap; }
+@container (max-width: 400px) {
+    .qp-hatch-book { padding: 8px; }
+    .qp-hatch-book button { padding: 4px 6px; }
+}
+@container (max-width: 400px) {
+    .qp-photo-page { grid-template-columns: 1.2fr 1fr; gap: 6px; }
+    .qp-photo-book { padding: 7px; }
+    .qp-photo-book h2 { font-size: 18px; }
+    .qp-gazette h3 { font-size: 15px; }
+    .qp-camera-tip { font-size: 10px; }
+}
+.qp-container button:focus-visible { outline: 2px solid #e49722; outline-offset: 1px; }
 .qp-duck-info {
     position: absolute;
-    top: 48px;
-    right: 8px;
-    background: #5C4A32;
-    color: #E8D5B0;
-    font-family: 'Courier New', monospace;
-    box-shadow:
-        inset -2px -2px 0 #3A2D1E,
-        inset 2px 2px 0 #7A6548,
-        0 0 0 2px #3A2D1E;
-    padding: 8px 12px;
-    font-size: 12px;
+    top: 50px;
+    right: 10px;
     z-index: 10;
-    min-width: 140px;
     display: none;
-    image-rendering: pixelated;
+    width: 174px;
+    box-sizing: border-box;
+    background: #fff1c9;
+    color: #473c2c;
+    border: 2px solid #61462a;
+    border-radius: 4px;
+    box-shadow: 2px 3px #38250e40;
+    padding: 10px;
+    font: 12px 'Trebuchet MS', sans-serif;
+}
+.qp-duck-info.visible { display: block; }
+.qp-info-close { float: right; font-size: 18px; line-height: 1; }
+.qp-duck-info-name { font: bold 20px Georgia, serif; overflow-wrap: anywhere; }
+.qp-info-meta { margin: 3px 0 9px; }
+.qp-duck-info-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 5px 0; }
+.qp-info-traits-row { border-top: 1px dashed #b59a6f; margin-top: 8px; padding-top: 5px; }
+.qp-info-traits-row b { text-align: right; }
+.qp-friend-note { grid-column: 1 / -1; margin: 5px 0; font-style: italic; overflow-wrap: anywhere; }
+.qp-info-bar { width: 58px; height: 7px; background: #d5c7a2; border-radius: 2px; overflow: hidden; }
+.qp-info-bar-fill { height: 100%; }
+.qp-bar-hunger { background: #639564; }
+.qp-bar-happy { background: #db9d35; }
+.qp-duck-info-actions { display: flex; gap: 5px; margin-top: 8px; }
+.qp-duck-info-actions button { flex: 1; background: #fff6dc; color: inherit; font: inherit; border: 1px solid #a58759; border-radius: 3px; padding: 3px; cursor: pointer; }
+.qp-duck-info-actions button:hover { background: #fffaf0; }
+@container (max-width: 540px) {
+    .qp-hud { padding: 4px 6px; gap: 6px; font-size: 11px; }
+    .qp-title { font-size: 18px; }
+    .qp-wallet { padding-left: 6px; }
+    .qp-hud-tools { padding: 4px; gap: 3px; }
+    .qp-hud-btn { padding: 3px 4px; min-height: 28px; font-size: 11px; gap: 3px; }
+    .qp-hud-btn img { width: 16px; height: 16px; }
+    .qp-duck-info { position: relative; inset: auto; width: 100%; padding: 5px 10px; max-height: 35%; overflow: auto; }
+    .qp-duck-info.visible { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+    .qp-duck-info-name { grid-area: 1 / 1; }
+    .qp-info-close { grid-area: 1 / 2; justify-self: end; }
+    .qp-info-meta, .qp-duck-info-actions { grid-column: span 2; margin: 2px 0; }
+    .qp-info-traits-row { border: 0; padding: 0; margin: 2px 0; }
 }
 
-.qp-duck-info.visible {
-    display: block;
-}
-
-.qp-duck-info-name {
-    font-weight: 700;
-    font-size: 14px;
-    margin-bottom: 4px;
-    letter-spacing: 1px;
-    text-shadow: 0 1px 1px rgba(0,0,0,0.5);
-}
-
-.qp-duck-info-actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 8px;
-    justify-content: center;
-}
-
-.qp-duck-info-actions .qp-pixel-btn {
-    padding: 4px 12px;
-    font-size: 11px;
-    letter-spacing: 1px;
-}
-
-.qp-btn-sell {
-    background: #4A6B35;
-    box-shadow:
-        inset -2px -2px 0 #2E4420,
-        inset 2px 2px 0 #6A8B50,
-        0 0 0 2px #2E4420;
-}
-
-.qp-btn-sell:hover {
-    background: #5A7B45;
-}
-
-.qp-btn-release {
-    background: #4A5A6B;
-    box-shadow:
-        inset -2px -2px 0 #2E3A44,
-        inset 2px 2px 0 #6A7A8B,
-        0 0 0 2px #2E3A44;
-}
-
-.qp-btn-release:hover {
-    background: #5A6A7B;
-}
-
-.qp-duck-info-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin: 3px 0;
-}
-
-/* Stat bars for hunger/happiness */
-.qp-info-bar {
-    width: 70px;
-    height: 8px;
-    background: #3A2D1E;
-    overflow: hidden;
-    box-shadow:
-        inset 1px 1px 0 #251C12,
-        inset -1px -1px 0 #4A3A28;
-}
-
-.qp-info-bar-fill {
-    height: 100%;
-    transition: width 0.3s;
-    width: 100%;
-}
-
-.qp-bar-hunger {
-    background: linear-gradient(90deg, #ff5722, #ff9800, #4caf50);
-    background-size: 200% 100%;
-}
-
-.qp-bar-happy {
-    background: linear-gradient(90deg, #9e9e9e, #ffc107, #ffeb3b);
-    background-size: 200% 100%;
-}
 
 /* ============================================
    PIXEL-STYLE SHARED COMPONENTS
@@ -419,61 +532,44 @@
     position: absolute;
     inset: 0;
     z-index: 25;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    padding-bottom: 48px;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    display: grid;
+    place-items: center;
+    container-type: size;
+    background: #173834;
     cursor: default;
 }
 
-.qp-splash-gradient {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.55) 100%);
-    pointer-events: none;
+.qp-splash-art {
+    position: relative;
+    width: min(100%, 150cqh);
+    aspect-ratio: 3 / 2;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 .qp-splash-btn {
-    position: relative;
-    z-index: 1;
-    background: #5C4A32;
-    color: #E8D5B0;
-    font-family: 'Courier New', monospace;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    padding: 11px 36px;
-    border: none;
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    transform: translateX(-50%);
     cursor: pointer;
-    text-shadow: 0 1px 1px rgba(0,0,0,0.5);
-    box-shadow:
-        inset -3px -3px 0 #3A2D1E,
-        inset 3px 3px 0 #7A6548,
-        0 0 0 3px #3A2D1E;
-    transition: background 0.05s;
-    image-rendering: pixelated;
+    border: 3px solid #493222;
+    border-radius: 6px;
+    padding: .58em 1.5em .66em;
+    color: #392f20;
+    background: #ffe6a7;
+    box-shadow: inset 0 3px #fff4d2, inset 0 -4px #d6a15e, 0 4px #2b4940;
+    font: bold clamp(13px, min(2.2cqw, 3.3cqh), 21px) 'Courier New', monospace;
+    letter-spacing: .04em;
 }
 
-.qp-splash-btn:hover {
-    background: #6B5840;
-    box-shadow:
-        inset -3px -3px 0 #3A2D1E,
-        inset 3px 3px 0 #8A7558,
-        0 0 0 3px #3A2D1E,
-        0 0 12px rgba(232,213,176,0.25);
-}
-
+.qp-splash-btn:hover { background: #fff2c8; }
 .qp-splash-btn:active {
-    transform: translate(2px, 2px);
-    box-shadow:
-        inset 3px 3px 0 #3A2D1E,
-        inset -3px -3px 0 #7A6548,
-        0 0 0 3px #3A2D1E;
+    transform: translate(-50%, 2px);
+    box-shadow: inset 0 2px #d6a15e, 0 2px #2b4940;
 }
+.qp-container .qp-splash-btn:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 
 /* ============================================
    LOADING OVERLAY
@@ -529,13 +625,6 @@
    Phase 4: Breeding UI
    ============================ */
 
-.qp-hud-btn.qp-breed-btn {
-    font-family: 'Courier New', monospace;
-    font-weight: bold;
-    font-size: 12px;
-    letter-spacing: 0.5px;
-}
-
 .qp-breed-prompt {
     display: none;
     position: absolute;
@@ -566,14 +655,6 @@
     text-align: center;
     font-weight: bold;
     text-shadow: 0 1px 2px rgba(0,0,0,0.6);
-}
-
-.qp-info-traits-row span:last-child {
-    font-size: 10px;
-    color: #FFD700;
-    max-width: 100px;
-    white-space: normal;
-    line-height: 1.3;
 }
 
 /* ============================================
@@ -640,7 +721,7 @@
 
 .qp-stats-panel {
     position: absolute;
-    bottom: 8px;
+    top: 50px;
     left: 8px;
     padding: 6px 10px 8px;
     font-size: 11px;

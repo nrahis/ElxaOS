@@ -80,7 +80,7 @@ class MessengerProgram {
             }
         });
 
-        this.initializeManagers();
+        this.managersReady = this.initializeManagers();
         this.loadSettings();
     }
 
@@ -184,6 +184,7 @@ class MessengerProgram {
         this.contacts = [];
 
         const characters = this.worldContext.keyCharacters;
+        const portraitIds = new Set(['mr_snake_e', 'mrs_snake_e', 'remi', 'rita', 'pushing_cat']);
         Object.keys(characters).forEach(characterId => {
             const char = characters[characterId];
             this.contacts.push({
@@ -191,7 +192,7 @@ class MessengerProgram {
                 name: char.fullName || char.name,
                 status: char.role || 'Snakesia Resident',
                 avatar: this.getCharacterEmoji(characterId),
-                avatarImage: `../../assets/messenger/${characterId}.png`,
+                avatarImage: portraitIds.has(characterId) ? `./assets/messenger/thumbnails/${characterId}.webp` : null,
                 description: char.details || char.personality || 'A friendly resident of Snakesia.',
                 personality: char.personality || 'Friendly and helpful.',
                 character: char
@@ -223,7 +224,7 @@ class MessengerProgram {
                 name: 'Mr. Snake-e',
                 status: 'CEO of ElxaCorp',
                 avatar: '🐍',
-                avatarImage: '../../assets/messenger/mr_snake_e.png',
+                avatarImage: './assets/messenger/thumbnails/mr_snake_e.webp',
                 description: 'CEO of ElxaCorp',
                 personality: 'Professional business leader, tech-savvy and friendly.'
             }
@@ -532,7 +533,7 @@ class MessengerProgram {
             }
 
             var giftPopup = document.getElementById('messengerGiftPopup');
-            if (giftPopup && giftPopup.style.display === 'block' && !giftPopup.contains(e.target) && !e.target.closest('.messenger-gift-btn')) {
+            if (giftPopup && giftPopup.style.display === 'flex' && !giftPopup.contains(e.target) && !e.target.closest('.messenger-gift-btn')) {
                 this.hideGiftPopup();
             }
         };
@@ -646,9 +647,9 @@ class MessengerProgram {
         this.populateGiftItems();
 
         var rect = buttonElement.getBoundingClientRect();
-        popup.style.left = rect.left + 'px';
-        popup.style.top = (rect.top - 280) + 'px';
-        popup.style.display = 'block';
+        popup.style.display = 'flex';
+        popup.style.left = Math.max(0, Math.min(rect.left, innerWidth - popup.offsetWidth)) + 'px';
+        popup.style.top = Math.max(0, rect.top - popup.offsetHeight) + 'px';
         popup.style.zIndex = '5000';
     }
 
@@ -657,181 +658,223 @@ class MessengerProgram {
         if (popup) popup.style.display = 'none';
     }
 
-    populateGiftItems() {
-        var content = document.getElementById('messengerGiftContent');
-        if (!content) return;
-
-        // Get giftable items from inventory
-        var items = [];
-        if (typeof elxaOS !== 'undefined' && elxaOS.inventoryService) {
-            var allItems = elxaOS.inventoryService.getItemsSync();
-            items = allItems.filter(function(i) { return i.giftable !== false && i.quantity > 0; });
+    giftFromRecord(category, record, giftCopiesOnly = false) {
+        if (!record) return null;
+        if (category === 'items') return record.giftable !== false && record.quantity > 0 ? record : null;
+        if (category === 'tickets' && record.status === 'valid' && record.giftable !== false) {
+            return {
+                itemId: record.id, name: record.ticketLabel || (record.venue + ' ' + record.ticketType + ' Ticket'),
+                subcategory: 'tickets', quantity: 1, unitPrice: record.price || 0
+            };
         }
-
-        // Also get giftable tickets
-        var tickets = [];
-        if (typeof elxaOS !== 'undefined' && elxaOS.inventoryService && elxaOS.inventoryService._data) {
-            tickets = (elxaOS.inventoryService._data.tickets || []).filter(function(t) {
-                return t.giftable !== false && t.status === 'valid';
-            });
+        if (category === 'games') {
+            const quantity = elxaOS.inventoryService.getGiftableCopies(record, giftCopiesOnly);
+            if (quantity > 0) return {itemId: record.gameId, name: record.name, subcategory: 'gaming', quantity, unitPrice: record.purchasePrice || 0, giftCopiesOnly};
         }
-
-        if (items.length === 0 && tickets.length === 0) {
-            content.innerHTML = '<div class="messenger-gift-empty">' +
-                '<span class="mdi mdi-gift-off"></span>' +
-                '<p>No giftable items!</p>' +
-                '<small>Visit Squiggly Wiggly or other stores to buy some.</small>' +
-                '</div>';
-            return;
-        }
-
-        // Group items by subcategory
-        var groups = {};
-        for (var i = 0; i < items.length; i++) {
-            var sub = items[i].subcategory || 'other';
-            if (!groups[sub]) groups[sub] = [];
-            groups[sub].push(items[i]);
-        }
-
-        // Add tickets as their own group
-        if (tickets.length > 0) {
-            groups['tickets'] = tickets.map(function(t) {
-                return {
-                    itemId: t.id,
-                    name: t.ticketLabel || (t.venue + ' ' + t.ticketType + ' Ticket'),
-                    subcategory: 'tickets',
-                    quantity: 1,
-                    unitPrice: t.price || 0,
-                    _isTicket: true
-                };
-            });
-        }
-
-        var html = '';
-        var subcategoryLabels = {
-            'groceries': 'Groceries',
-            'drinks': 'Drinks',
-            'snacks': 'Snacks',
-            'household': 'Household',
-            'health': 'Health & Beauty',
-            'electronics': 'Electronics',
-            'fashion': 'Fashion',
-            'tickets': 'Tickets',
-            'souvenirs': 'Souvenirs',
-            'other': 'Other'
-        };
-
-        var keys = Object.keys(groups);
-        for (var k = 0; k < keys.length; k++) {
-            var key = keys[k];
-            var label = subcategoryLabels[key] || key.charAt(0).toUpperCase() + key.slice(1);
-            html += '<div class="messenger-gift-category">' + label + '</div>';
-
-            var groupItems = groups[key];
-            for (var j = 0; j < groupItems.length; j++) {
-                var item = groupItems[j];
-                var qtyBadge = item.quantity > 1 ? ' <span class="messenger-gift-qty">x' + item.quantity + '</span>' : '';
-                html += '<div class="messenger-gift-item" onclick="elxaOS.programs.messenger.confirmGift(\'' +
-                    item.itemId.replace(/'/g, "\\'") + '\', \'' +
-                    (item.subcategory || '').replace(/'/g, "\\'") + '\', \'' +
-                    item.name.replace(/'/g, "\\'") + '\')">' +
-                    '<span class="messenger-gift-item-name">' + item.name + qtyBadge + '</span>' +
-                    '</div>';
-            }
-        }
-
-        content.innerHTML = html;
+        return null;
     }
 
-    async confirmGift(itemId, subcategory, itemName) {
-        if (!this.currentContact) return;
+    getGiftItems() {
+        const inventory = elxaOS.inventoryService;
+        if (!inventory) return [];
+        const gifts = [];
+        for (const category of ['items', 'tickets', 'games']) {
+            for (const record of inventory.getItems(category)) {
+                const gift = this.giftFromRecord(category, record);
+                if (gift) gifts.push(gift);
+            }
+        }
+        return gifts;
+    }
 
-        var contactName = this.currentContact.name;
-        var confirmed = await ElxaUI.showConfirmDialog({
-            title: 'Send Gift',
-            message: 'Send "' + itemName + '" to ' + contactName + '?',
-            confirmText: 'Send',
-            cancelText: 'Cancel',
-            confirmIcon: ElxaIcons.renderAction('gift')
+    async chooseGiftRecipient(item) {
+        const body = document.createElement('div');
+        const prompt = document.createElement('p');
+        prompt.textContent = 'Choose a Messenger contact for ' + item.name + '.';
+        const contacts = document.createElement('div');
+        contacts.className = 'messenger-gift-recipients';
+        contacts.textContent = 'Loading contacts…';
+        body.append(prompt, contacts);
+        const dialog = ElxaUI.createDialog({
+            title: 'Send as gift', body,
+            buttons: [{text: 'Cancel', onClick: 'close'}]
         });
+        await this.managersReady;
+        if (!contacts.isConnected) return;
+        contacts.replaceChildren();
+        for (const contact of this.contacts) {
+            if (!elxaOS.bondService?.isBondable(contact.id)) continue;
+            const button = document.createElement('button');
+            button.type = 'button';
+            const avatar = document.createElement('span');
+            avatar.className = 'messenger-contact-avatar';
+            avatar.setAttribute('aria-hidden', 'true');
+            avatar.innerHTML = this.createAvatarElement(contact);
+            button.append(avatar, document.createTextNode(contact.name));
+            button.addEventListener('click', () => {
+                dialog.close();
+                this.confirmGift(contact, item);
+            });
+            contacts.append(button);
+        }
+        if (contacts.firstChild) contacts.firstChild.focus();
+        else contacts.textContent = 'No Messenger contacts are available to receive gifts.';
+    }
 
-        if (confirmed) {
-            this.sendGift(itemId, subcategory, itemName);
+    populateGiftItems() {
+        const content = document.getElementById('messengerGiftContent');
+        if (!content || !this.currentContact) return;
+        content.replaceChildren();
+        const contact = this.currentContact;
+        const bond = elxaOS.bondService;
+        const request = bond?.getActiveRequest(contact.id);
+        const groups = new Map([['Requested', []]]);
+        const items = this.getGiftItems();
+
+        if (request) {
+            const panel = document.createElement('div');
+            panel.className = 'messenger-gift-request';
+            const heading = document.createElement('strong');
+            heading.textContent = contact.name + ' asked for';
+            const quote = document.createElement('div');
+            quote.innerHTML = this.renderMessageText(request.messageText || request.keyword);
+            panel.append(heading, quote);
+            const shop = bond.getGiftShop(request.keyword);
+            if (shop && !items.some(item => bond.matchesActiveRequest(contact.id, item))) {
+                const find = document.createElement('button');
+                find.textContent = 'Find at ' + shop.name;
+                find.onclick = () => {
+                    this.hideGiftPopup();
+                    elxaOS.programs.browser.launch(shop.url);
+                };
+                panel.append(find);
+            }
+            content.append(panel);
+        }
+
+        for (const item of items) {
+            const matches = request && bond.matchesActiveRequest(contact.id, item);
+            const group = matches ? 'Requested' : (item.subcategory || 'other');
+            if (!groups.has(group)) groups.set(group, []);
+            groups.get(group).push(item);
+        }
+        const labels = { gaming: 'SSSTEAM games', health: 'Health & beauty' };
+        for (const [key, group] of groups) {
+            if (!group.length) continue;
+            const title = document.createElement('div');
+            title.className = 'messenger-gift-category';
+            title.textContent = labels[key] || key;
+            content.append(title);
+            for (const item of group) {
+                const row = document.createElement('button');
+                row.className = 'messenger-gift-item';
+                row.textContent = item.name + (item.quantity > 1 ? ' ×' + item.quantity : '');
+                row.onclick = () => this.confirmGift(contact, item);
+                content.append(row);
+            }
+        }
+        if (!items.length) {
+            const empty = document.createElement('div');
+            empty.className = 'messenger-gift-empty';
+            empty.textContent = 'Your gift bag is empty. Visit a store in Snoogle to pick something out.';
+            content.append(empty);
         }
     }
 
-    async sendGift(itemId, subcategory, itemName) {
-        if (!this.currentContact) return;
-
+    async confirmGift(contact, item) {
         this.hideGiftPopup();
-
-        var contactId = this.currentContact.id;
-        var isTicket = subcategory === 'tickets';
-
-        // Remove item from inventory
-        var removed = false;
-        if (typeof elxaOS !== 'undefined' && elxaOS.inventoryService) {
-            if (isTicket) {
-                // Tickets use removeItem by id
-                removed = await elxaOS.inventoryService.removeItem('tickets', itemId);
-            } else {
-                var result = await elxaOS.inventoryService.removeItems(itemId, subcategory, 1, 'gifted');
-                removed = result !== null;
-            }
+        const postcard = item.metadata?.type === 'postcard';
+        const standalone = postcard || item.metadata?.type === 'greeting card';
+        const card = standalone ? null : this.getGiftItems().find(entry => entry.metadata?.type === 'greeting card');
+        if (standalone || card) {
+            const noteLabel = postcard ? 'Write on the back (optional)' : 'Write inside the card (optional)';
+            const dialog = ElxaUI.createDialog({
+                title: standalone ? (postcard ? 'Send a postcard' : 'Send a card') : 'Send gift',
+                body: '<p>Send <strong>' + this.escapeHtml(item.name) + '</strong> to ' + this.escapeHtml(contact.name) + '?</p>' +
+                    (card ? '<label><input type="checkbox"> Tuck in a ' + this.escapeHtml(card.name) + '</label>' : '') +
+                    '<label class="messenger-postcard-label"' + (card ? ' hidden' : '') + '>' + noteLabel +
+                    '<textarea maxlength="200" rows="3"></textarea></label>',
+                buttons: [
+                    {text: 'Cancel', onClick: 'close'},
+                    {text: standalone ? (postcard ? 'Send postcard' : 'Send card') : 'Send gift', className: 'elxa-dialog-btn-primary', onClick: () => {
+                        const attached = checkbox?.checked ? card : null;
+                        const note = standalone || attached ? textarea.value.trim() : '';
+                        dialog.close();
+                        this.sendGift(contact, item, note, attached);
+                    }}
+                ]
+            });
+            const textarea = dialog.bodyEl.querySelector('textarea');
+            const checkbox = dialog.bodyEl.querySelector('input');
+            if (checkbox) {
+                checkbox.onchange = () => {
+                    textarea.closest('label').hidden = !checkbox.checked;
+                    if (checkbox.checked) textarea.focus();
+                };
+                checkbox.focus();
+            } else textarea.focus();
+            return;
         }
+        const confirmed = await ElxaUI.showConfirmDialog({
+            title: 'Send Gift',
+            message: 'Send "' + this.escapeHtml(item.name) + '" to ' + this.escapeHtml(contact.name) + '?',
+            confirmText: 'Send', cancelText: 'Cancel', confirmIcon: ElxaIcons.renderAction('gift')
+        });
+        if (confirmed) await this.sendGift(contact, item);
+    }
 
+    async sendGift(contact, selected, note = '', card = null) {
+        const contactId = contact.id;
+        const inventory = elxaOS.inventoryService;
+        const bond = elxaOS.bondService;
+        // Recheck availability after confirmation and keep the item's price and metadata.
+        const item = selected.giftCopiesOnly
+            ? this.giftFromRecord('games', inventory.getGameLicense(selected.itemId), true)
+            : this.getGiftItems().find(candidate =>
+                candidate.itemId === selected.itemId && candidate.subcategory === selected.subcategory);
+        if (!item || !bond?.isBondable(contactId) || !bond.getCharacterState(contactId)) {
+            ElxaUI.showMessage('This gift is no longer available.', 'info');
+            return;
+        }
+        let removed;
+        try {
+            if (card) removed = await inventory.giveGiftWithCard(item, card);
+            else if (item.subcategory === 'gaming') removed = await inventory.giveGameCopy(item.itemId);
+            else if (item.subcategory === 'tickets') removed = await inventory.removeItem('tickets', item.itemId, 'gifted');
+            else removed = await inventory.removeItems(item.itemId, item.subcategory, 1, 'gifted');
+        } catch (error) {
+            console.error('Gift inventory save failed:', error);
+            ElxaUI.showMessage('Could not save the gift delivery.', 'error');
+            return;
+        }
         if (!removed) {
-            ElxaUI.showMessage('Failed to send gift — item not found!', 'error');
+            ElxaUI.showMessage(card ? 'The gift or its card is no longer available.' : 'This gift is no longer available.', 'info');
             return;
         }
 
-        // Score the gift via BondService
-        var scoreResult = null;
-        var wasRequest = false;
-        if (typeof elxaOS !== 'undefined' && elxaOS.bondService) {
-            // Build item object for scoring
-            var itemObj = { name: itemName, subcategory: subcategory, unitPrice: 0 };
-            // Try to get price from the item before it was removed
-            var allItems = elxaOS.inventoryService.getItemsSync();
-            var match = allItems.find(function(i) { return i.itemId === itemId; });
-            if (match) itemObj.unitPrice = match.unitPrice || 0;
-
-            // Check if this fulfills an active request
-            var activeReq = elxaOS.bondService.getActiveRequest(contactId);
-            if (activeReq) {
-                var nameLC = itemName.toLowerCase();
-                if (nameLC.indexOf(activeReq.keyword.toLowerCase()) !== -1) {
-                    wasRequest = true;
-                }
-            }
-
-            scoreResult = elxaOS.bondService.calculateGiftPoints(contactId, itemObj, wasRequest);
-            elxaOS.bondService.recordGift(contactId, itemName, scoreResult.points, wasRequest);
-
-            if (wasRequest) {
-                elxaOS.bondService.clearRequest(contactId);
-            }
-        }
-
-        // Add gift message to chat (special styling)
-        this.addGiftMessage(itemName, contactId);
+        const requestedCard = card && bond.matchesActiveRequest(contactId, card);
+        const wasRequest = Boolean(requestedCard || bond.matchesActiveRequest(contactId, item));
+        const scoreResult = bond.calculateGiftPoints(contactId, requestedCard ? card : item, wasRequest);
+        bond.recordGift(contactId, item, scoreResult.points, wasRequest, card);
+        const giftText = [item.name, card && 'Enclosed: ' + card.name, note].filter(Boolean).join('\n');
+        this.addGiftMessage(giftText, contactId);
+        ElxaUI.showMessage('Sent ' + item.name + ' to ' + contact.name + '.', 'success');
 
         // Store in conversation history
         if (this.conversationManager) {
             this.conversationManager.addMessage(contactId, {
                 type: 'gift',
                 sender: 'user',
-                content: 'Sent a gift: ' + itemName,
+                content: 'Sent a gift: ' + giftText,
                 timestamp: new Date().toISOString(),
                 platform: 'messenger'
             });
         }
 
         // Get AI reaction to the gift
-        this.showTypingIndicator();
+        const indicator = this.currentContact?.id === contactId ? this.showTypingIndicator() : null;
         try {
-            var response = await this.getGiftReaction(itemName, scoreResult, wasRequest);
-            this.hideTypingIndicator();
+            var response = await this.getGiftReaction(contact, item, scoreResult, note, card, requestedCard);
 
             if (response) {
                 this.addMessage('ai', response, contactId);
@@ -846,27 +889,31 @@ class MessengerProgram {
                 }
             }
         } catch (error) {
-            this.hideTypingIndicator();
             console.error('Gift reaction error:', error);
+        } finally {
+            indicator?.remove();
         }
 
         // Update bond display
         this.updateBondDisplay();
     }
 
-    addGiftMessage(itemName, contactId) {
+    addGiftMessage(giftText, contactId, timestamp = Date.now()) {
+        const [itemName, ...noteLines] = giftText.split('\n');
+        if (this.currentContact?.id !== contactId) return;
         var messagesContainer = document.getElementById('messengerChatMessages');
         if (!messagesContainer) return;
 
         var messageElement = document.createElement('div');
         messageElement.className = 'messenger-message user';
 
-        var time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        var time = new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
         messageElement.innerHTML =
             '<div class="messenger-message-bubble user messenger-gift-message">' +
             '<div class="messenger-gift-icon"><span class="mdi mdi-gift"></span></div>' +
             '<div class="messenger-message-text">Sent a gift: <strong>' + this.escapeHtml(itemName) + '</strong></div>' +
+            (noteLines.length ? '<div class="messenger-postcard-note">' + this.escapeHtml(noteLines.join('\n')) + '</div>' : '') +
             '<div class="messenger-message-time">' + time + '</div>' +
             '</div>';
 
@@ -875,12 +922,23 @@ class MessengerProgram {
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
 
-    async getGiftReaction(itemName, scoreResult, wasRequest) {
+    async getGiftReaction(contact, item, scoreResult, note = '', card = null, requestedCard = false) {
+        const fallback = () => {
+            const reaction = this.getFallbackGiftReaction(contact, requestedCard ? card : item, scoreResult);
+            if (!card || !note) return reaction;
+            const responses = {
+                mrs_snake_e: 'I’m tucking your note in my recipe book, dear.',
+                mr_snake_e: 'Your note gets a spot on my desk.',
+                rita: 'I’m keeping your little note too 💜',
+                remi: 'putting your card by my monitor btw',
+                pushing_cat: 'the note goes in my private collection.'
+            };
+            return reaction + ' ' + (responses[contact.id] || 'Thanks for the note!');
+        };
         if (!this.settings.llm.enabled || !window.elxaLLM || !window.elxaLLM.isAvailable()) {
-            return this.getFallbackGiftReaction(scoreResult);
+            return fallback();
         }
 
-        var contact = this.currentContact;
         var userName = this.settings.username || 'Friend';
         var character = contact.character || contact;
         if (this.worldContext && this.worldContext.keyCharacters && this.worldContext.keyCharacters[contact.id]) {
@@ -890,8 +948,7 @@ class MessengerProgram {
         // Get gift reaction prompt from bond service
         var giftPrompt = '';
         if (typeof elxaOS !== 'undefined' && elxaOS.bondService) {
-            var itemObj = { name: itemName };
-            giftPrompt = elxaOS.bondService.getGiftReactionPrompt(contact.id, itemObj, scoreResult);
+            giftPrompt = elxaOS.bondService.getGiftReactionPrompt(contact.id, requestedCard ? card : item, scoreResult);
         }
 
         // Build bond context
@@ -907,6 +964,10 @@ class MessengerProgram {
             characterDetails + ' ' + characterPersonality + '\n\n' +
             (bondContext ? bondContext + '\n\n' : '') +
             giftPrompt + '\n\n' +
+            (card ? 'The delivery contains ' + item.name + ' with an enclosed ' + card.name + '.\n' : '') +
+            (contact.id === 'pushing_cat' && item.brand === 'The Sussy Surplus' ?
+                'You secretly staff The Sussy Surplus. Let a tiny detail from the warehouse slip while trying to sound like an ordinary customer.\n' : '') +
+            (note ? 'The user wrote this personal note: ' + JSON.stringify(note) + '\n' : '') +
             '- This is instant messaging, be casual and conversational\n' +
             '- Stay completely in character\n' +
             '- IMPORTANT: Respond ONLY with the message text. Do NOT prefix with your name.\n' +
@@ -920,22 +981,52 @@ class MessengerProgram {
                 topP: 0.95,
                 topK: 40
             });
-            return response;
+            return response?.trim() || fallback();
         } catch (error) {
             console.error('Gift reaction LLM error:', error);
-            return this.getFallbackGiftReaction(scoreResult);
+            return fallback();
         }
     }
 
-    getFallbackGiftReaction(scoreResult) {
-        if (!scoreResult || scoreResult.points === 0) {
-            return "Oh, thanks! That's... nice of you! 😊";
-        } else if (scoreResult.points >= 5) {
-            return "OH WOW!! This is EXACTLY what I wanted!! Thank you SO much!! 🎉🎉";
-        } else if (scoreResult.points >= 3) {
-            return "Aww, I love this! You know me so well! 😍";
-        } else {
-            return "Hey thanks! That's really sweet of you! 💛";
+    getFallbackGiftReaction(contact, item, score) {
+        const favorite = score.matchType === 'request' || score.matchType === 'liked';
+        const disliked = score.matchType === 'disliked';
+        switch (contact.id) {
+            case 'remi':
+                if (item.itemId === 'sva-gummies') return 'the bag has a tooth chart!! hang on i already ate the one i was trying to identify';
+                if (favorite && item.metadata?.type === 'gamepad') return 'you can SEE the rumble motors through the grips!! ok i have to try this';
+                if (item.subcategory === 'gaming') return item.name + '!! ok give me five minutes, i wanna try this rn';
+                if (favorite && /nuggets/i.test(item.name)) return 'DINO NUGGETS. brb putting these in the oven before Rita sees them';
+                return favorite ? 'yesss you remembered!! this rules' : disliked ? 'lol i think this is more my dad’s thing. ty tho' : 'hey thanks!! that was cool of you';
+            case 'mrs_snake_e':
+                if (item.itemId === 'scale-mail-flower-card') return 'Oh, a cosmos! My mother used to press them in the dictionary. I’m putting this one by my kitchen window.';
+                if (item.itemId === 'sva-cutters') return 'A horseshoe crab cookie cutter! Wait until you see what these look like with icing.';
+                if (favorite && /cheese|brie/i.test(item.name)) return 'Oh, this is going on the good crackers. Come over before Mr. Snake-e finds them!';
+                return favorite ? 'Oh, you remembered! I’m so glad I mentioned it to you.' : disliked ? 'How sweet of you to think of me, dear.' : 'What a lovely surprise. Thank you, dear!';
+            case 'mr_snake_e':
+                if (item.itemId === 'scale-mail-executive-pen') return 'I’ve just signed the lunch order with it. Nobody has ever authorized a sandwich quite so formally.';
+                if (favorite && item.metadata?.type === 'calculator') return 'There’s already a parabola in Y1! Give me a minute, I want to see how this handles two curves.';
+                if (favorite && item.subcategory === 'electronics') return 'Now that’s a fine piece of hardware. Let’s see what this thing can do.';
+                return favorite ? 'Excellent choice. You pay attention!' : disliked ? 'I appreciate the gesture. Remi may get more use out of this one.' : 'Much appreciated! That was thoughtful of you.';
+            case 'rita':
+                if (item.itemId === 'scale-mail-unicorn-stickers') return 'The little purple one is going on my phone. Remi can have ONE star. 💜';
+                if (favorite && item.itemId === 'second-byte-coiltalk') return 'I flipped it open and there’s a UNICORN on the screen. The wallpaper stays. 💜';
+                if (item.itemId === 'sva-plush') return 'The little lavender tentacles!! I’m putting this on my pillow so I can see the spots glow tonight 💜';
+                if (favorite && /chocolate/i.test(item.name)) return 'Chocolate!! I’m saving a square for you. The rest is absolutely mine 💜';
+                return favorite ? 'Wait, you remembered I liked that? That made my day 💜' : disliked ? 'Aw, you thought of me. That part means a lot.' : 'This was such a sweet surprise, thank you 💜';
+            case 'pushing_cat':
+                if (item.itemId === 'sussy-surplus-small-box') return 'you got the one with the kitchen!! i mean. statistically. a box of this size might have a kitchen.';
+                if (item.itemId === 'sussy-surplus-medium-box') return 'oh good the one with the little window. slide a letter through. no reason.';
+                if (item.itemId === 'sussy-surplus-large-box') return 'finally. somewhere to put the other boxes while they visit the small box.';
+                if (item.itemId === 'sussy-surplus-sardines') return 'real fish. in oil. you may hear a tiny key turning. that is the sound of me cancelling all my meetings.';
+                if (item.itemId === 'sussy-surplus-pigeon') return 'placed it on my desk. moved it one paw to the left. great gift. do they sell another one.';
+                if (item.itemId === 'sussy-surplus-wrap') return 'pop. pop. i can stop whenever i pop.';
+                if (item.itemId === 'sussy-surplus-badge') return 'oh hey a fellow emplo— a fellow person who has also never worked there.';
+                if (item.itemId === 'sva-sardines') return 'i have inspected the sardines. these are chocolate. the tin can stay.';
+                if (favorite && item.metadata?.type === 'ball mouse') return 'excellent news. the ball comes out. unrelated news. the ball is under the couch.';
+                return favorite ? 'mine now. taking this directly to the Sussy Lair.' : disliked ? '*gently pushes it toward the other end of the desk*' : 'i accept this delivery. was there also a box';
+            default:
+                return 'Thanks for thinking of me!';
         }
     }
 
@@ -952,21 +1043,12 @@ class MessengerProgram {
         // Skip common bracket uses that aren't requests
         if (keyword.length < 2 || keyword.length > 40) return;
 
-        // Match keyword to character's preferences for category
-        var prefs = elxaOS.bondService._preferences ? elxaOS.bondService._preferences[contactId] : null;
-        var category = 'other';
-        if (prefs && prefs.likes) {
-            for (var i = 0; i < prefs.likes.length; i++) {
-                if (keyword.indexOf(prefs.likes[i].keyword.toLowerCase()) !== -1 ||
-                    prefs.likes[i].keyword.toLowerCase().indexOf(keyword) !== -1) {
-                    category = prefs.likes[i].category;
-                    break;
-                }
-            }
+        const bond = elxaOS.bondService;
+        if (bond.getActiveRequest(contactId)) return;
+        const preference = bond.getPreferences(contactId)?.likes.find(pref => pref.keyword === keyword);
+        if (preference && bond.getGiftShop(keyword)) {
+            bond.setActiveRequest(contactId, keyword, preference.category, response);
         }
-
-        elxaOS.bondService.setActiveRequest(contactId, keyword, category, response);
-        console.log('🎁 Request detected from ' + contactId + ': [' + keyword + '] (category: ' + category + ')');
     }
 
     // ===== BOND DISPLAY =====
@@ -1052,6 +1134,7 @@ class MessengerProgram {
         const contact = this.contacts.find(c => c.id === contactId);
         if (!contact) return;
 
+        this.hideGiftPopup();
         this.currentContact = contact;
         this.showChatInterface(contact);
     }
@@ -1120,17 +1203,18 @@ class MessengerProgram {
         const message = input.value.trim();
         if (!message) return;
 
+        const contact = this.currentContact;
         input.value = '';
 
-        this.addMessage('user', message, this.currentContact.id);
+        this.addMessage('user', message, contact.id);
 
         // Record message in bond service
         if (typeof elxaOS !== 'undefined' && elxaOS.bondService) {
-            elxaOS.bondService.recordMessage(this.currentContact.id);
+            elxaOS.bondService.recordMessage(contact.id);
         }
 
         if (this.conversationManager) {
-            this.conversationManager.addMessage(this.currentContact.id, {
+            this.conversationManager.addMessage(contact.id, {
                 type: 'message',
                 sender: 'user',
                 content: message,
@@ -1139,21 +1223,21 @@ class MessengerProgram {
             });
         }
 
-        this.showTypingIndicator();
+        const indicator = this.showTypingIndicator();
 
         try {
-            const response = await this.getAIResponse(message, this.currentContact);
+            const response = await this.getAIResponse(message, contact);
 
-            this.hideTypingIndicator();
+            indicator?.remove();
 
             if (response) {
-                this.addMessage('ai', response, this.currentContact.id);
+                this.addMessage('ai', response, contact.id);
 
                 // Parse [brackets] for gift requests from bond service
-                this.parseRequestFromResponse(response, this.currentContact.id);
+                this.parseRequestFromResponse(response, contact.id);
 
                 if (this.conversationManager) {
-                    this.conversationManager.addMessage(this.currentContact.id, {
+                    this.conversationManager.addMessage(contact.id, {
                         type: 'message',
                         sender: 'character',
                         content: response,
@@ -1162,16 +1246,17 @@ class MessengerProgram {
                     });
                 }
             } else {
-                this.addMessage('ai', "Sorry, I'm having trouble connecting right now! 😅", this.currentContact.id);
+                this.addMessage('ai', "Sorry, I'm having trouble connecting right now! 😅", contact.id);
             }
         } catch (error) {
             console.error('Error getting AI response:', error);
-            this.hideTypingIndicator();
-            this.addMessage('ai', "Oops! Something went wrong with the connection! 🤖💫", this.currentContact.id);
+            indicator?.remove();
+            this.addMessage('ai', "Oops! Something went wrong with the connection! 🤖💫", contact.id);
         }
     }
 
     addMessage(sender, text, contactId) {
+        if (this.currentContact?.id !== contactId) return;
         const messagesContainer = document.getElementById('messengerChatMessages');
         if (!messagesContainer) return;
 
@@ -1215,6 +1300,10 @@ class MessengerProgram {
             const messengerMessages = conversationHistory.filter(msg => msg.platform === 'messenger' && msg.type !== 'summary');
 
             messengerMessages.forEach(msg => {
+                if (msg.type === 'gift') {
+                    this.addGiftMessage(msg.content.replace(/^Sent a gift: /, ''), contactId, msg.timestamp);
+                    return;
+                }
                 const messageElement = document.createElement('div');
                 messageElement.className = `messenger-message ${msg.sender === 'user' ? 'user' : 'ai'}`;
 
@@ -1263,6 +1352,7 @@ class MessengerProgram {
 
         messagesContainer.appendChild(indicator);
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        return indicator;
     }
 
     hideTypingIndicator() {
@@ -1280,7 +1370,7 @@ class MessengerProgram {
         }
 
         if (!window.elxaLLM || !window.elxaLLM.isAvailable()) {
-            return "I need an API key to chat! Ask a grown-up to help set it up in Settings.";
+            return this.getFallbackResponse(contact);
         }
 
         try {
@@ -1408,6 +1498,14 @@ class MessengerProgram {
             bondBlock = elxaOS.bondService.getBondContext(contact.id, userName);
         }
 
+        const memory = elxaOS.bondService?.getGiftToRecall(contact.id);
+        if (memory) {
+            bondBlock += '\nIf it fits the conversation, mention what happened to the ' + memory.itemName +
+                ' the user gave you earlier. Keep it brief and respond to their message first.';
+            const boxUpdate = contact.id === 'pushing_cat' && this.getSurplusBoxUpdate(memory.itemName);
+            if (boxUpdate) bondBlock += '\nWhat happened to that box, in your own words: ' + boxUpdate;
+        }
+
         // Preference context (Phase 3D) — light addition
         var prefBlock = '';
         if (typeof elxaOS !== 'undefined' && elxaOS.bondService) {
@@ -1450,7 +1548,44 @@ class MessengerProgram {
             '\nRespond as ' + (character.fullName || character.name) + ' would in an instant message, considering the FULL conversation history across email and chat:';
     }
 
+    getSurplusBoxUpdate(name) {
+        switch (name) {
+            case 'Small Cardboard Box': return 'update from the shoebox under the bed. made toast in here this morning. found a second bedroom while looking for the butter.';
+            case 'Medium Cardboard Box': return 'your box is a post office now. first customer was me. sent myself a sardine. postage was outrageous.';
+            case 'Large Cardboard Box': return 'parked three shoeboxes inside the big box you gave me. one has been there all week. putting a tiny ticket on it.';
+            default: return '';
+        }
+    }
+
     getFallbackResponse(contact) {
+        const bond = elxaOS.bondService;
+        const gift = bond?.getGiftToRecall(contact.id);
+        if (gift) {
+            const name = gift.itemName;
+            switch (contact.id) {
+                case 'remi': return 'btw i told my friends you sent me ' + name + '. they wanna know how we know each other lol';
+                case 'mrs_snake_e':
+                    if (name === 'Tide Pool Cookie Cutters') return 'The tide pool cookies came out beautifully. Everyone thought the horseshoe crabs were little slippers!';
+                    return 'I was telling Mr. Snake-e about the ' + name + ' you sent. It was lovely hearing from you that day.';
+                case 'mr_snake_e': return 'I meant to mention the ' + name + ' you sent. You caught me by surprise that day!';
+                case 'rita': return 'I saw ' + name + ' again today and thought of you 💜';
+                case 'pushing_cat': return this.getSurplusBoxUpdate(name) || 'update on ' + name + ': its location is classified. the box is also classified.';
+            }
+        }
+        if (bond?.shouldTriggerRequest(contact.id)) {
+            const options = bond.getPreferences(contact.id)?.likes.filter(pref => bond.getGiftShop(pref.keyword));
+            if (options?.length) {
+                const keyword = options[Math.floor(Math.random() * options.length)].keyword;
+                const requests = {
+                    remi: 'hey if you see [' + keyword + '] while you’re out, hit me up?',
+                    mrs_snake_e: 'I’m making a little shopping list. Would you keep an eye out for [' + keyword + '] for me, dear?',
+                    mr_snake_e: 'My shopping list has one thing left on it today… [' + keyword + ']. Seen anything good?',
+                    rita: 'You know what caught my eye while I was browsing? [' + keyword + '] 💜',
+                    pushing_cat: 'shopping orders from the lair: [' + keyword + ']. delivery entrance is secret.'
+                };
+                if (requests[contact.id]) return requests[contact.id];
+            }
+        }
         const responses = this.characterResponses[contact.id];
         if (responses && responses.length > 0) {
             return responses[Math.floor(Math.random() * responses.length)];

@@ -80,447 +80,109 @@ window.SssteamInstaller = {
         return this._installSteps[gameType] || this._installSteps._default;
     },
 
-    // ===== INSTALL =====
-
-    install: function(game) {
-        // Check if already installed
+    install(game) {
         if (SssteamStore.isInstalled(game.id)) {
-            ElxaUI.showMessage(game.name + ' is already installed!', 'info');
+            ElxaUI.showMessage(game.name + ' is already installed.', 'info');
             return;
         }
-
-        this._showInstallDialog(game);
+        this.open(game, false);
     },
 
-    _showInstallDialog: function(game) {
-        var self = this;
-        var gameType = game.installerData.gameData.type;
-        var fakeSize = (Math.random() * 40 + 10).toFixed(1);
-        var iconDisplay = game.iconEmoji || game.icon;
-        // Strip img tags for the dialog icon — use MDI fallback
-        if (iconDisplay.indexOf('<img') !== -1) {
-            iconDisplay = game.iconEmoji || this._mdi('mdi-gamepad-variant');
-        }
+    uninstall(game) {
+        if (SssteamStore.isInstalled(game.id)) this.open(game, true);
+    },
 
-        var overlay = document.createElement('div');
-        overlay.className = 'sst-inst-overlay';
-        overlay.innerHTML =
-            '<div class="sst-inst-dialog">' +
-                // Header
-                '<div class="sst-inst-header">' +
-                    '<div class="sst-inst-header-icon">' + this._mdi('mdi-package-down') + '</div>' +
-                    '<div class="sst-inst-header-text">SSSTEAM INSTALLER</div>' +
-                    '<button class="sst-inst-close" id="sstInstClose">&times;</button>' +
-                '</div>' +
-                // Body — Info screen
-                '<div class="sst-inst-body" id="sstInstBody">' +
-                    '<div class="sst-inst-info">' +
-                        '<div class="sst-inst-game-icon">' + iconDisplay + '</div>' +
-                        '<div class="sst-inst-game-details">' +
-                            '<div class="sst-inst-game-name">' + game.name + '</div>' +
-                            '<div class="sst-inst-game-meta">' +
-                                '<span>v' + game.installerData.version + '</span>' +
-                                '<span>' + game.installerData.author + '</span>' +
-                                '<span>' + fakeSize + ' MB</span>' +
-                            '</div>' +
-                            '<div class="sst-inst-game-desc">' + game.installerData.description + '</div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="sst-inst-actions">' +
-                        '<button class="sst-inst-btn sst-inst-btn-go" id="sstInstGo">' + this._mdi('mdi-download') + ' Install Now</button>' +
-                        '<button class="sst-inst-btn sst-inst-btn-cancel" id="sstInstCancel">Cancel</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-
-        document.body.appendChild(overlay);
-
-        // Force reflow then animate in
-        overlay.offsetHeight;
-        overlay.classList.add('sst-inst-visible');
-
-        // Event handlers
-        var close = function() {
-            overlay.classList.remove('sst-inst-visible');
-            setTimeout(function() { overlay.remove(); }, 300);
-        };
-
-        overlay.querySelector('#sstInstClose').addEventListener('click', close);
-        overlay.querySelector('#sstInstCancel').addEventListener('click', close);
-        overlay.addEventListener('click', function(e) {
-            if (e.target === overlay) close();
+    open(game, removing) {
+        const root = document.querySelector('.sssteam-root');
+        if (!root || root.querySelector('.sst-inst-dialog')) return;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'sst-inst-dialog';
+        dialog.setAttribute('aria-labelledby', 'sstInstTitle');
+        const action = removing ? 'Uninstall' : 'Install';
+        dialog.innerHTML = `
+            <div class="sst-inst-chrome"><b>SSSTEAM</b><span>Library</span>
+                <button type="button" class="sst-inst-close" aria-label="Close">×</button>
+            </div>
+            <div class="sst-inst-banner">
+                <img class="sst-inst-cover" src="${game.screenshots?.[1]?.src || game.screenshots?.[0]?.src || game.heroImage || game.cardImage}" alt="">
+                <div class="sst-inst-heading"><span class="sst-inst-icon">${game.icon}</span>
+                    <div><h2 id="sstInstTitle">${game.name}</h2><span>${game.author}</span></div>
+                </div>
+            </div>
+            <div class="sst-inst-panel">
+                <h3>${removing ? 'Uninstall game' : 'Install game'}</h3>
+                ${removing ? '<p>Remove this game from your computer? Your saves and high scores will be kept.</p>' :
+                    `<dl><div><dt>Space required</dt><dd>${game.sysReqs.disk}</dd></div>
+                         <div><dt>Version</dt><dd>${game.installerData.version}</dd></div>
+                         <div><dt>Shortcut</dt><dd>ElxaOS Desktop</dd></div></dl>`}
+            </div>
+            <div class="sst-inst-actions"><button class="sst-client-btn sst-secondary" data-close>Cancel</button>
+                <button class="sst-client-btn" data-start>${action}</button></div>`;
+        root.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.addEventListener('click', event => {
+            if (dialog.dataset.busy) return;
+            if (event.target.closest('[data-close], .sst-inst-close')) dialog.close();
+            if (event.target.closest('[data-start]')) this.run(dialog, game, removing);
+            if (event.target.closest('[data-play]')) {
+                dialog.close();
+                SssteamStore.playGame(game.id);
+            }
         });
-
-        overlay.querySelector('#sstInstGo').addEventListener('click', function() {
-            self._runInstall(overlay, game);
+        dialog.addEventListener('cancel', event => {
+            if (dialog.dataset.busy) event.preventDefault();
         });
+        dialog.showModal();
+        dialog.querySelector(removing ? '[data-close]' : '[data-start]').focus();
     },
 
-    _runInstall: function(overlay, game) {
-        var self = this;
-        var gameType = game.installerData.gameData.type;
-        var steps = this._getSteps(gameType);
-        var body = overlay.querySelector('#sstInstBody');
-
-        // Build progress UI
-        body.innerHTML =
-            '<div class="sst-inst-progress">' +
-                '<div class="sst-inst-progress-title">Installing ' + game.name + '...</div>' +
-                '<div class="sst-inst-bar-track">' +
-                    '<div class="sst-inst-bar-fill" id="sstInstFill"></div>' +
-                '</div>' +
-                '<div class="sst-inst-bar-pct" id="sstInstPct">0%</div>' +
-                '<div class="sst-inst-step" id="sstInstStep">' +
-                    '<span class="sst-inst-step-icon">' + this._mdi(steps[0].mdi) + '</span> ' +
-                    '<span class="sst-inst-step-text">' + steps[0].text + '</span>' +
-                '</div>' +
-            '</div>';
-
-        var fill = overlay.querySelector('#sstInstFill');
-        var pct = overlay.querySelector('#sstInstPct');
-        var stepIcon = overlay.querySelector('.sst-inst-step-icon');
-        var stepText = overlay.querySelector('.sst-inst-step-text');
-        var currentStep = 0;
-
-        var advanceStep = function() {
-            if (currentStep >= steps.length) {
-                // Done — do the actual install
-                self._doInstall(overlay, game);
-                return;
+    async run(dialog, game, removing) {
+        dialog.dataset.busy = 'true';
+        const close = dialog.querySelector('.sst-inst-close');
+        close.disabled = true;
+        const panel = dialog.querySelector('.sst-inst-panel');
+        const actions = dialog.querySelector('.sst-inst-actions');
+        actions.hidden = true;
+        const steps = removing ? this._uninstallSteps : this._getSteps(game.installerData.gameData.type);
+        panel.innerHTML = `<h3>${removing ? 'Uninstalling' : 'Installing'} game</h3>
+            <div class="sst-transfer"><progress value="0" max="${steps.length + 1}" aria-label="Progress"></progress><b>0%</b></div>
+            <p class="sst-transfer-step" role="status"></p>`;
+        const progress = panel.querySelector('progress');
+        const percent = panel.querySelector('b');
+        const status = panel.querySelector('p');
+        for (const [index, step] of steps.entries()) {
+            if (!dialog.isConnected) return;
+            progress.value = index + 1;
+            percent.textContent = Math.round(100 * progress.value / progress.max) + '%';
+            status.innerHTML = this._mdi(step.mdi) + ' ' + step.text;
+            await new Promise(resolve => setTimeout(resolve, 520));
+        }
+        if (!dialog.isConnected) return;
+        let success = false;
+        let error = 'The installer service could not finish. Please try again.';
+        try {
+            const service = typeof elxaOS !== 'undefined' && elxaOS.installerService;
+            if (removing) {
+                const program = SssteamStore.installedProgram(game);
+                success = program && await service.removeInstalledPrograms(new Set([program.id]));
+            } else if (game.price && !elxaOS.inventoryService?.getGameLicense(game.installerData.id)) {
+                error = 'This game needs a license in your library.';
+            } else {
+                success = await service.installProgram(game.installerData);
             }
-
-            var progress = ((currentStep + 1) / steps.length) * 100;
-            fill.style.width = progress + '%';
-            pct.textContent = Math.round(progress) + '%';
-            stepIcon.innerHTML = self._mdi(steps[currentStep].mdi);
-            stepText.textContent = steps[currentStep].text;
-
-            currentStep++;
-            var delay = 600 + Math.random() * 800;
-            setTimeout(advanceStep, delay);
-        };
-
-        // Start after a beat
-        setTimeout(advanceStep, 400);
-    },
-
-    _doInstall: function(overlay, game) {
-        var self = this;
-        var success = false;
-
-        // Call installerService.installProgram directly
-        if (typeof elxaOS !== 'undefined' && elxaOS.installerService) {
-            try {
-                // installProgram is async but we can fire-and-forget
-                elxaOS.installerService.installProgram(game.installerData).then(function(result) {
-                    if (result) {
-                        console.log('[Sssteam] Game installed via installerService:', game.name);
-                    }
-                });
-                success = true;
-            } catch (e) {
-                console.error('[Sssteam] Install error:', e);
-            }
+        } catch (cause) {
+            console.error('[Sssteam] Installer error:', cause);
         }
-
-        if (success) {
-            this._showInstallSuccess(overlay, game);
-        } else {
-            this._showInstallError(overlay, game);
-        }
-    },
-
-    _showInstallSuccess: function(overlay, game) {
-        var iconDisplay = game.iconEmoji || game.icon;
-        if (iconDisplay.indexOf('<img') !== -1) {
-            iconDisplay = game.iconEmoji || this._mdi('mdi-gamepad-variant');
-        }
-
-        var body = overlay.querySelector('#sstInstBody');
-        body.innerHTML =
-            '<div class="sst-inst-success">' +
-                '<div class="sst-inst-success-burst">' +
-                    '<div class="sst-inst-success-icon">' + this._mdi('mdi-check-circle') + '</div>' +
-                '</div>' +
-                '<div class="sst-inst-success-title">Installation Complete!</div>' +
-                '<div class="sst-inst-success-game">' +
-                    '<span class="sst-inst-success-game-icon">' + iconDisplay + '</span> ' +
-                    game.name +
-                '</div>' +
-                '<div class="sst-inst-success-msg">' +
-                    'You can find <strong>' + game.name + '</strong> on your Desktop.' +
-                '</div>' +
-                '<div class="sst-inst-success-tip">' + this._mdi('mdi-lightbulb-on-outline') + ' Double-click the desktop shortcut to play!</div>' +
-                '<div class="sst-inst-actions">' +
-                    '<button class="sst-inst-btn sst-inst-btn-go" id="sstInstDone">' + this._mdi('mdi-gamepad-variant') + ' Awesome!</button>' +
-                '</div>' +
-            '</div>';
-
-        // Refresh Sssteam views
-        if (typeof SssteamStore !== 'undefined') {
-            SssteamStore.renderWallet();
-            // Small delay so installerService Map is updated
-            setTimeout(function() {
-                if (SssteamStore.currentView === 'library') {
-                    SssteamStore.renderLibrary();
-                }
-            }, 300);
-        }
-
-        var close = function() {
-            overlay.classList.remove('sst-inst-visible');
-            setTimeout(function() { overlay.remove(); }, 300);
-            // Refresh detail view if visible
-            if (typeof SssteamStore !== 'undefined' && SssteamStore._currentDetailId) {
-                SssteamStore.renderDetail(SssteamStore._currentDetailId);
-            }
-        };
-
-        overlay.querySelector('#sstInstDone').addEventListener('click', close);
-        overlay.querySelector('.sst-inst-close').addEventListener('click', close);
-
-        // Auto-close after 15s
-        setTimeout(close, 15000);
-    },
-
-    _showInstallError: function(overlay, game) {
-        var body = overlay.querySelector('#sstInstBody');
-        body.innerHTML =
-            '<div class="sst-inst-error">' +
-                '<div class="sst-inst-error-icon">' + this._mdi('mdi-close-circle') + '</div>' +
-                '<div class="sst-inst-error-title">Installation Failed</div>' +
-                '<div class="sst-inst-error-msg">' +
-                    'Could not install ' + game.name + '. The installer service may not be available.' +
-                '</div>' +
-                '<div class="sst-inst-actions">' +
-                    '<button class="sst-inst-btn sst-inst-btn-cancel" id="sstInstErrClose">Close</button>' +
-                '</div>' +
-            '</div>';
-
-        var close = function() {
-            overlay.classList.remove('sst-inst-visible');
-            setTimeout(function() { overlay.remove(); }, 300);
-        };
-        overlay.querySelector('#sstInstErrClose').addEventListener('click', close);
-        overlay.querySelector('.sst-inst-close').addEventListener('click', close);
-    },
-
-    // ===== UNINSTALL =====
-
-    uninstall: function(game) {
-        if (!SssteamStore.isInstalled(game.id)) {
-            ElxaUI.showMessage(game.name + ' is not installed.', 'info');
-            return;
-        }
-        this._showUninstallDialog(game);
-    },
-
-    _showUninstallDialog: function(game) {
-        var self = this;
-        var iconDisplay = game.iconEmoji || game.icon;
-        if (iconDisplay.indexOf('<img') !== -1) {
-            iconDisplay = game.iconEmoji || this._mdi('mdi-gamepad-variant');
-        }
-
-        var overlay = document.createElement('div');
-        overlay.className = 'sst-inst-overlay';
-        overlay.innerHTML =
-            '<div class="sst-inst-dialog sst-inst-dialog-sm">' +
-                '<div class="sst-inst-header sst-inst-header-danger">' +
-                    '<div class="sst-inst-header-icon">' + this._mdi('mdi-delete') + '</div>' +
-                    '<div class="sst-inst-header-text">UNINSTALL</div>' +
-                    '<button class="sst-inst-close" id="sstUninstClose">&times;</button>' +
-                '</div>' +
-                '<div class="sst-inst-body" id="sstUninstBody">' +
-                    '<div class="sst-inst-uninstall-confirm">' +
-                        '<div class="sst-inst-uninstall-icon">' + iconDisplay + '</div>' +
-                        '<div class="sst-inst-uninstall-msg">' +
-                            'Are you sure you want to uninstall <strong>' + game.name + '</strong>?' +
-                        '</div>' +
-                        '<div class="sst-inst-uninstall-note">' +
-                            'Your save data and high scores will be preserved.' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="sst-inst-actions">' +
-                        '<button class="sst-inst-btn sst-inst-btn-danger" id="sstUninstGo">' + this._mdi('mdi-delete') + ' Uninstall</button>' +
-                        '<button class="sst-inst-btn sst-inst-btn-cancel" id="sstUninstCancel">Keep Game</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-
-        document.body.appendChild(overlay);
-        overlay.offsetHeight;
-        overlay.classList.add('sst-inst-visible');
-
-        var close = function() {
-            overlay.classList.remove('sst-inst-visible');
-            setTimeout(function() { overlay.remove(); }, 300);
-        };
-
-        overlay.querySelector('#sstUninstClose').addEventListener('click', close);
-        overlay.querySelector('#sstUninstCancel').addEventListener('click', close);
-
-        overlay.querySelector('#sstUninstGo').addEventListener('click', function() {
-            self._runUninstall(overlay, game);
-        });
-    },
-
-    _runUninstall: function(overlay, game) {
-        var self = this;
-        var steps = this._uninstallSteps;
-        var body = overlay.querySelector('#sstUninstBody');
-
-        body.innerHTML =
-            '<div class="sst-inst-progress">' +
-                '<div class="sst-inst-progress-title">Uninstalling ' + game.name + '...</div>' +
-                '<div class="sst-inst-bar-track">' +
-                    '<div class="sst-inst-bar-fill sst-inst-bar-fill-danger" id="sstUninstFill"></div>' +
-                '</div>' +
-                '<div class="sst-inst-bar-pct" id="sstUninstPct">0%</div>' +
-                '<div class="sst-inst-step" id="sstUninstStep">' +
-                    '<span class="sst-inst-step-icon">' + this._mdi(steps[0].mdi) + '</span> ' +
-                    '<span class="sst-inst-step-text">' + steps[0].text + '</span>' +
-                '</div>' +
-            '</div>';
-
-        var fill = overlay.querySelector('#sstUninstFill');
-        var pct = overlay.querySelector('#sstUninstPct');
-        var stepIcon = overlay.querySelector('.sst-inst-step-icon');
-        var stepText = overlay.querySelector('.sst-inst-step-text');
-        var currentStep = 0;
-
-        var advanceStep = function() {
-            if (currentStep >= steps.length) {
-                self._doUninstall(overlay, game);
-                return;
-            }
-
-            var progress = ((currentStep + 1) / steps.length) * 100;
-            fill.style.width = progress + '%';
-            pct.textContent = Math.round(progress) + '%';
-            stepIcon.innerHTML = self._mdi(steps[currentStep].mdi);
-            stepText.textContent = steps[currentStep].text;
-
-            currentStep++;
-            setTimeout(advanceStep, 500 + Math.random() * 500);
-        };
-
-        setTimeout(advanceStep, 300);
-    },
-
-    _doUninstall: function(overlay, game) {
-        var self = this;
-        var success = false;
-
-        if (typeof elxaOS !== 'undefined' && elxaOS.installerService) {
-            try {
-                var gameType = game.installerData.gameData.type;
-                var programId = null;
-                var programInfo = null;
-
-                // Find the installed program by gameData.type
-                for (var entry of elxaOS.installerService.installedPrograms) {
-                    if (entry[1].gameData && entry[1].gameData.type === gameType) {
-                        programId = entry[0];
-                        programInfo = entry[1];
-                        break;
-                    }
-                }
-
-                if (programId && programInfo) {
-                    // Remove from Map
-                    elxaOS.installerService.installedPrograms.delete(programId);
-                    // Save to registry
-                    elxaOS.installerService.saveInstalledPrograms();
-
-                    // Remove .lnk shortcut from Desktop
-                    if (elxaOS.fileSystem) {
-                        var desktopFiles = elxaOS.fileSystem.listContents(['root', 'Desktop']);
-                        for (var i = 0; i < desktopFiles.length; i++) {
-                            var file = desktopFiles[i];
-                            if (file.name && file.name.endsWith('.lnk')) {
-                                try {
-                                    var shortcutData = JSON.parse(file.content);
-                                    if (shortcutData.programId === programId) {
-                                        elxaOS.fileSystem.deleteItem(['root', 'Desktop'], file.name);
-                                        break;
-                                    }
-                                } catch (e) { /* skip */ }
-                            }
-                        }
-                    }
-
-                    // Unregister from OS
-                    if (elxaOS.installedPrograms) {
-                        delete elxaOS.installedPrograms[programId];
-                    }
-
-                    // Refresh desktop
-                    elxaOS.eventBus.emit('desktop.changed');
-                    success = true;
-                    console.log('[Sssteam] Uninstalled:', game.name);
-                }
-            } catch (e) {
-                console.error('[Sssteam] Uninstall error:', e);
-            }
-        }
-
-        if (success) {
-            this._showUninstallSuccess(overlay, game);
-        } else {
-            var body = overlay.querySelector('#sstUninstBody');
-            body.innerHTML =
-                '<div class="sst-inst-error">' +
-                    '<div class="sst-inst-error-icon">' + this._mdi('mdi-close-circle') + '</div>' +
-                    '<div class="sst-inst-error-title">Uninstall Failed</div>' +
-                    '<div class="sst-inst-error-msg">Could not find the installed program.</div>' +
-                    '<div class="sst-inst-actions">' +
-                        '<button class="sst-inst-btn sst-inst-btn-cancel" id="sstUninstErrClose">Close</button>' +
-                    '</div>' +
-                '</div>';
-            overlay.querySelector('#sstUninstErrClose').addEventListener('click', function() {
-                overlay.classList.remove('sst-inst-visible');
-                setTimeout(function() { overlay.remove(); }, 300);
-            });
-        }
-    },
-
-    _showUninstallSuccess: function(overlay, game) {
-        var body = overlay.querySelector('#sstUninstBody');
-        body.innerHTML =
-            '<div class="sst-inst-success">' +
-                '<div class="sst-inst-success-burst">' +
-                    '<div class="sst-inst-success-icon" style="font-size:40px;">' + this._mdi('mdi-check-circle') + '</div>' +
-                '</div>' +
-                '<div class="sst-inst-success-title">Game Removed</div>' +
-                '<div class="sst-inst-success-msg">' +
-                    '<strong>' + game.name + '</strong> has been uninstalled.' +
-                '</div>' +
-                '<div class="sst-inst-success-tip">' + this._mdi('mdi-information-outline') + ' You can always reinstall it from the Store!</div>' +
-                '<div class="sst-inst-actions">' +
-                    '<button class="sst-inst-btn sst-inst-btn-cancel" id="sstUninstDone">Got it</button>' +
-                '</div>' +
-            '</div>';
-
-        // Refresh Sssteam views
-        if (typeof SssteamStore !== 'undefined') {
-            setTimeout(function() {
-                if (SssteamStore.currentView === 'library') {
-                    SssteamStore.renderLibrary();
-                }
-                if (SssteamStore._currentDetailId) {
-                    SssteamStore.renderDetail(SssteamStore._currentDetailId);
-                }
-            }, 200);
-        }
-
-        var close = function() {
-            overlay.classList.remove('sst-inst-visible');
-            setTimeout(function() { overlay.remove(); }, 300);
-        };
-        overlay.querySelector('#sstUninstDone').addEventListener('click', close);
-        overlay.querySelector('.sst-inst-close').addEventListener('click', close);
-
-        setTimeout(close, 10000);
+        if (!dialog.isConnected) return;
+        delete dialog.dataset.busy;
+        close.disabled = false;
+        actions.hidden = false;
+        const title = success ? (removing ? 'Uninstalled' : 'Ready to play') : (removing ? 'Uninstall failed' : 'Installation failed');
+        const message = success ? (removing ? 'The game has been removed from this computer.' : 'Installation complete. Your desktop shortcut is ready.') : error;
+        panel.innerHTML = `<h3>${title}</h3><p role="status">${message}</p>`;
+        actions.innerHTML = '<button class="sst-client-btn sst-secondary" data-close>Close</button>' +
+            (success && !removing ? '<button class="sst-client-btn sst-positive" data-play>Play now</button>' : '');
+        SssteamStore.refreshGame(game);
+        (actions.querySelector('[data-play]') || actions.querySelector('[data-close]')).focus();
     }
 };

@@ -12,7 +12,7 @@ class QuackerPond {
         this.windowManager = windowManager;
         this.gameData = gameData;
 
-        // Native backdrop dimensions
+        // Stable world coordinates shared by saves, movement and hit testing.
         this.NATIVE_W = 1408;
         this.NATIVE_H = 768;
 
@@ -25,6 +25,9 @@ class QuackerPond {
 
         // Game state
         this.ducks = [];
+        this.friendships = [];
+        this.friendshipTimer = 0;
+        this.FRIENDSHIP_VISITS = 6;
         this.selectedDuck = null;
         this.running = false;
         this.animFrameId = null;
@@ -32,14 +35,17 @@ class QuackerPond {
 
         // --- Phase 2: Egg state ---
         this.incubatingEgg = null;
-        this.hatchFlashTimer = 0;
         this.DUCK_CAP = 8;
         this.EGG_INCUBATION_TIME = 60;
         this.NEST_POS = { x: 150, y: 660 };
         this.STARTER_COLORS = ['white', 'yellow', 'brown'];
 
         // --- Phase 3: Feeding & Cleaning ---
-        this.activeTool = null;        // null, 'food', 'treat1', 'treat2', 'shovel'
+        this.activeTool = null;
+        this.beachBall = null;
+        this.photography = new PondPhotography(this);
+        this.hatchery = new PondHatchery(this);
+        this.flockBook = new PondFlockBook(this);
         this.foodItems = [];           // { id, x, y, type, assetKey }
         this.messes = [];              // { id, x, y }
 
@@ -51,7 +57,7 @@ class QuackerPond {
         };
 
         // Timing (seconds)
-        this.HUNGER_TICK = 30;
+        this.HUNGER_TICK = 45;
         this.HUNGER_AMOUNT = 10;
         this.MESS_TICK = 45;
         this.EAT_DURATION = 2;
@@ -64,56 +70,28 @@ class QuackerPond {
         // --- Phase 4: Breeding & Color Mixing ---
         this.breedMode = false;
         this.breedDuck1 = null;        // first selected duck for breeding
-        this.breedResultTimer = 0;     // timer for showing result message
-        this.breedResultMsg = '';
-        this.breedResultSuccess = false;
-
-        // Cooldowns (seconds)
-        this.BREED_COOLDOWN = 30;
-        this.BREED_PAIR_COOLDOWN = 60;
-        this.breedPairHistory = [];    // { id1, id2, timestamp }
-
-        // Base breed chance
-        this.BREED_BASE_CHANCE = 0.50;
-        this.BREED_HAPPY_BONUS = 0.10;
-        this.BREED_CLEAN_BONUS = 0.10;
-        this.BREED_FED_BONUS = 0.10;
-
         // Color mixing table: sorted key "colorA|colorB" -> result color
         this.COLOR_MIX_TABLE = {
             'white|yellow': 'cream',
-            'white|brown': 'tan',
-            'white|red': 'pink',
-            'white|blue': 'lightblue',
-            'yellow|red': 'orange',
-            'yellow|blue': 'green',
-            'yellow|brown': 'olive',
+            'brown|white': 'tan',
+            'red|white': 'pink',
+            'blue|white': 'lightblue',
+            'red|yellow': 'orange',
+            'blue|yellow': 'green',
+            'brown|yellow': 'olive',
             'blue|red': 'purple',
             'brown|red': 'maroon',
             'blue|brown': 'slate',
-            'pink|orange': 'red',
-            'lightblue|lightblue': 'blue'
+            'orange|pink': 'red',
+            'lightblue|lightblue': 'blue',
+            'pink|pink': 'red'
         };
 
-        // Extended color filters for bred colors
-        this.COLOR_FILTERS = {
-            white:     'none',
-            yellow:    'sepia(1) saturate(3) brightness(1.1) hue-rotate(10deg)',
-            brown:     'sepia(1) saturate(2) brightness(0.7)',
-            cream:     'sepia(0.4) saturate(1.5) brightness(1.2)',
-            tan:       'sepia(0.7) saturate(1.2) brightness(0.9)',
-            pink:      'sepia(0.3) saturate(2) brightness(1.1) hue-rotate(300deg)',
-            lightblue: 'sepia(0.3) saturate(2) brightness(1.1) hue-rotate(180deg)',
-            red:       'sepia(1) saturate(4) brightness(0.8) hue-rotate(330deg)',
-            blue:      'sepia(1) saturate(3) brightness(0.8) hue-rotate(190deg)',
-            orange:    'sepia(1) saturate(4) brightness(1.0) hue-rotate(350deg)',
-            green:     'sepia(1) saturate(3) brightness(0.9) hue-rotate(90deg)',
-            olive:     'sepia(1) saturate(2) brightness(0.7) hue-rotate(50deg)',
-            purple:    'sepia(1) saturate(3) brightness(0.7) hue-rotate(250deg)',
-            maroon:    'sepia(1) saturate(3) brightness(0.5) hue-rotate(340deg)',
-            slate:     'sepia(0.5) saturate(0.8) brightness(0.7) hue-rotate(190deg)',
-            speckled:  'sepia(0.2) saturate(1.5) brightness(1.0) contrast(1.3)',
-            golden:    'sepia(1) saturate(5) brightness(1.2) hue-rotate(15deg)'
+        // Each plumage occupies four adjacent frame columns in duck-flock.png.
+        this.PLUMAGE_COLUMN = {
+            white: 0, yellow: 4, brown: 8, cream: 12, tan: 16, pink: 20,
+            lightblue: 24, olive: 28, red: 32, blue: 36, orange: 40, green: 44,
+            maroon: 48, slate: 52, purple: 56, speckled: 60, golden: 64
         };
 
         // Color rarity for sell prices (Phase 5) and mutation checks
@@ -183,8 +161,6 @@ class QuackerPond {
         // Sprite sheet config
         this.FRAME_W = 32;
         this.FRAME_H = 32;
-        this.SHEET_COLS = 15;
-        this.SHEET_ROWS = 17;
 
         this.ANIMS = {
             walkDown:   { row: 0, frames: 4 },
@@ -201,12 +177,18 @@ class QuackerPond {
         };
 
         this.zones = {
-            hatchery: { x: 400, y: 48, w: 415, h: 300 },
-            water: [
-                { x: 340, y: 310, w: 720, h: 310 },
-                { x: 480, y: 250, w: 440, h: 70 }
+            hatchery: { x: 465, y: 98, w: 467, h: 247 },
+            waterCenter: { x: 695, y: 551 },
+            shoreline: [
+                [769, 375], [1017, 363], [1128, 368], [1173, 386], [1153, 404], [1112, 414],
+                [1044, 438], [1006, 456], [1023, 482], [1107, 504], [1176, 523], [1255, 554],
+                [1288, 577], [1282, 602], [1233, 619], [1167, 633], [1099, 662], [977, 689],
+                [834, 706], [759, 717], [696, 704], [615, 692], [526, 697], [463, 677],
+                [383, 662], [309, 648], [274, 625], [216, 607], [160, 584], [142, 561],
+                [150, 541], [186, 520], [240, 500], [316, 482], [404, 462], [488, 442],
+                [577, 425], [678, 420], [753, 417], [787, 411], [782, 388]
             ],
-            bounds: { x: 30, y: 256, w: 1350, h: 484 }
+            bounds: { x: 32, y: 288, w: 1344, h: 452 }
         };
 
         this.DUCK_RENDER_SCALE = 2.5;
@@ -225,11 +207,14 @@ class QuackerPond {
             (programInfo && programInfo.icon ? programInfo.icon + ' ' : '\uD83E\uDD86 ') +
                 (programInfo && programInfo.name ? programInfo.name : 'Quacker Pond'),
             content,
-            { width: '1070px', height: '620px', x: '80px', y: '40px' }
+            { width: '1000px', height: '688px', x: '80px', y: '40px' }
         );
 
         this.windowId = windowId;
         this.setupEventHandlers(windowId);
+        this.hatchery.bind(document.getElementById('qp-' + windowId));
+        this.flockBook.bind(document.getElementById('qp-' + windowId));
+        this.photography.bind(document.getElementById('qp-' + windowId));
         this.loadAssets(windowId);
         return windowId;
     }
@@ -238,64 +223,63 @@ class QuackerPond {
     //  CREATE INTERFACE
     // =========================================
     createInterface(windowId) {
-        return '<div class="qp-container" id="qp-' + windowId + '">' +
-            '<canvas class="qp-canvas" id="qp-canvas-' + windowId + '"></canvas>' +
-            '<div class="qp-hud" id="qp-hud-' + windowId + '">' +
-                '<div class="qp-hud-left">' +
-                    '<div class="qp-hud-stat">\uD83E\uDD86 ' +
-                        '<span id="qp-duck-count-' + windowId + '">0</span>/8</div>' +
-                    '<div class="qp-hud-stat">\u00A7 ' +
-                        '<span id="qp-balance-' + windowId + '">\u2014</span></div>' +
-                '</div>' +
-                '<div class="qp-hud-tools">' +
-                    '<button class="qp-hud-btn" data-tool="food" id="qp-tool-food-' + windowId + '">' +
-                        '<img src="./assets/games/quackers/game/food_full.png" alt="food" /> \u00A710</button>' +
-                    '<button class="qp-hud-btn" data-tool="treat1" id="qp-tool-treat1-' + windowId + '">' +
-                        '<img src="./assets/games/quackers/game/treat_1.png" alt="treat" /> \u00A720</button>' +
-                    '<button class="qp-hud-btn" data-tool="treat2" id="qp-tool-treat2-' + windowId + '">' +
-                        '<img src="./assets/games/quackers/game/treat_2.png" alt="treat" /> \u00A725</button>' +
-                    '<button class="qp-hud-btn" data-tool="shovel" id="qp-tool-shovel-' + windowId + '">' +
-                        '<img src="./assets/games/quackers/game/shovel.png" alt="shovel" /></button>' +
-                    '<button class="qp-hud-btn qp-breed-btn" data-tool="breed" id="qp-tool-breed-' + windowId + '">' +
-                        '\uD83D\uDC95 Breed</button>' +
-                '</div>' +
-                '<div class="qp-hud-right">' +
-                    '<div class="qp-settings-wrap">' +
-                        '<button class="qp-hud-btn qp-settings-btn" id="qp-settings-btn-' + windowId + '">' +
-                            '\u2699</button>' +
-                        '<div class="qp-settings-menu" id="qp-settings-menu-' + windowId + '">' +
-                            '<button class="qp-settings-item" data-action="stats">\uD83D\uDCCA Stats</button>' +
-                            '<button class="qp-settings-item" data-action="reset">\u21BB Reset Pond</button>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-            '<div class="qp-duck-info" id="qp-info-' + windowId + '">' +
-                '<div class="qp-duck-info-name" id="qp-info-name-' + windowId + '"></div>' +
-                '<div class="qp-duck-info-row"><span>Color</span>' +
-                    '<span id="qp-info-color-' + windowId + '"></span></div>' +
-                '<div class="qp-duck-info-row"><span>Gen</span>' +
-                    '<span id="qp-info-gen-' + windowId + '"></span></div>' +
-                '<div class="qp-duck-info-row"><span>Hunger</span>' +
-                    '<div class="qp-info-bar"><div class="qp-info-bar-fill qp-bar-hunger" ' +
-                        'id="qp-info-hunger-' + windowId + '"></div></div></div>' +
-                '<div class="qp-duck-info-row"><span>Happy</span>' +
-                    '<div class="qp-info-bar"><div class="qp-info-bar-fill qp-bar-happy" ' +
-                        'id="qp-info-happy-' + windowId + '"></div></div></div>' +
-                '<div class="qp-duck-info-row"><span>Value</span>' +
-                    '<span id="qp-info-value-' + windowId + '"></span></div>' +
-                '<div class="qp-duck-info-row qp-info-traits-row"><span>Traits</span>' +
-                    '<span id="qp-info-traits-' + windowId + '"></span></div>' +
-                '<div class="qp-duck-info-actions">' +
-                    '<button class="qp-pixel-btn qp-btn-sell" id="qp-sell-btn-' + windowId + '">SELL</button>' +
-                    '<button class="qp-pixel-btn qp-btn-release" id="qp-release-btn-' + windowId + '">FREE</button>' +
-                '</div>' +
-            '</div>' +
+        const tools = [
+            ['food', 'Feed', 'food_full'], ['treat1', 'Treat 1', 'treat_1'],
+            ['treat2', 'Treat 2', 'treat_2'], ['shovel', 'Clean', 'shovel'],
+            ['ball', 'Ball', 'beach-ball']
+        ];
+        const toolButtons = tools.map(([tool, label, icon]) => {
+            const food = this.FOOD_CONFIG[tool];
+            const price = food ? `<small>§${food.costSnakes}</small>` : '';
+            const hint = tool === 'ball' ? ' title="Toss the beach ball into the water"' : '';
+            return `<button class="qp-hud-btn" id="qp-tool-${tool}-${windowId}" data-tool="${tool}" aria-pressed="false"${hint}>
+                <img src="./assets/games/quackers/game/${icon}.png" alt=""> ${label} ${price}</button>`;
+        }).join('');
+        return `<div class="qp-container" id="qp-${windowId}">
+            <header class="qp-hud">
+                <strong class="qp-title">Quacker Pond</strong>
+                <span>Flock <b id="qp-duck-count-${windowId}">0</b>/8</span>
+                <span class="qp-wallet">§ <b id="qp-balance-${windowId}">—</b></span>
+                <button class="qp-album-open" title="Open photo album">Album</button>
+                <button class="qp-flock-open" title="Open the flock book">Flock book</button>
+                <div class="qp-settings-wrap">
+                    <button class="qp-settings-btn" id="qp-settings-btn-${windowId}" aria-label="Pond settings" title="Pond settings">⚙</button>
+                    <div class="qp-settings-menu" id="qp-settings-menu-${windowId}">
+                        <button class="qp-settings-item" data-action="stats">📊 Stats</button>
+                        <button class="qp-settings-item" data-action="reset">↻ Reset Pond</button>
+                    </div>
+                </div>
+            </header>
+            <div class="qp-field"><canvas class="qp-canvas" id="qp-canvas-${windowId}"></canvas>
+                <div class="qp-viewfinder" hidden></div>
+                <div class="qp-camera-tip" hidden><b>Snakesia Gazette</b> <span></span></div>
+            </div>
+            <aside class="qp-duck-info" id="qp-info-${windowId}">
+                <button class="qp-info-close" id="qp-info-close-${windowId}" aria-label="Close duck details">×</button>
+                <div class="qp-duck-info-name" id="qp-info-name-${windowId}"></div>
+                <div class="qp-info-meta"><span id="qp-info-color-${windowId}"></span> · Gen <span id="qp-info-gen-${windowId}"></span></div>
+                <div class="qp-duck-info-row"><span>Hunger</span><div class="qp-info-bar"><div class="qp-info-bar-fill qp-bar-hunger" id="qp-info-hunger-${windowId}"></div></div></div>
+                <div class="qp-duck-info-row"><span>Happiness</span><div class="qp-info-bar"><div class="qp-info-bar-fill qp-bar-happy" id="qp-info-happy-${windowId}"></div></div></div>
+                <div class="qp-duck-info-row qp-info-traits-row"><span>Traits</span><b id="qp-info-traits-${windowId}"></b></div>
+                <div class="qp-friend-note" id="qp-info-friend-${windowId}" hidden></div>
+                <div class="qp-duck-info-row"><span>Value</span><b id="qp-info-value-${windowId}"></b></div>
+                <button class="qp-duck-book-link">View in flock book</button>
+                <div class="qp-duck-info-actions">
+                    <button id="qp-sell-btn-${windowId}">Sell</button>
+                    <button id="qp-release-btn-${windowId}">Release</button>
+                </div>
+            </aside>
+            <div class="qp-hud-tools" id="qp-hud-${windowId}" role="group" aria-label="Pond care tools">
+                ${toolButtons}
+                <button class="qp-hud-btn" data-tool="camera" aria-pressed="false" title="Aim and click the pond to take a photo">📷 Camera</button>
+                <button class="qp-hud-btn" data-tool="breed" id="qp-tool-breed-${windowId}" aria-pressed="false"><span class="qp-heart">♥</span> Breed</button>
+            </div>
+            ${this.hatchery.markup(windowId)}${this.photography.markup()}${this.flockBook.markup()}` +
             '<div class="qp-dialog-overlay" id="qp-buy-overlay-' + windowId + '">' +
                 '<div class="qp-dialog qp-pixel-box">' +
                     '<div class="qp-dialog-title">Hatchery</div>' +
                     '<div class="qp-dialog-body">' +
-                        '<img class="qp-dialog-egg-img" src="./assets/games/quackers/game/egg.png" alt="egg" />' +
+                        '<img class="qp-dialog-egg-img" src="./assets/games/quackers/game/hatchery-egg.png" alt="egg" />' +
                         '<div class="qp-dialog-text">Buy an egg?</div>' +
                         '<div class="qp-dialog-price">\u00A750</div>' +
                     '</div>' +
@@ -304,31 +288,6 @@ class QuackerPond {
                         '<button class="qp-pixel-btn qp-btn-cancel" id="qp-buy-no-' + windowId + '">CANCEL</button>' +
                     '</div>' +
                     '<div class="qp-dialog-error" id="qp-buy-error-' + windowId + '"></div>' +
-                '</div>' +
-            '</div>' +
-            '<div class="qp-dialog-overlay" id="qp-name-overlay-' + windowId + '">' +
-                '<div class="qp-dialog qp-pixel-box">' +
-                    '<div class="qp-dialog-title">It hatched!</div>' +
-                    '<div class="qp-dialog-body">' +
-                        '<div class="qp-dialog-text">Name your duckling:</div>' +
-                        '<input type="text" class="qp-name-input qp-pixel-input" ' +
-                            'id="qp-name-input-' + windowId + '" maxlength="16" placeholder="..." />' +
-                        '<div class="qp-dialog-traits" id="qp-name-traits-' + windowId + '" style="display:none;"></div>' +
-                    '</div>' +
-                    '<div class="qp-dialog-buttons">' +
-                        '<button class="qp-pixel-btn qp-btn-confirm" id="qp-name-ok-' + windowId + '">OK</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-            '<div class="qp-dialog-overlay" id="qp-breed-overlay-' + windowId + '">' +
-                '<div class="qp-dialog qp-pixel-box">' +
-                    '<div class="qp-dialog-title" id="qp-breed-title-' + windowId + '">Breeding</div>' +
-                    '<div class="qp-dialog-body">' +
-                        '<div class="qp-dialog-text" id="qp-breed-msg-' + windowId + '"></div>' +
-                    '</div>' +
-                    '<div class="qp-dialog-buttons">' +
-                        '<button class="qp-pixel-btn qp-btn-confirm" id="qp-breed-ok-' + windowId + '">OK</button>' +
-                    '</div>' +
                 '</div>' +
             '</div>' +
             '<div class="qp-dialog-overlay" id="qp-sell-overlay-' + windowId + '">' +
@@ -392,8 +351,9 @@ class QuackerPond {
             '</div>' +
             '<div class="qp-breed-prompt" id="qp-breed-prompt-' + windowId + '"></div>' +
             '<div class="qp-splash" id="qp-splash-' + windowId + '" style="display:none;">' +
-                '<div class="qp-splash-gradient"></div>' +
-                '<button class="qp-splash-btn" id="qp-splash-btn-' + windowId + '">CLICK TO START</button>' +
+                '<div class="qp-splash-art" aria-label="Quacker Pond by Kit Remy" role="group">' +
+                    '<button class="qp-splash-btn" id="qp-splash-btn-' + windowId + '">Start game</button>' +
+                '</div>' +
             '</div>' +
             '<div class="qp-loading" id="qp-loading-' + windowId + '">' +
                 '<div class="qp-loading-text">Loading Quacker Pond...</div>' +
@@ -409,7 +369,7 @@ class QuackerPond {
     loadAssets(windowId) {
         var self = this;
         var loaded = 0;
-        var total = 9;
+        var total = 10;
         var fillEl = document.getElementById('qp-load-fill-' + windowId);
 
         function onLoad() {
@@ -431,15 +391,16 @@ class QuackerPond {
             self.assets[key] = img;
         }
 
-        loadImg('backdrop',    './assets/games/quackers/game/backdrop.png');
-        loadImg('spriteSheet', './assets/games/quackers/game/SpriteSheet.png');
-        loadImg('splash',      './assets/games/quackers/game/splash.png');
-        loadImg('egg',         './assets/games/quackers/game/egg.png');
+        loadImg('backdrop',    './assets/games/quackers/game/hatchery-pond.webp');
+        loadImg('spriteSheet', './assets/games/quackers/game/duck-flock.png');
+        loadImg('splash',      './assets/games/quackers/game/title-pond.webp');
+        loadImg('egg',         './assets/games/quackers/game/hatchery-egg.png');
         loadImg('food',        './assets/games/quackers/game/food_full.png');
         loadImg('treat1',      './assets/games/quackers/game/treat_1.png');
         loadImg('treat2',      './assets/games/quackers/game/treat_2.png');
         loadImg('shovel',      './assets/games/quackers/game/shovel.png');
         loadImg('poop',        './assets/games/quackers/game/poop.png');
+        loadImg('ball',        './assets/games/quackers/game/beach-ball.png');
     }
 
     // =========================================
@@ -488,19 +449,17 @@ class QuackerPond {
         if (!canvas) return;
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.resizeCanvas();
         this.loadAudio();
-        if (this.assets.backdrop && this.assets.backdrop.complete) {
-            this.ctx.drawImage(this.assets.backdrop, 0, 0, canvas.width, canvas.height);
-        }
+        this.canvas.style.backgroundImage = 'url("' + this.assets.backdrop.src + '")';
         this.showSplash(windowId);
     }
 
     showSplash(windowId) {
         var splashEl = document.getElementById('qp-splash-' + windowId);
-        if (splashEl && this.assets.splash && this.assets.splash.complete) {
-            splashEl.style.backgroundImage = 'url(' + this.assets.splash.src + ')';
+        if (splashEl) {
+            splashEl.querySelector('.qp-splash-art').style.backgroundImage = 'url(' + this.assets.splash.src + ')';
             splashEl.style.display = '';
+            this.resizeCanvas();
         }
         var self = this;
         var btn = document.getElementById('qp-splash-btn-' + windowId);
@@ -510,6 +469,7 @@ class QuackerPond {
     dismissSplash(windowId) {
         var splashEl = document.getElementById('qp-splash-' + windowId);
         if (splashEl) splashEl.style.display = 'none';
+        this.resizeCanvas();
         this.playClick();
         this.startMusic();
         this.startGame();
@@ -527,12 +487,24 @@ class QuackerPond {
             self.checkDailyBonus();
             self.running = true;
             self.lastTime = performance.now();
+            let nextInfoUpdate = 0;
             self.animFrameId = requestAnimationFrame(function tick(now) {
                 if (!self.running) return;
-                self.update(now);
+                if (self.photography.isOpen || self.flockBook.isOpen) {
+                    self.lastTime = now;
+                    self.animFrameId = requestAnimationFrame(tick);
+                    return;
+                }
+                const page = self.hatchery.page;
+                if (!page || page === 'peek' || page === 'greeting') self.update(now);
+                else self.lastTime = now;
                 if (!pondWindow.minimized && !document.hidden) {
-                    self.render();
-                    if (self.selectedDuck) self.updateDuckInfoPanel();
+                    if (self.hatchery.page) self.hatchery.animate(now);
+                    else self.render();
+                    if (self.selectedDuck && now >= nextInfoUpdate) {
+                        self.updateDuckInfoPanel();
+                        nextInfoUpdate = now + 250;
+                    }
                 }
                 self.animFrameId = requestAnimationFrame(tick);
             });
@@ -571,13 +543,29 @@ class QuackerPond {
         if (!this.canvas) return;
         var container = this.canvas.parentElement;
         if (!container) return;
-        var w = container.clientWidth;
-        var h = container.clientHeight - 40;
-        if (w <= 0 || h <= 0) return;
+        const fieldHeight = container.clientHeight;
+        if (!fieldHeight) return;
+        const root = container.parentElement;
+        const frame = this.windowManager.windows.get(this.windowId)?.element;
+        if (frame) {
+            // Limit the window itself, so the title bar and shelf end at the artwork.
+            const borderWidth = frame.offsetWidth - root.offsetWidth;
+            const splash = document.getElementById('qp-splash-' + this.windowId);
+            const titleVisible = splash && splash.style.display !== 'none';
+            const artWidth = titleVisible ? root.clientHeight * 3 / 2 : fieldHeight * 16 / 9;
+            const maxWidth = 'min(100%, ' + (Math.round(artWidth) + borderWidth) + 'px)';
+            if (frame.style.maxWidth !== maxWidth) frame.style.maxWidth = maxWidth;
+        }
+        const width = Math.min(container.clientWidth, fieldHeight * 16 / 9);
+        const w = Math.round(width);
+        const h = Math.round(width * 9 / 16);
+        if (w <= 0 || h <= 0 || (w === this.canvas.width && h === this.canvas.height && this.scaleX)) return;
         this.canvas.width = w;
         this.canvas.height = h;
+        this.ctx.imageSmoothingEnabled = false;
         this.scaleX = w / this.NATIVE_W;
         this.scaleY = h / this.NATIVE_H;
+        if (this.activeTool === 'camera') this.photography.aim();
     }
 
     // =========================================
@@ -585,7 +573,7 @@ class QuackerPond {
     // =========================================
     spawnDuck(name, color, x, y, generation, parents, traits) {
         var duck = {
-            id: 'duck_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            id: globalThis.crypto?.randomUUID?.() || 'duck_' + Date.now() + '_' + Math.random().toString(36).slice(2),
             name: name, color: color,
             generation: generation || 1,
             parents: parents || null,
@@ -597,7 +585,6 @@ class QuackerPond {
             hungerTimer: 0, messTimer: 0,
             eatTarget: null, eating: false, eatTimer: 0,
             starveTimer: 0,
-            lastBredAttempt: 0,
             sleeping: false, sleepTimer: 0,
             // Trait animation state (transient — not saved)
             sprintTimer: 8 + Math.random() * 10,
@@ -628,10 +615,15 @@ class QuackerPond {
     }
 
     isInWater(x, y) {
-        for (var i = 0; i < this.zones.water.length; i++) {
-            if (this.pointInRect(x, y, this.zones.water[i])) return true;
+        // Crossings of a horizontal ray through the shoreline polygon.
+        const shore = this.zones.shoreline;
+        let inside = false;
+        for (let i = 0, j = shore.length - 1; i < shore.length; j = i++) {
+            const [ax, ay] = shore[i];
+            const [bx, by] = shore[j];
+            if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) inside = !inside;
         }
-        return false;
+        return inside;
     }
 
     isInHatchery(x, y) { return this.pointInRect(x, y, this.zones.hatchery); }
@@ -710,8 +702,8 @@ class QuackerPond {
             var self = this;
             var rarityOrder = { rare: 0, uncommon: 1, common: 2 };
             inherited.sort(function(a, b) {
-                var ra = self.TRAITS[a] ? rarityOrder[self.TRAITS[a].rarity] || 2 : 2;
-                var rb = self.TRAITS[b] ? rarityOrder[self.TRAITS[b].rarity] || 2 : 2;
+                var ra = self.TRAITS[a] ? rarityOrder[self.TRAITS[a].rarity] ?? 2 : 2;
+                var rb = self.TRAITS[b] ? rarityOrder[self.TRAITS[b].rarity] ?? 2 : 2;
                 return ra - rb;
             });
             inherited = inherited.slice(0, 2);
@@ -727,6 +719,74 @@ class QuackerPond {
         return t.name;
     }
 
+    bestFriendOf(duck) {
+        const pair = this.friendships.find(pair => pair.visits === this.FRIENDSHIP_VISITS &&
+            (pair.first === duck.id || pair.second === duck.id));
+        if (!pair) return null;
+        const id = pair.first === duck.id ? pair.second : pair.first;
+        return this.ducks.find(other => other.id === id && !other.releasing);
+    }
+
+    forgetFriendships(id) {
+        this.friendships = this.friendships.filter(pair => pair.first !== id && pair.second !== id);
+    }
+
+    noticeCompanions() {
+        // Count time spent together once every three seconds of pond time.
+        const pairedIds = new Set(this.friendships.filter(pair => pair.visits === this.FRIENDSHIP_VISITS).flatMap(pair => [pair.first, pair.second]));
+        const singles = this.ducks.filter(duck => !duck.releasing && !pairedIds.has(duck.id));
+        for (let i = 0; i < singles.length; i++) {
+            const duck = singles[i];
+            for (let j = i + 1; j < singles.length; j++) {
+                const other = singles[j];
+                if ((duck.x - other.x) ** 2 + (duck.y - other.y) ** 2 > 150 ** 2) continue;
+                let pair = this.friendships.find(pair => pair.first === duck.id && pair.second === other.id ||
+                    pair.first === other.id && pair.second === duck.id);
+                if (!pair) {
+                    pair = { first: duck.id, second: other.id, visits: 0 };
+                    this.friendships.push(pair);
+                }
+                if (++pair.visits === this.FRIENDSHIP_VISITS) {
+                    // Both ducks now have a favorite. Retire their other tentative bonds.
+                    this.forgetFriendships(duck.id);
+                    this.forgetFriendships(other.id);
+                    this.friendships.push(pair);
+                    singles.splice(j, 1);
+                    break;
+                }
+            }
+        }
+    }
+
+    wanderWithCompanion(duck, friend) {
+        const friendly = this.hasTrait(duck, 'friendly');
+        if (Math.random() >= (friendly ? 0.70 : friend ? 0.55 : 0.20)) return;
+        let companion = friend;
+        if (!companion) {
+            let nearest = Infinity;
+            for (const other of this.ducks) {
+                if (other === duck || other.releasing) continue;
+                const distance = (other.x - duck.x) ** 2 + (other.y - duck.y) ** 2;
+                if (distance < nearest) {
+                    nearest = distance;
+                    companion = other;
+                }
+            }
+        }
+        if (!companion) return;
+        const dx = companion.x - duck.x;
+        const dy = companion.y - duck.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance <= 64) return;
+        duck.wanderDirX = dx / distance;
+        duck.wanderDirY = dy / distance;
+        if (this.isInHatchery(duck.x + duck.wanderDirX * 24, duck.y + duck.wanderDirY * 24)) {
+            duck.wanderDirX = 0;
+            duck.wanderDirY = 1;
+        }
+        duck.wanderTimer = Math.min(duck.wanderTimer, (distance - 48) / this.DUCK_SPEED);
+    }
+
     // =========================================
     //  UPDATE
     // =========================================
@@ -735,12 +795,17 @@ class QuackerPond {
         this.lastTime = now;
         if (dt > 0.2) dt = 0.2;
 
+        this.friendshipTimer += dt;
+        if (this.friendshipTimer >= 3) {
+            this.friendshipTimer -= 3;
+            this.noticeCompanions();
+        }
+        if (this.beachBall) this.updateBeachBall(dt);
         for (var i = this.ducks.length - 1; i >= 0; i--) {
             this.updateDuck(this.ducks[i], dt, i);
         }
 
         this.updateEggIncubation(dt);
-        if (this.hatchFlashTimer > 0) this.hatchFlashTimer -= dt;
     }
 
     updateDuck(duck, dt, index) {
@@ -788,6 +853,7 @@ class QuackerPond {
         if (duck.hunger <= 0) {
             duck.starveTimer += dt;
             if (duck.starveTimer >= this.STARVE_FLEE_TIME) {
+                this.forgetFriendships(duck.id);
                 this.ducks.splice(index, 1);
                 this.updateDuckCount();
                 if (this.selectedDuck && this.selectedDuck.id === duck.id) {
@@ -826,6 +892,9 @@ class QuackerPond {
 
         // --- Sleeping ---
         if (duck.sleeping) {
+            if (this.beachBall?.chaser === duck && Math.hypot(this.beachBall.x - duck.x, this.beachBall.y - duck.y) <= 32) {
+                this.bumpBeachBall(duck);
+            }
             duck.sleepTimer -= dt;
             duck.wanderDirX = 0;
             duck.wanderDirY = 0;
@@ -994,41 +1063,43 @@ class QuackerPond {
         }
 
         // --- Normal wander ---
-        if (!duck.eatTarget) {
+        if (!duck.eatTarget && this.beachBall?.chaser === duck && !duck.dancing && duck.hunger >= 30) {
+            const dx = this.beachBall.x - duck.x;
+            const dy = this.beachBall.y - duck.y;
+            const distance = Math.hypot(dx, dy);
+            if (distance <= 32) {
+                this.bumpBeachBall(duck);
+            } else {
+                duck.wanderPause = false;
+                duck.wanderDirX = dx / distance;
+                duck.wanderDirY = dy / distance;
+                // Ducks beside the hatchery must clear its front corner first.
+                if (this.isInHatchery(duck.x + duck.wanderDirX * 24, duck.y + duck.wanderDirY * 24)) {
+                    duck.wanderDirX = 0;
+                    duck.wanderDirY = 1;
+                }
+                duck.wanderTimer = 0.3;
+            }
+        } else if (!duck.eatTarget) {
             duck.wanderTimer -= dt;
             if (duck.wanderTimer <= 0) {
-                if (duck.wanderPause) {
+                const friend = this.bestFriendOf(duck);
+                if (friend?.sleeping && friend.sleepTimer > 1 && duck.zone === 'land' &&
+                    duck.hunger > 20 && !duck.dancing && !duck.sprinting &&
+                    Math.hypot(duck.x - friend.x, duck.y - friend.y) <= 95) {
+                    duck.sleeping = true;
+                    duck.sleepTimer = friend.sleepTimer;
+                    duck.wanderDirX = 0;
+                    duck.wanderDirY = 0;
+                } else if (duck.wanderPause) {
                     var angle = Math.random() * Math.PI * 2;
                     duck.wanderDirX = Math.cos(angle);
                     duck.wanderDirY = Math.sin(angle);
 
-                    // Friendly: bias toward nearest duck (70% chance)
-                    if (this.hasTrait(duck, 'friendly') && this.ducks.length > 1 && Math.random() < 0.70) {
-                        var closestDuck = null;
-                        var closestDist = 9999;
-                        for (var fi = 0; fi < this.ducks.length; fi++) {
-                            if (this.ducks[fi].id === duck.id) continue;
-                            var fdx2 = this.ducks[fi].x - duck.x;
-                            var fdy2 = this.ducks[fi].y - duck.y;
-                            var fd2 = Math.sqrt(fdx2 * fdx2 + fdy2 * fdy2);
-                            if (fd2 < closestDist) { closestDist = fd2; closestDuck = this.ducks[fi]; }
-                        }
-                        if (closestDuck && closestDist > 30) {
-                            var toX = closestDuck.x - duck.x;
-                            var toY = closestDuck.y - duck.y;
-                            var toLen = Math.sqrt(toX * toX + toY * toY);
-                            duck.wanderDirX = toX / toLen;
-                            duck.wanderDirY = toY / toLen;
-                        }
-                    }
-
                     // Splashy: bias toward water center (70% chance)
                     if (this.hasTrait(duck, 'splashy') && duck.zone === 'land' && Math.random() < 0.70) {
-                        var waterCenter = this.zones.water[0];
-                        var wcx = waterCenter.x + waterCenter.w / 2;
-                        var wcy = waterCenter.y + waterCenter.h / 2;
-                        var twx = wcx - duck.x;
-                        var twy = wcy - duck.y;
+                        var twx = this.zones.waterCenter.x - duck.x;
+                        var twy = this.zones.waterCenter.y - duck.y;
                         var twLen = Math.sqrt(twx * twx + twy * twy);
                         if (twLen > 0) {
                             duck.wanderDirX = twx / twLen;
@@ -1038,6 +1109,7 @@ class QuackerPond {
 
                     duck.wanderPause = false;
                     duck.wanderTimer = 1.5 + Math.random() * 2.5;
+                    this.wanderWithCompanion(duck, friend);
                 } else {
                     duck.wanderDirX = 0;
                     duck.wanderDirY = 0;
@@ -1068,7 +1140,7 @@ class QuackerPond {
 
             if (this.isWalkable(newX, newY)) {
                 // Splashy: detect water entry
-                var wasInWater = this.isInWater(duck.x, duck.y);
+                var wasInWater = duck.zone === 'water';
                 duck.x = newX;
                 duck.y = newY;
                 // Splashy: trigger splash on water entry
@@ -1099,7 +1171,89 @@ class QuackerPond {
     updateEggIncubation(dt) {
         if (!this.incubatingEgg) return;
         this.incubatingEgg.elapsed += dt;
-        if (this.incubatingEgg.elapsed >= this.EGG_INCUBATION_TIME) this.hatchEgg();
+        if (this.incubatingEgg.elapsed >= this.EGG_INCUBATION_TIME &&
+            !this.hatchery.root.querySelector('.qp-dialog-overlay.visible')) this.hatchery.open('hatch');
+    }
+
+    tossBeachBall(x, y) {
+        if (!this.isInWater(x, y)) return;
+        this.beachBall = {
+            x, y, tossX: x, tossY: y, vx: 0, vy: 0, age: 0, ripple: 0,
+            chaser: null, chooseIn: 0, lastDuck: null, rest: 0
+        };
+        this.playClick();
+    }
+
+    updateBeachBall(dt) {
+        const ball = this.beachBall;
+        const airborne = ball.age < 0.5;
+        ball.age += dt;
+        if (ball.age < 0.5) return;
+        if (airborne) ball.ripple = 0.7;
+        ball.ripple = Math.max(0, ball.ripple - dt);
+        ball.rest -= dt;
+
+        if (ball.vx || ball.vy) {
+            const x = ball.x + ball.vx * dt;
+            const y = ball.y + ball.vy * dt;
+            if (this.isInWater(x, y)) {
+                const drag = Math.exp(-1.45 * dt);
+                ball.x = x;
+                ball.y = y;
+                ball.vx *= drag;
+                ball.vy *= drag;
+            } else {
+                // Send it gently back off the bank.
+                ball.vx *= -0.45;
+                ball.vy *= -0.45;
+            }
+            if (Math.abs(ball.vx) + Math.abs(ball.vy) < 3) ball.vx = ball.vy = 0;
+        }
+
+        ball.chooseIn -= dt;
+        if (ball.chooseIn > 0) return;
+        ball.chooseIn = 0.25;
+        ball.chaser = null;
+        let nearest = Infinity;
+        for (const duck of this.ducks) {
+            if (duck.releasing || duck.eating || duck.eatTarget || duck.dancing || duck.hunger < 30) continue;
+            if (duck === ball.lastDuck && ball.rest > 0) continue;
+            const distance = Math.hypot(duck.x - ball.x, duck.y - ball.y);
+            if (duck.sleeping && distance > 32) continue;
+            if (distance < nearest) {
+                ball.chaser = duck;
+                nearest = distance;
+            }
+        }
+    }
+
+    bumpBeachBall(duck) {
+        const ball = this.beachBall;
+        let dx = ball.x - duck.x;
+        let dy = ball.y - duck.y;
+        if (this.hasTrait(duck, 'friendly') && Math.hypot(ball.x - ball.tossX, ball.y - ball.tossY) > 32) {
+            dx = ball.tossX - ball.x;
+            dy = ball.tossY - ball.y;
+        }
+        const angle = dx || dy ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+        let speed = this.hasTrait(duck, 'zoomies') ? 360 : 155;
+        if (duck.sleeping) {
+            speed = 52;
+            duck.ballPeekUntil = ball.age + 0.55;
+        }
+        ball.vx = Math.cos(angle) * speed;
+        ball.vy = Math.sin(angle) * speed;
+        ball.ripple = 0.7;
+        ball.lastDuck = duck;
+        ball.rest = 4;
+        ball.chaser = null;
+        ball.chooseIn = 0.45;
+        const faceX = ball.x - duck.x;
+        const faceY = ball.y - duck.y;
+        duck.direction = Math.abs(faceX) > Math.abs(faceY) ? (faceX > 0 ? 'right' : 'left') : (faceY > 0 ? 'down' : 'up');
+        duck.wanderDirX = duck.wanderDirY = 0;
+        duck.wanderPause = true;
+        duck.wanderTimer = 0.55;
     }
 
     // =========================================
@@ -1110,7 +1264,7 @@ class QuackerPond {
             if (this.breedMode) {
                 this.cancelBreedMode();
             } else {
-                this.startBreedMode();
+                this.hatchery.open(this.incubatingEgg ? 'peek' : 'pair');
             }
             return;
         }
@@ -1122,18 +1276,12 @@ class QuackerPond {
     }
 
     updateToolButtons() {
-        var tools = ['food', 'treat1', 'treat2', 'shovel'];
-        for (var i = 0; i < tools.length; i++) {
-            var btn = document.getElementById('qp-tool-' + tools[i] + '-' + this.windowId);
-            if (btn) {
-                if (this.activeTool === tools[i]) btn.classList.add('active');
-                else btn.classList.remove('active');
-            }
-        }
-        var breedBtn = document.getElementById('qp-tool-breed-' + this.windowId);
-        if (breedBtn) {
-            if (this.breedMode) breedBtn.classList.add('active');
-            else breedBtn.classList.remove('active');
+        this.photography.showFinder(this.activeTool === 'camera');
+        const shelf = document.getElementById('qp-hud-' + this.windowId);
+        if (!shelf) return;
+        for (const button of shelf.querySelectorAll('[data-tool]')) {
+            const tool = button.dataset.tool;
+            button.setAttribute('aria-pressed', tool === 'breed' ? this.breedMode : this.activeTool === tool);
         }
     }
     // =========================================
@@ -1183,18 +1331,6 @@ class QuackerPond {
     //  BREEDING SYSTEM
     // =========================================
     startBreedMode() {
-        if (this.ducks.length < 2) {
-            this.showBreedResult('Need at least 2 ducks to breed!', false);
-            return;
-        }
-        if (this.incubatingEgg) {
-            this.showBreedResult('An egg is already incubating!', false);
-            return;
-        }
-        if (this.ducks.length >= this.DUCK_CAP) {
-            this.showBreedResult('Pond is full! Sell or release a duck first.', false);
-            return;
-        }
         this.breedMode = true;
         this.breedDuck1 = null;
         this.activeTool = null;
@@ -1211,122 +1347,20 @@ class QuackerPond {
         var container = document.getElementById('qp-' + this.windowId);
         if (container) container.style.cursor = 'default';
         var btn = document.getElementById('qp-tool-breed-' + this.windowId);
-        if (btn) btn.classList.remove('active');
+        if (btn) btn.setAttribute('aria-pressed', 'false');
     }
 
     handleBreedClick(nativeX, nativeY) {
-        var hitRadius = 40;
-        var found = null;
-        for (var i = this.ducks.length - 1; i >= 0; i--) {
-            var d = this.ducks[i];
-            if (d.releasing) continue;
-            var dx = nativeX - d.x;
-            var dy = nativeY - d.y;
-            if (dx * dx + dy * dy < hitRadius * hitRadius) { found = d; break; }
-        }
-
+        var found = this.duckAt(nativeX, nativeY);
         if (!found) return;
 
         if (!this.breedDuck1) {
-            // Check cooldown on this duck
-            var now = performance.now() / 1000;
-            var duckCooldownLeft = this.BREED_COOLDOWN - (now - (found.lastBredAttempt || 0));
-            if (found.lastBredAttempt && duckCooldownLeft > 0) {
-                this.showBreedPrompt(found.name + ' needs ' + Math.ceil(duckCooldownLeft) + 's cooldown');
-                return;
-            }
             this.breedDuck1 = found;
-            this.selectedDuck = found;
-            this.updateDuckInfoPanel();
-            this.showBreedPrompt('Now click the second duck...');
-        } else {
-            if (found.id === this.breedDuck1.id) {
-                this.showBreedPrompt('Pick a DIFFERENT duck!');
-                return;
-            }
-            // Check cooldown on second duck
-            var now2 = performance.now() / 1000;
-            var duck2CooldownLeft = this.BREED_COOLDOWN - (now2 - (found.lastBredAttempt || 0));
-            if (found.lastBredAttempt && duck2CooldownLeft > 0) {
-                this.showBreedPrompt(found.name + ' needs ' + Math.ceil(duck2CooldownLeft) + 's cooldown');
-                return;
-            }
-            // Check pair cooldown
-            if (this.isPairOnCooldown(this.breedDuck1.id, found.id)) {
-                this.showBreedPrompt('This pair needs more time apart!');
-                return;
-            }
-            this.attemptBreed(this.breedDuck1, found);
-        }
-    }
-
-    isPairOnCooldown(id1, id2) {
-        var now = performance.now() / 1000;
-        for (var i = 0; i < this.breedPairHistory.length; i++) {
-            var h = this.breedPairHistory[i];
-            var match = (h.id1 === id1 && h.id2 === id2) || (h.id1 === id2 && h.id2 === id1);
-            if (match && (now - h.timestamp) < this.BREED_PAIR_COOLDOWN) return true;
-        }
-        return false;
-    }
-
-    recordPairCooldown(id1, id2) {
-        this.breedPairHistory.push({ id1: id1, id2: id2, timestamp: performance.now() / 1000 });
-        // Prune old entries
-        var now = performance.now() / 1000;
-        var self = this;
-        this.breedPairHistory = this.breedPairHistory.filter(function(h) {
-            return (now - h.timestamp) < self.BREED_PAIR_COOLDOWN;
-        });
-    }
-
-    attemptBreed(duck1, duck2) {
-        var now = performance.now() / 1000;
-        duck1.lastBredAttempt = now;
-        duck2.lastBredAttempt = now;
-        this.recordPairCooldown(duck1.id, duck2.id);
-
-        // Calculate breed chance
-        var chance = this.BREED_BASE_CHANCE;
-        if (duck1.happiness >= 70 && duck2.happiness >= 70) chance += this.BREED_HAPPY_BONUS;
-        if (this.messes.length <= this.MESS_UNHAPPY_THRESHOLD) chance += this.BREED_CLEAN_BONUS;
-        if (duck1.hunger >= 50 && duck2.hunger >= 50) chance += this.BREED_FED_BONUS;
-        // Charming trait bonus
-        if (this.hasTrait(duck1, 'charming') || this.hasTrait(duck2, 'charming')) chance += 0.10;
-
-        this.cancelBreedMode();
-
-        var roll = Math.random();
-        if (roll < chance) {
-            var babyColor = this.getBreedColor(duck1.color, duck2.color,
-                this.hasTrait(duck1, 'lucky') || this.hasTrait(duck2, 'lucky'));
-            var gen = Math.max(duck1.generation || 1, duck2.generation || 1) + 1;
-            var babyTraits = this.rollBredTraits(duck1, duck2);
-            this.incubatingEgg = {
-                color: babyColor,
-                startTime: performance.now(),
-                elapsed: 0,
-                parents: [duck1.id, duck2.id],
-                generation: gen,
-                traits: babyTraits
-            };
-            this.showBreedResult(
-                duck1.name + ' and ' + duck2.name + ' hit it off!\nA ' + babyColor + ' egg appeared!',
-                true
-            );
-        } else {
-            var fails = [
-                'They just stared at each other awkwardly.',
-                'Quack off!',
-                duck2.name + ' waddled away unimpressed.',
-                'They splashed water at each other instead.',
-                duck1.name + ' fell asleep mid-introduction.',
-                'Not feeling the vibe today...',
-                'They bonked beaks and walked away.',
-                duck1.name + ' got distracted by a bug.'
-            ];
-            var msg = fails[Math.floor(Math.random() * fails.length)];
-            this.showBreedResult(msg, false);
+            this.showBreedPrompt('Now pick a companion for ' + found.name + '.');
+        } else if (found !== this.breedDuck1) {
+            const ids = [this.breedDuck1.id, found.id];
+            this.cancelBreedMode();
+            this.hatchery.open('pair', ids);
         }
     }
 
@@ -1337,7 +1371,9 @@ class QuackerPond {
             var r1 = this.COLOR_RARITY[color1] || 'common';
             if (r1 === 'rare' && Math.random() < (0.10 + luckyBoost)) return 'speckled';
             if (r1 === 'epic' && Math.random() < (0.05 + luckyBoost)) return 'golden';
-            if (Math.random() < (0.8 - luckyBoost * 2)) return color1;
+            if (Math.random() < (0.8 - luckyBoost * 2)) {
+                return this.COLOR_MIX_TABLE[color1 + '|' + color2] || color1;
+            }
             // Random variant: pick a random uncommon
             var uncommons = ['cream', 'tan', 'pink', 'lightblue', 'olive'];
             return uncommons[Math.floor(Math.random() * uncommons.length)];
@@ -1360,20 +1396,6 @@ class QuackerPond {
         // No table entry — random result weighted toward parents
         if (Math.random() < 0.5) return color1;
         return color2;
-    }
-
-    showBreedResult(msg, success) {
-        var titleEl = document.getElementById('qp-breed-title-' + this.windowId);
-        var msgEl = document.getElementById('qp-breed-msg-' + this.windowId);
-        var overlay = document.getElementById('qp-breed-overlay-' + this.windowId);
-        if (titleEl) titleEl.textContent = success ? 'Success!' : 'No luck...';
-        if (msgEl) msgEl.textContent = msg;
-        if (overlay) overlay.classList.add('visible');
-    }
-
-    hideBreedResult() {
-        var overlay = document.getElementById('qp-breed-overlay-' + this.windowId);
-        if (overlay) overlay.classList.remove('visible');
     }
 
     showBreedPrompt(text) {
@@ -1444,6 +1466,7 @@ class QuackerPond {
         var price = this.calculateSellPrice(duck);
 
         // Remove duck from array
+        this.forgetFriendships(duck.id);
         for (var i = this.ducks.length - 1; i >= 0; i--) {
             if (this.ducks[i].id === duck.id) { this.ducks.splice(i, 1); break; }
         }
@@ -1484,6 +1507,7 @@ class QuackerPond {
 
         // Mark duck as releasing — it will walk off-screen in updateDuck
         duck.releasing = true;
+        this.forgetFriendships(duck.id);
         duck.eatTarget = null;
         duck.eating = false;
 
@@ -1536,6 +1560,7 @@ class QuackerPond {
     }
 
     buyEgg() {
+        if (this.incubatingEgg || this.ducks.length >= this.DUCK_CAP) { this.hidePurchaseDialog(); return; }
         if (this._freeEgg) {
             // Free egg for softlocked players
             this._freeEgg = false;
@@ -1555,79 +1580,8 @@ class QuackerPond {
     startIncubation() {
         var color = this.STARTER_COLORS[Math.floor(Math.random() * this.STARTER_COLORS.length)];
         var traits = this.rollEggTraits();
-        this.incubatingEgg = { color: color, startTime: performance.now(), elapsed: 0, traits: traits };
-    }
-
-    // =========================================
-    //  HATCHING / NAMING
-    // =========================================
-    hatchEgg() {
-        if (!this.incubatingEgg) return;
-        var color = this.incubatingEgg.color;
-        this._pendingHatchGeneration = this.incubatingEgg.generation || 1;
-        this._pendingHatchParents = this.incubatingEgg.parents || null;
-        this._pendingHatchTraits = this.incubatingEgg.traits || [];
-        this.incubatingEgg = null;
-        this.hatchFlashTimer = 0.3;
-        this._pendingHatchColor = color;
-        this.showNameDialog();
-    }
-
-    showNameDialog() {
-        var overlay = document.getElementById('qp-name-overlay-' + this.windowId);
-        if (overlay) overlay.classList.add('visible');
-        var input = document.getElementById('qp-name-input-' + this.windowId);
-        if (input) { input.value = ''; setTimeout(function() { input.focus(); }, 50); }
-        // Show traits in name dialog
-        var traitEl = document.getElementById('qp-name-traits-' + this.windowId);
-        if (traitEl) {
-            var traits = this._pendingHatchTraits || [];
-            if (traits.length > 0) {
-                var names = [];
-                for (var i = 0; i < traits.length; i++) {
-                    names.push(this.getTraitDisplayName(traits[i]));
-                }
-                traitEl.textContent = 'Traits: ' + names.join(', ') + '!';
-                traitEl.style.display = 'block';
-            } else {
-                traitEl.textContent = '';
-                traitEl.style.display = 'none';
-            }
-        }
-    }
-
-    hideNameDialog() {
-        var overlay = document.getElementById('qp-name-overlay-' + this.windowId);
-        if (overlay) overlay.classList.remove('visible');
-    }
-
-    confirmName() {
-        var input = document.getElementById('qp-name-input-' + this.windowId);
-        var name = input ? input.value.trim() : '';
-        if (!name) {
-            var rn = ['Quackers','Waddles','Puddles','Bubbles','Daffy','Nibbles','Pebbles','Sunny','Splash','Biscuit','Nugget','Pepper'];
-            name = rn[Math.floor(Math.random() * rn.length)];
-        }
-        this.hideNameDialog();
-        var spawnX = this.NEST_POS.x + 40 + Math.random() * 60;
-        var spawnY = this.NEST_POS.y - 20 + Math.random() * 40;
-        var b = this.zones.bounds;
-        spawnX = Math.max(b.x + 10, Math.min(b.x + b.w - 10, spawnX));
-        spawnY = Math.max(b.y + 10, Math.min(b.y + b.h - 10, spawnY));
-        this.spawnDuck(
-            name,
-            this._pendingHatchColor || 'white',
-            spawnX, spawnY,
-            this._pendingHatchGeneration || 1,
-            this._pendingHatchParents || null,
-            this._pendingHatchTraits || []
-        );
-        this.stats.totalHatched++;
-        this.updateStatsPanel();
-        this._pendingHatchColor = null;
-        this._pendingHatchGeneration = null;
-        this._pendingHatchParents = null;
-        this._pendingHatchTraits = null;
+        this.incubatingEgg = { color, elapsed: 0, traits };
+        this.saveState();
     }
 
     // =========================================
@@ -1639,21 +1593,39 @@ class QuackerPond {
         var canvas = this.canvas;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        if (this.assets.backdrop && this.assets.backdrop.complete) {
-            ctx.drawImage(this.assets.backdrop, 0, 0, canvas.width, canvas.height);
-        }
-
         this.renderMesses();
         this.renderFoodItems();
         this.renderEgg();
 
         for (var i = 0; i < this.ducks.length; i++) this.renderDuck(this.ducks[i]);
+        if (this.beachBall) this.renderBeachBall();
 
-        if (this.hatchFlashTimer > 0) {
-            var alpha = Math.min(this.hatchFlashTimer / 0.3, 1) * 0.6;
-            ctx.fillStyle = 'rgba(255, 255, 220, ' + alpha + ')';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    renderBeachBall() {
+        const ball = this.beachBall;
+        const sprite = this.assets.ball;
+        if (!sprite?.naturalWidth) return;
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.scale(this.scaleX, this.scaleY);
+        ctx.translate(ball.x, ball.y);
+        ctx.fillStyle = 'rgba(30, 66, 71, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 17, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (ball.ripple > 0) {
+            const spread = 1 - ball.ripple / 0.7;
+            ctx.strokeStyle = 'rgba(255, 249, 222, ' + (1 - spread) * 0.8 + ')';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 19 + spread * 20, 5 + spread * 9, 0, 0, Math.PI * 2);
+            ctx.stroke();
         }
+        const flight = Math.max(0, 1 - ball.age / 0.5);
+        const lift = flight ? Math.sin(flight * Math.PI * 0.7) * 95 : Math.sin((ball.age - 0.5) * 3) * 2;
+        ctx.drawImage(sprite, -19 - flight * 36, -35 - lift, 38, 38);
+        ctx.restore();
     }
 
     renderMesses() {
@@ -1732,19 +1704,21 @@ class QuackerPond {
     renderDuck(duck) {
         var ctx = this.ctx;
         var sheet = this.assets.spriteSheet;
-        if (!sheet || !sheet.complete) return;
+        if (!sheet || !sheet.naturalWidth) return;
 
         var animKey;
         var isMoving = (duck.wanderDirX !== 0 || duck.wanderDirY !== 0);
-        if (duck.sleeping) animKey = 'sleep';
+        if (duck.sleeping) animKey = this.beachBall?.lastDuck === duck && this.beachBall.age < duck.ballPeekUntil ? 'idle' : 'sleep';
         else if (duck.eating) animKey = 'eat';
         else if (duck.zone === 'water') animKey = 'swim' + duck.direction.charAt(0).toUpperCase() + duck.direction.slice(1);
         else if (isMoving) animKey = 'walk' + duck.direction.charAt(0).toUpperCase() + duck.direction.slice(1);
         else animKey = 'idle';
 
         var anim = this.ANIMS[animKey] || this.ANIMS.idle;
-        var frameIndex = duck.animFrame % anim.frames;
-        var srcX = frameIndex * this.FRAME_W;
+        const cadence = duck.sleeping ? 3 : animKey === 'idle' ? 2 : 1;
+        const frameIndex = Math.floor(duck.animFrame / cadence) % anim.frames;
+        const colorColumn = this.PLUMAGE_COLUMN[duck.color] ?? this.PLUMAGE_COLUMN.white;
+        var srcX = (colorColumn + frameIndex) * this.FRAME_W;
         var srcY = anim.row * this.FRAME_H;
 
         var duckScale = this.DUCK_RENDER_SCALE;
@@ -1767,18 +1741,19 @@ class QuackerPond {
             ctx.restore();
         }
 
-        var colorFilter = this.COLOR_FILTERS[duck.color] || 'none';
-        // Dancer: apply rotation
-        if (duck.dancing) {
+        const mirrorPose = duck.direction === 'right' && (animKey === 'idle' || animKey === 'eat' || animKey === 'sleep');
+        const transformPose = duck.dancing || mirrorPose;
+        let spriteX = destX, spriteY = destY;
+        if (transformPose) {
             ctx.save();
-            ctx.translate(duck.x * this.scaleX, duck.y * this.scaleY - renderH * 0.5);
-            ctx.rotate(duck.danceAngle);
-            ctx.translate(-(duck.x * this.scaleX), -(duck.y * this.scaleY - renderH * 0.5));
+            ctx.translate(destX + renderW / 2, destY + renderH / 2);
+            if (duck.dancing) ctx.rotate(duck.danceAngle);
+            if (mirrorPose) ctx.scale(-1, 1);
+            spriteX = -renderW / 2;
+            spriteY = -renderH / 2;
         }
-        if (colorFilter !== 'none') ctx.filter = colorFilter;
-        ctx.drawImage(sheet, srcX, srcY, this.FRAME_W, this.FRAME_H, destX, destY, renderW, renderH);
-        if (colorFilter !== 'none') ctx.filter = 'none';
-        if (duck.dancing) ctx.restore();
+        ctx.drawImage(sheet, srcX, srcY, this.FRAME_W, this.FRAME_H, spriteX, spriteY, renderW, renderH);
+        if (transformPose) ctx.restore();
 
         // Sparkly: twinkle particles
         if (this.hasTrait(duck, 'sparkly')) {
@@ -1823,7 +1798,7 @@ class QuackerPond {
         }
 
         if (this.selectedDuck && this.selectedDuck.id === duck.id) {
-            ctx.strokeStyle = '#ffeb3b';
+            ctx.strokeStyle = '#fff2ad';
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.ellipse(duck.x * this.scaleX, duck.y * this.scaleY, renderW * 0.4, renderH * 0.15, 0, 0, Math.PI * 2);
@@ -1852,7 +1827,7 @@ class QuackerPond {
         ctx.font = '11px Segoe UI, Tahoma, sans-serif';
         ctx.textAlign = 'center';
         var label = duck.name + hungerIcon + sleepIcon + traitIcons;
-        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillStyle = '#224c40';
         var textW = ctx.measureText(label).width;
         ctx.fillRect(labelX - textW / 2 - 3, labelY - 11, textW + 6, 14);
         ctx.fillStyle = duck.hunger < 30 ? '#ff6b6b' : '#fff';
@@ -1905,13 +1880,10 @@ class QuackerPond {
         if (buyYes) buyYes.addEventListener('click', function() { self.playClick(); self.buyEgg(); });
         if (buyNo) buyNo.addEventListener('click', function() { self.playClick(); self.hidePurchaseDialog(); });
 
-        var nameOk = document.getElementById('qp-name-ok-' + windowId);
-        if (nameOk) nameOk.addEventListener('click', function() { self.playClick(); self.confirmName(); });
-        var nameInput = document.getElementById('qp-name-input-' + windowId);
-        if (nameInput) nameInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') self.confirmName(); });
-
-        var breedOk = document.getElementById('qp-breed-ok-' + windowId);
-        if (breedOk) breedOk.addEventListener('click', function() { self.playClick(); self.hideBreedResult(); });
+        document.getElementById('qp-info-close-' + windowId).addEventListener('click', function() {
+            self.selectedDuck = null;
+            self.updateDuckInfoPanel();
+        });
 
         // Sell/release buttons in info panel
         var sellBtn = document.getElementById('qp-sell-btn-' + windowId);
@@ -1987,7 +1959,7 @@ class QuackerPond {
             });
             if (typeof ResizeObserver !== 'undefined') {
                 this._resizeObserver = new ResizeObserver(function() { self.resizeCanvas(); });
-                this._resizeObserver.observe(container);
+                this._resizeObserver.observe(canvas.parentElement);
             }
         }
 
@@ -1997,6 +1969,16 @@ class QuackerPond {
         }
     }
 
+    duckAt(x, y) {
+        for (let i = this.ducks.length - 1; i >= 0; i--) {
+            const duck = this.ducks[i];
+            if (duck.releasing) continue;
+            const width = this.hasTrait(duck, 'chonky') ? 38 : 32;
+            if (Math.abs(x - duck.x) <= width && y >= duck.y - 60 && y <= duck.y + 10) return duck;
+        }
+        return null;
+    }
+
     handleCanvasClick(e) {
         var canvas = this.canvas;
         if (!canvas) return;
@@ -2004,8 +1986,17 @@ class QuackerPond {
         var clickX = (e.clientX - rect.left) / this.scaleX;
         var clickY = (e.clientY - rect.top) / this.scaleY;
 
+        if (this.activeTool === 'camera') {
+            this.photography.capture(clickX, clickY);
+            return;
+        }
+
         if (this.activeTool === 'food' || this.activeTool === 'treat1' || this.activeTool === 'treat2') {
             this.placeFood(this.activeTool, clickX, clickY);
+            return;
+        }
+        if (this.activeTool === 'ball') {
+            this.tossBeachBall(clickX, clickY);
             return;
         }
         if (this.activeTool === 'shovel') {
@@ -2021,21 +2012,17 @@ class QuackerPond {
             this.handleBreedClick(clickX, clickY);
             return;
         }
+        const nest = this.NEST_POS;
+        if (this.incubatingEgg && Math.abs(clickX - nest.x) < 35 && clickY > nest.y - 60 && clickY < nest.y + 18) {
+            this.hatchery.open('peek');
+            return;
+        }
         if (this.isInHatchery(clickX, clickY)) {
-            this.showPurchaseDialog();
+            this.hatchery.open(this.incubatingEgg ? 'peek' : 'pair');
             return;
         }
 
-        var hitRadius = 30;
-        var found = null;
-        for (var i = this.ducks.length - 1; i >= 0; i--) {
-            var d = this.ducks[i];
-            if (d.releasing) continue;
-            var dx = clickX - d.x;
-            var dy = clickY - d.y;
-            if (dx * dx + dy * dy < hitRadius * hitRadius) { found = d; break; }
-        }
-        this.selectedDuck = found;
+        this.selectedDuck = this.duckAt(clickX, clickY);
         this.updateDuckInfoPanel();
     }
 
@@ -2045,6 +2032,12 @@ class QuackerPond {
         if (!this.selectedDuck) { infoEl.classList.remove('visible'); return; }
         infoEl.classList.add('visible');
         var duck = this.selectedDuck;
+        const friendNote = document.getElementById('qp-info-friend-' + this.windowId);
+        if (friendNote) {
+            const friend = this.bestFriendOf(duck);
+            friendNote.hidden = !friend;
+            friendNote.textContent = friend ? 'Usually found with ' + friend.name : '';
+        }
         var nameEl = document.getElementById('qp-info-name-' + this.windowId);
         var colorEl = document.getElementById('qp-info-color-' + this.windowId);
         var hungerBar = document.getElementById('qp-info-hunger-' + this.windowId);
@@ -2092,7 +2085,13 @@ class QuackerPond {
 
     confirmResetPond() {
         this.hideResetDialog();
+        this.photography.reset();
+        this.hatchery.reset();
+        this.flockBook.reset();
+        this.friendships = [];
+        this.friendshipTimer = 0;
         // Wipe everything
+        this.beachBall = null;
         this.ducks = [];
         this.foodItems = [];
         this.messes = [];
@@ -2100,7 +2099,6 @@ class QuackerPond {
         this.selectedDuck = null;
         this.breedMode = false;
         this.breedDuck1 = null;
-        this.breedPairHistory = [];
         this.coins = 500;
         this.lastDailyBonus = null;
         this.stats = { totalHatched: 0, totalSold: 0, totalReleased: 0, totalEarnings: 0 };
@@ -2166,39 +2164,42 @@ class QuackerPond {
     // =========================================
     //  PERSISTENCE (save/load via registry)
     // =========================================
+    savedDuck(d) {
+        return { id:d.id, name:d.name, color:d.color, generation:d.generation, parents:d.parents,
+            traits:d.traits || [], x:Math.round(d.x), y:Math.round(d.y), direction:d.direction,
+            hunger:Math.round(d.hunger * 10) / 10, happiness:Math.round(d.happiness * 10) / 10 };
+    }
+
+    restoreDuck(sd) {
+        var duck = this.spawnDuck(
+            sd.name, sd.color, sd.x, sd.y,
+            sd.generation || 1, sd.parents || null,
+            sd.traits || []
+        );
+        duck.id = sd.id;
+        duck.direction = sd.direction || 'down';
+        // A duck saved on the old map may now be inside the building.
+        duck.y = Math.max(duck.y, this.zones.bounds.y);
+        if (this.isInHatchery(duck.x, duck.y)) {
+            duck.y = this.zones.hatchery.y + this.zones.hatchery.h + 12;
+        }
+        duck.zone = this.isInWater(duck.x, duck.y) ? 'water' : 'land';
+        duck.hunger = (typeof sd.hunger === 'number') ? sd.hunger : 80;
+        duck.happiness = (typeof sd.happiness === 'number') ? sd.happiness : 80;
+    }
+
     async saveState() {
         if (typeof elxaOS === 'undefined' || !elxaOS.registry) return;
         if (!elxaOS.registry.isLoggedIn()) return;
 
-        var duckData = [];
-        for (var i = 0; i < this.ducks.length; i++) {
-            var d = this.ducks[i];
-            if (d.releasing) continue;  // don't save ducks mid-release
-            duckData.push({
-                id: d.id, name: d.name, color: d.color,
-                generation: d.generation, parents: d.parents,
-                traits: d.traits || [],
-                x: Math.round(d.x), y: Math.round(d.y),
-                direction: d.direction, zone: d.zone,
-                hunger: Math.round(d.hunger * 10) / 10,
-                happiness: Math.round(d.happiness * 10) / 10,
-                lastBredAttempt: d.lastBredAttempt || 0
-            });
-        }
-
-        var eggData = null;
-        if (this.incubatingEgg) {
-            eggData = {
-                color: this.incubatingEgg.color,
-                elapsed: this.incubatingEgg.elapsed,
-                parents: this.incubatingEgg.parents || null,
-                generation: this.incubatingEgg.generation || 1,
-                traits: this.incubatingEgg.traits || []
-            };
-        }
-
         var state = {
-            ducks: duckData,
+            ducks: this.ducks.filter(d => !d.releasing).map(d => this.savedDuck(d)),
+            hatcheryYard: this.hatchery.yard.slice(),
+            hatchRecords: { ...this.hatchery.records },
+            hatchedColors: [...this.hatchery.colors],
+            friendships: this.friendships.map(pair => ({ ...pair })),
+            photography: this.photography.savedState(),
+            flockBook: this.flockBook.savedState(),
             coins: this.coins,
             lastDailyBonus: this.lastDailyBonus,
             stats: {
@@ -2208,7 +2209,7 @@ class QuackerPond {
                 totalEarnings: this.stats.totalEarnings
             },
             messes: this.messes.slice(),
-            incubatingEgg: eggData
+            incubatingEgg: this.incubatingEgg ? { ...this.incubatingEgg } : null
         };
 
         try {
@@ -2225,6 +2226,7 @@ class QuackerPond {
         try {
             var state = await elxaOS.registry.getState('quackerPond');
             if (!state || !state.ducks) return false;
+            this.photography.restore(state.photography);
 
             // Restore coins
             if (typeof state.coins === 'number') this.coins = state.coins;
@@ -2245,32 +2247,23 @@ class QuackerPond {
                 this.messes = state.messes;
             }
 
-            // Restore ducks
-            for (var i = 0; i < state.ducks.length; i++) {
-                var sd = state.ducks[i];
-                var duck = this.spawnDuck(
-                    sd.name, sd.color, sd.x, sd.y,
-                    sd.generation || 1, sd.parents || null,
-                    sd.traits || []
-                );
-                duck.id = sd.id;
-                duck.direction = sd.direction || 'down';
-                duck.zone = sd.zone || 'land';
-                duck.hunger = (typeof sd.hunger === 'number') ? sd.hunger : 80;
-                duck.happiness = (typeof sd.happiness === 'number') ? sd.happiness : 80;
-                duck.lastBredAttempt = sd.lastBredAttempt || 0;
-            }
+            for (const duck of state.ducks) this.restoreDuck(duck);
+            this.hatchery.restore(state);
+            this.flockBook.restore(state);
+            const flockIds = new Set([...this.ducks, ...this.hatchery.yard].map(duck => duck.id));
+            this.friendships = (Array.isArray(state.friendships) ? state.friendships : []).filter(pair =>
+                pair && flockIds.has(pair.first) && flockIds.has(pair.second) && pair.first !== pair.second &&
+                Number.isInteger(pair.visits) && pair.visits > 0 && pair.visits <= this.FRIENDSHIP_VISITS);
 
             // Restore incubating egg
             if (state.incubatingEgg) {
-                this.incubatingEgg = {
-                    color: state.incubatingEgg.color,
-                    startTime: performance.now(),
-                    elapsed: state.incubatingEgg.elapsed || 0,
-                    parents: state.incubatingEgg.parents || null,
-                    generation: state.incubatingEgg.generation || 1,
-                    traits: state.incubatingEgg.traits || []
-                };
+                this.incubatingEgg = { elapsed: 0, traits: [], ...state.incubatingEgg };
+                if (!this.incubatingEgg.family && this.incubatingEgg.parents) {
+                    const flock = [...this.ducks, ...this.hatchery.yard];
+                    const parents = this.incubatingEgg.parents.map(id => flock.find(d => d.id === id));
+                    if (parents.length === 2 && parents.every(Boolean)) this.incubatingEgg.family =
+                        parents.map(d => ({ name:d.name, color:d.color, traits:d.traits || [] }));
+                }
             }
 
             this._stateLoaded = true;
@@ -2301,10 +2294,10 @@ class QuackerPond {
         this.incubatingEgg = null;
         this.breedMode = false;
         this.breedDuck1 = null;
-        this.breedPairHistory = [];
         this._pendingSellDuck = null;
         this._pendingReleaseDuck = null;
         this.canvas = null;
         this.ctx = null;
+        this.beachBall = null;
     }
 }

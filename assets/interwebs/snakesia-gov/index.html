@@ -456,9 +456,63 @@
             <button onclick="showPage('home')" class="snakesia-breadcrumb-link">Home</button> > <button onclick="showPage('tourism')" class="snakesia-breadcrumb-link">Tourism</button> > Mansion Tours
         </div>
 
+        <section class="rita-tour" aria-labelledby="rita-tour-title">
+            <div class="rita-tour-cover">
+                <span class="rita-tour-label">Official visitor brochure</span>
+                <h2 id="rita-tour-title">Snake-E Mansion</h2>
+                <p>A tour of the house and grounds with Rita Marway</p>
+            </div>
+            <div class="rita-tour-controls">
+                <label for="rita-tour-ticket">Tour ticket</label>
+                <select id="rita-tour-ticket">
+                    <option value="standard" data-price="100" data-stops="house garden">Standard Tour</option>
+                    <option value="tech" data-price="150" data-stops="house garden lab">Tech Tour</option>
+                    <option value="vip" data-price="200" data-stops="house garden lab garage">VIP Experience</option>
+                    <option value="gaming" data-price="160" data-stops="house garden gaming">Gaming Experience</option>
+                </select>
+                <span class="rita-tour-price"></span>
+            </div>
+            <div class="rita-tour-spread">
+                <div class="rita-tour-plate"><img decoding="async" alt=""></div>
+                <div class="rita-tour-entry" aria-live="polite">
+                    <span class="rita-tour-label" data-tour-position></span>
+                    <section data-stop="house" data-label="Main floor" data-alt="Mansion entrance at the end of a tree-lined path" hidden>
+                        <h3>Meet at the mansion</h3>
+                        <p>Follow the front walk to the main entrance. Rita meets each group here before opening the house for the tour.</p>
+                        <blockquote>“If you can still see the Denali parking sign, come a little farther up the path. Yes, the Denalis get their own lot.”<cite>Rita Marway, tour guide</cite></blockquote>
+                    </section>
+                    <section data-stop="garden" data-label="Garden" data-alt="Staked tomato plants beside a stone path leading to the mansion greenhouse" hidden>
+                        <h3>Mrs. Snake-E’s garden</h3>
+                        <p>Beyond the main floor, the path opens onto Mrs. Snake-E’s garden. Her prize tomatoes grow with the help of an ElxaOS-powered irrigation system.</p>
+                        <blockquote>“She sometimes joins my afternoon group. Ask her how the watering works. If you ask about the tomatoes first, we’ll be here till tea.”<cite>Rita Marway, tour guide</cite></blockquote>
+                    </section>
+                    <section data-stop="lab" data-label="Computer collection" data-alt="A beige desktop PC and deep CRT monitor on a wooden desk beside a mullioned window" hidden>
+                        <h3>Inside the ElxaOS lab</h3>
+                        <p>The Tech and VIP tours visit the vintage computer collection, including Mr. Snake-E’s first PC setup.</p>
+                        <blockquote>“See the space behind the monitor? Those old screens needed nearly the whole desk. We have to look around the side to see the back.”<cite>Rita Marway, tour guide</cite></blockquote>
+                    </section>
+                    <section data-stop="garage" data-label="Denali garage" data-alt="A polished black Denali inside the mansion’s carriage-house garage" hidden>
+                        <h3>Mr. Snake-E’s garage</h3>
+                        <p>The VIP route includes a guided look at Mr. Snake-E’s personal Denali collection. Mrs. Snake-E’s homemade cookies are included with the ticket.</p>
+                        <blockquote>“Hands behind your back for this bit, please. He can spot a thumbprint on that door from the other end of the garage.”<cite>Rita Marway, tour guide</cite></blockquote>
+                    </section>
+                    <section data-stop="gaming" data-label="Gaming room" data-alt="Remi’s gaming chair facing a bank of illuminated monitors" hidden>
+                        <h3>Remi’s gaming room</h3>
+                        <p>On Saturday evenings, Remi opens his gaming room for a RemiCraft server demonstration and a look at his YouTube setup.</p>
+                        <blockquote>“I’ll let Remi take over here. He knows which screen you should look at, and I’ve pointed to the wrong one twice.”<cite>Rita Marway, tour guide</cite></blockquote>
+                    </section>
+                </div>
+            </div>
+            <nav class="rita-tour-route" aria-label="Stops on your tour"></nav>
+            <details><summary>Tour times &amp; visitor information</summary>
+                <p>Tuesday through Saturday, tours leave at 10 AM, 2 PM and 6 PM (VIP sunset tour). Remi’s gaming tour leaves Saturdays at 7 PM. All times are Snakesia Standard Time.</p>
+                <p>All routes include the main floor, a garden view and the gift shop. Photography is welcome in designated areas. Denalis use the premium lot. All other vehicles use the secondary lot.</p>
+            </details>
+        </section>
+
         <div class="mansion-content">
             <div class="vip-notice">
-                <span class="blink">⭐ NOW BOOKING: Spring 2025 Tours ⭐</span>
+                <span class="blink">⭐ NOW BOOKING: <span data-gov-year></span> Tours ⭐</span>
             </div>
 
             <div class="mansion-highlight">
@@ -640,7 +694,7 @@
 
                     <!-- Snakesia country label -->
                     <text x="200" y="200" text-anchor="middle" font-size="22" fill="#1a5a1a" font-family="Georgia, serif" font-weight="bold" letter-spacing="4" opacity="0.7">SNAKESIA</text>
-                    <text x="200" y="218" text-anchor="middle" font-size="9" fill="#2a6a2a" font-style="italic">Est. 1999 · "Innovation Grows Here"</text>
+                    <text x="200" y="218" text-anchor="middle" font-size="9" fill="#2a6a2a" font-style="italic"><tspan data-gov-year></tspan> edition · "Innovation Grows Here"</text>
 
                     <!-- ======= ROADS ======= -->
                     <!-- Denali Highway (main road - thick, dashed center line) -->
@@ -837,7 +891,7 @@
     </div>
 
     <footer class="snakesia-footer">
-        <p>© 2025 Government of Snakesia • Best viewed in Snoogle Browser</p>
+        <p>© <span data-gov-year></span> Government of Snakesia • Best viewed in Snoogle Browser</p>
         <p>Map renders best in ElxaOS • Official Seal of Snakesia</p>
         <p>Last updated by Rita with help from ElxaTechie</p>
         <p><small>Sus activity monitored by Pushing Cat • Report belly button incidents immediately</small></p>
@@ -868,6 +922,46 @@
                 navButtons[i].classList.remove('snakesia-nav-active');
             }
             document.getElementById('nav-' + pageId).classList.add('snakesia-nav-active');
+            if (pageId === 'mansion') initRitaTour(document.querySelector('#page-mansion .rita-tour'));
+        }
+
+
+        function initRitaTour(tour) {
+            const ticket = tour.querySelector('select');
+            const route = tour.querySelector('.rita-tour-route');
+            if (route.childElementCount) return;
+            const image = tour.querySelector('img');
+            const stops = new Map(Array.from(tour.querySelectorAll('[data-stop]'), stop => [stop.dataset.stop, stop]));
+
+            function showStop(key) {
+                const selected = stops.get(key);
+                for (const stop of stops.values()) stop.hidden = stop !== selected;
+                image.alt = selected.dataset.alt;
+                image.src = './assets/interwebs/snakesia-gov/mansion-tour/' + key + '.webp';
+                const buttons = Array.from(route.children);
+                const index = buttons.findIndex(button => button.dataset.key === key);
+                buttons.forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
+                tour.querySelector('[data-tour-position]').textContent = 'Stop ' + (index + 1) + ' of ' + buttons.length;
+            }
+
+            function selectTicket() {
+                const option = ticket.selectedOptions[0];
+                const keys = option.dataset.stops.split(' ');
+                const price = Number(option.dataset.price);
+                tour.querySelector('.rita-tour-price').textContent = price + ' snakes · $' + price / 2 + ' USD';
+                route.replaceChildren(...keys.map(key => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.dataset.key = key;
+                    button.textContent = stops.get(key).dataset.label;
+                    button.onclick = () => showStop(key);
+                    return button;
+                }));
+                showStop(keys[0]);
+            }
+
+            ticket.addEventListener('change', selectTicket);
+            selectTicket();
         }
 
         // Currency converter
@@ -1011,6 +1105,14 @@
 
         function downloadMap() {
             alert('Map download initiated! Check your ElxaOS Downloads folder (Rita made sure it works perfectly)');
+        }
+
+        document.querySelectorAll('[data-gov-year]').forEach(label => {
+            label.textContent = new Date().getFullYear();
+        });
+
+        if (window.elxaOS?.programs?.browser?.currentUrl?.split('#')[0] === 'snakesia.gov.ex/mansion') {
+            showPage('mansion');
         }
 
         // Initialize everything

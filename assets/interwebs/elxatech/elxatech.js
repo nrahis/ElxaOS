@@ -13,14 +13,6 @@ var ElxaTechStore = (function() {
 
     // ===== HELPERS =====
 
-    function mdi(name) {
-        return '<span class="mdi mdi-' + name + '"></span>';
-    }
-
-    function snakes(amount) {
-        return '\u00A7' + amount.toLocaleString();
-    }
-
     function _inventoryReady() {
         return typeof elxaOS !== 'undefined' && elxaOS.inventoryService &&
                typeof elxaOS.inventoryService.addItems === 'function';
@@ -47,248 +39,138 @@ var ElxaTechStore = (function() {
     // ===== NAVIGATION =====
 
     function navigate(view, data) {
-        _view = view;
-        var container = document.getElementById('etContent');
+        const container = document.getElementById('etContent');
         if (!container) return;
-
-        // Update nav active state
-        var navBtns = document.querySelectorAll('.et-nav-btn');
-        for (var i = 0; i < navBtns.length; i++) {
-            navBtns[i].classList.remove('et-nav-active');
-        }
-
+        _view = view;
+        let categoryId;
         switch (view) {
             case 'home':
-                var homeBtn = document.getElementById('etNavHome');
-                if (homeBtn) homeBtn.classList.add('et-nav-active');
                 renderHome(container);
                 break;
             case 'category':
-                _currentCategory = data;
-                var catBtn = document.getElementById('etNavCat-' + data);
-                if (catBtn) catBtn.classList.add('et-nav-active');
+                _currentCategory = categoryId = data;
                 renderCategory(container, data);
                 break;
             case 'detail':
                 _currentProductId = data;
+                categoryId = ELXATECH_PRODUCTS.find(product => product.id === data)?.category;
                 renderDetail(container, data);
                 break;
             case 'mydevices':
-                var devBtn = document.getElementById('etNavDevices');
-                if (devBtn) devBtn.classList.add('et-nav-active');
                 renderMyDevices(container);
                 break;
         }
-        // Scroll to top
-        container.scrollTop = 0;
+        const root = container.closest('.et-root');
+        for (const button of root.querySelectorAll('.et-header button')) {
+            const active = categoryId ? button.dataset.cat === categoryId : button.dataset.action === view;
+            if (active) button.setAttribute('aria-current', 'page');
+            else button.removeAttribute('aria-current');
+        }
+        const page = root.closest('.browser-page') || document.scrollingElement;
+        if (page) page.scrollTop = 0;
     }
 
-    // ===== RENDER: HOME =====
+    const imageBase = './assets/interwebs/elxatech/';
 
     function renderHome(container) {
-        var hero = ELXATECH_PRODUCTS.find(function(p) { return p.badge === 'New' && p.category === 'phones'; });
-        if (!hero) hero = ELXATECH_PRODUCTS[0];
-
-        var html = '';
-
-        // Hero section
-        html += '<div class="et-hero" data-action="detail" data-id="' + hero.id + '">';
-        html += '  <div class="et-hero-text">';
-        html += '    <div class="et-hero-label">Just Released</div>';
-        html += '    <h1 class="et-hero-title">' + hero.name + '</h1>';
-        html += '    <p class="et-hero-tagline">' + hero.tagline + '</p>';
-        html += '    <div class="et-hero-price">Starting at ' + hero.priceDisplay + '</div>';
-        html += '    <button class="et-btn et-btn-primary" data-action="detail" data-id="' + hero.id + '">Learn More ' + mdi('arrow-right') + '</button>';
-        html += '  </div>';
-        html += '  <div class="et-hero-image">';
-        html += '    <img src="./assets/interwebs/elxatech/' + hero.image + '" alt="' + hero.name + '" />';
-        html += '  </div>';
-        html += '</div>';
-
-        // Announcement bar
-        html += '<div class="et-announcement">';
-        html += '  ' + mdi('cellphone-arrow-down') + ' <strong>ElxaOS 5</strong> is here — faster, smoother, and now with built-in ExWeb AI assistant. Free update for all ElxaCorp devices.';
-        html += '</div>';
-
-        // Category grid
-        html += '<div class="et-section-title">Shop by Category</div>';
-        html += '<div class="et-category-grid">';
-        for (var i = 0; i < ELXATECH_CATEGORIES.length; i++) {
-            var cat = ELXATECH_CATEGORIES[i];
-            // Pick a mid-tier product image for category card
-            var catProducts = ELXATECH_PRODUCTS.filter(function(p) { return p.category === cat.id; });
-            var showcase = catProducts.find(function(p) { return p.tier === 'mid'; }) || catProducts[0];
-            html += '<div class="et-category-card" data-action="category" data-cat="' + cat.id + '">';
-            html += '  <div class="et-category-card-img">';
-            html += '    <img src="./assets/interwebs/elxatech/' + showcase.image + '" alt="' + cat.name + '" />';
-            html += '  </div>';
-            html += '  <div class="et-category-card-info">';
-            html += '    <span class="mdi ' + cat.icon + '"></span>';
-            html += '    <strong>' + cat.name + '</strong>';
-            html += '    <span class="et-category-tagline">' + cat.tagline + '</span>';
-            html += '  </div>';
-            html += '</div>';
-        }
-        html += '</div>';
-
-        container.innerHTML = html;
+        const hero = ELXATECH_PRODUCTS.find(product => product.id === 'elxaphone-6-pro');
+        const families = ELXATECH_CATEGORIES.map(category => {
+            const models = ELXATECH_PRODUCTS.filter(product => product.category === category.id);
+            const featured = models.find(product => product.tier === 'mid') || models[0];
+            const lowest = models.reduce((a, b) => a.price < b.price ? a : b);
+            return `<button class="et-family" data-action="category" data-cat="${category.id}">
+                <img src="${imageBase}${featured.thumbnail}" alt="" loading="lazy" decoding="async">
+                <span class="et-family-name">${category.name}<span aria-hidden="true">↗</span></span>
+                <span class="et-start">From ${lowest.priceDisplay}</span>
+            </button>`;
+        }).join('');
+        container.innerHTML = `<section class="et-launch">
+            <div class="et-launch-copy">
+                <h1>${hero.name}</h1>
+                <p>A 108 MP triple camera and a 120 Hz OLED display, powered by the ${hero.specs.chip} chip.</p>
+                <span class="et-launch-price">${hero.priceDisplay}</span>
+                <button class="et-btn et-launch-btn" data-action="detail" data-id="${hero.id}">Explore 6 Pro <span aria-hidden="true">→</span></button>
+            </div>
+            <img class="et-launch-art" src="${imageBase}images/phone-6-pro-launch.webp" alt="Champagne ElxaPhone 6 Pro shown from the front and back">
+        </section>
+        <section class="et-lineup"><h2>Shop the lineup</h2><div class="et-families">${families}</div></section>`;
     }
 
-    // ===== RENDER: CATEGORY =====
+    function breadcrumb(current, category) {
+        const parent = category ? `<button data-action="category" data-cat="${category.id}">${category.name}</button><i aria-hidden="true">/</i>` : '';
+        return `<nav class="et-breadcrumb" aria-label="Breadcrumb"><button data-action="home">Store</button><i aria-hidden="true">/</i>${parent}<span>${current}</span></nav>`;
+    }
+
+    function productCard(product, owned) {
+        const spec = product.specs;
+        const highlights = [spec.chip || spec.driver, spec.storage || spec.battery].join(' · ');
+        return `<button class="et-product-card" data-action="detail" data-id="${product.id}">
+            <img src="${imageBase}${product.thumbnail}" loading="lazy" decoding="async" alt="">
+            <span class="et-card-content">
+                ${owned || product.badge ? `<span class="et-badge">${owned ? 'Owned' : product.badge}</span>` : ''}
+                <strong>${product.name}</strong>
+                <span class="et-highlights">${highlights}</span>
+                <span class="et-card-bottom"><b>${product.priceDisplay}</b><span aria-hidden="true">→</span></span>
+            </span>
+        </button>`;
+    }
 
     function renderCategory(container, categoryId) {
-        var cat = ELXATECH_CATEGORIES.find(function(c) { return c.id === categoryId; });
-        if (!cat) { navigate('home'); return; }
-
-        var products = ELXATECH_PRODUCTS.filter(function(p) { return p.category === categoryId; });
-
-        var html = '';
-        html += '<div class="et-breadcrumb">';
-        html += '  <span class="et-breadcrumb-link" data-action="home">Home</span>';
-        html += '  <span class="mdi mdi-chevron-right"></span>';
-        html += '  <span>' + cat.name + '</span>';
-        html += '</div>';
-
-        html += '<div class="et-section-title">' + mdi(cat.icon) + ' ' + cat.name + '</div>';
-        html += '<p class="et-section-subtitle">' + cat.tagline + '</p>';
-
-        html += '<div class="et-product-grid">';
-        for (var i = 0; i < products.length; i++) {
-            var p = products[i];
-            var owned = _ownsProduct(p.id);
-            html += '<div class="et-product-card" data-action="detail" data-id="' + p.id + '">';
-            if (p.badge) {
-                html += '<div class="et-badge et-badge-' + p.badge.toLowerCase() + '">' + p.badge + '</div>';
-            }
-            if (owned) {
-                html += '<div class="et-badge et-badge-owned">' + mdi('check-circle') + ' Owned</div>';
-            }
-            html += '  <div class="et-product-card-img">';
-            html += '    <img src="./assets/interwebs/elxatech/' + p.image + '" alt="' + p.name + '" />';
-            html += '  </div>';
-            html += '  <div class="et-product-card-info">';
-            html += '    <div class="et-product-card-name">' + p.name + '</div>';
-            html += '    <div class="et-product-card-tagline">' + p.tagline + '</div>';
-            html += '    <div class="et-product-card-price">' + p.priceDisplay + '</div>';
-            html += '  </div>';
-            html += '</div>';
-        }
-        html += '</div>';
-
-        container.innerHTML = html;
+        const category = ELXATECH_CATEGORIES.find(c => c.id === categoryId);
+        if (!category) { navigate('home'); return; }
+        const models = ELXATECH_PRODUCTS.filter(product => product.category === categoryId);
+        const owned = new Set(_getOwnedProducts().map(item => item.itemId));
+        container.innerHTML = breadcrumb(category.name) + `<h1 class="et-title">${category.name}</h1>
+            <div class="et-product-grid">${models.map(product => productCard(product, owned.has(product.id))).join('')}</div>`;
     }
-
-    // ===== RENDER: PRODUCT DETAIL =====
 
     function renderDetail(container, productId) {
-        var product = ELXATECH_PRODUCTS.find(function(p) { return p.id === productId; });
+        const product = ELXATECH_PRODUCTS.find(p => p.id === productId);
         if (!product) { navigate('home'); return; }
-
-        var cat = ELXATECH_CATEGORIES.find(function(c) { return c.id === product.category; });
-        var owned = _ownsProduct(product.id);
-
-        var html = '';
-        html += '<div class="et-breadcrumb">';
-        html += '  <span class="et-breadcrumb-link" data-action="home">Home</span>';
-        html += '  <span class="mdi mdi-chevron-right"></span>';
-        if (cat) {
-            html += '  <span class="et-breadcrumb-link" data-action="category" data-cat="' + cat.id + '">' + cat.name + '</span>';
-            html += '  <span class="mdi mdi-chevron-right"></span>';
-        }
-        html += '  <span>' + product.name + '</span>';
-        html += '</div>';
-
-        html += '<div class="et-detail">';
-        html += '  <div class="et-detail-image">';
-        html += '    <img src="./assets/interwebs/elxatech/' + product.image + '" alt="' + product.name + '" />';
-        html += '  </div>';
-        html += '  <div class="et-detail-info">';
-        if (product.badge) {
-            html += '    <div class="et-badge et-badge-' + product.badge.toLowerCase() + '">' + product.badge + '</div>';
-        }
-        html += '    <h1 class="et-detail-name">' + product.name + '</h1>';
-        html += '    <p class="et-detail-tagline">' + product.tagline + '</p>';
-        html += '    <div class="et-detail-price">' + product.priceDisplay + '</div>';
-        html += '    <p class="et-detail-desc">' + product.description + '</p>';
-
-        // Specs table
-        html += '    <div class="et-specs">';
-        html += '      <div class="et-specs-title">' + mdi('format-list-bulleted') + ' Specifications</div>';
-        var specKeys = Object.keys(product.specs);
-        for (var i = 0; i < specKeys.length; i++) {
-            var key = specKeys[i];
-            var label = key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1');
-            html += '      <div class="et-spec-row">';
-            html += '        <span class="et-spec-label">' + label + '</span>';
-            html += '        <span class="et-spec-value">' + product.specs[key] + '</span>';
-            html += '      </div>';
-        }
-        html += '    </div>';
-
-        // Buy / owned button
-        if (owned) {
-            html += '    <button class="et-btn et-btn-owned" disabled>' + mdi('check-circle') + ' You own this device</button>';
-        } else {
-            html += '    <button class="et-btn et-btn-buy" data-action="buy" data-id="' + product.id + '">';
-            html += '      ' + mdi('cart') + ' Buy Now \u2014 ' + product.priceDisplay;
-            html += '    </button>';
-        }
-
-        html += '  </div>';
-        html += '</div>';
-
-        container.innerHTML = html;
+        const category = ELXATECH_CATEGORIES.find(c => c.id === product.category);
+        const specLabels = { os: 'Operating system', anc: 'Noise cancellation' };
+        const specs = Object.entries(product.specs).map(([key, value]) => {
+            const label = specLabels[key] || key[0].toUpperCase() + key.slice(1);
+            return `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+        }).join('');
+        const buy = _ownsProduct(product.id)
+            ? '<button class="et-btn" disabled>You own this device</button>'
+            : `<button class="et-btn" data-action="buy" data-id="${product.id}">Buy now</button>`;
+        container.innerHTML = breadcrumb(product.name, category) + `
+            <section class="et-detail">
+                <img src="${imageBase}${product.image}" alt="${product.name}" decoding="async">
+                <div class="et-detail-copy">
+                    ${product.badge ? `<span class="et-badge">${product.badge}</span>` : ''}
+                    <h1 class="et-title">${product.name}</h1>
+                    <p>${product.description}</p>
+                    <div class="et-purchase"><strong>${product.priceDisplay}</strong>${buy}</div>
+                </div>
+            </section><section class="et-specs"><h2>Technical specifications</h2><dl>${specs}</dl></section>`;
     }
-
-    // ===== RENDER: MY DEVICES =====
 
     function renderMyDevices(container) {
-        var owned = _getOwnedProducts();
-
-        var html = '';
-        html += '<div class="et-breadcrumb">';
-        html += '  <span class="et-breadcrumb-link" data-action="home">Home</span>';
-        html += '  <span class="mdi mdi-chevron-right"></span>';
-        html += '  <span>My Devices</span>';
-        html += '</div>';
-
-        html += '<div class="et-section-title">' + mdi('devices') + ' My Devices</div>';
-
-        if (owned.length === 0) {
-            html += '<div class="et-empty">';
-            html += '  <span class="mdi mdi-package-variant"></span>';
-            html += '  <p>You don\'t own any ElxaCorp devices yet.</p>';
-            html += '  <button class="et-btn et-btn-primary" data-action="home">Start Shopping</button>';
-            html += '</div>';
-        } else {
-            html += '<div class="et-product-grid">';
-            for (var i = 0; i < owned.length; i++) {
-                var item = owned[i];
-                // Try to find matching catalog product for image/details
-                var catalogProduct = ELXATECH_PRODUCTS.find(function(p) { return p.id === item.itemId; });
-                var imgSrc = catalogProduct ? './assets/interwebs/elxatech/' + catalogProduct.image : '';
-                var itemName = item.name || (catalogProduct ? catalogProduct.name : 'Unknown Device');
-
-                html += '<div class="et-product-card et-owned-card">';
-                html += '  <div class="et-badge et-badge-owned">' + mdi('check-circle') + ' Owned</div>';
-                if (imgSrc) {
-                    html += '  <div class="et-product-card-img">';
-                    html += '    <img src="' + imgSrc + '" alt="' + itemName + '" />';
-                    html += '  </div>';
-                }
-                html += '  <div class="et-product-card-info">';
-                html += '    <div class="et-product-card-name">' + itemName + '</div>';
-                if (catalogProduct) {
-                    html += '    <div class="et-product-card-tagline">' + catalogProduct.tagline + '</div>';
-                }
-                html += '  </div>';
-                html += '</div>';
-            }
-            html += '</div>';
+        const items = _getOwnedProducts();
+        container.innerHTML = breadcrumb('My devices') + '<h1 class="et-title">My devices</h1>';
+        if (!items.length) {
+            container.insertAdjacentHTML('beforeend', `<div class="et-empty"><p>Your ElxaTech purchases will appear here.</p>
+                <button class="et-btn" data-action="home">Browse the store</button></div>`);
+            return;
         }
-
-        container.innerHTML = html;
+        const grid = document.createElement('div');
+        grid.className = 'et-product-grid';
+        for (const item of items) {
+            const model = ELXATECH_PRODUCTS.find(p => p.id === item.itemId);
+            if (model) grid.insertAdjacentHTML('beforeend', productCard(model, true));
+            else {
+                const legacy = document.createElement('div');
+                legacy.className = 'et-legacy-device';
+                legacy.textContent = item.name || 'Unknown device';
+                grid.append(legacy);
+            }
+        }
+        container.append(grid);
     }
+
 
     // ===== PURCHASE FLOW =====
 
@@ -310,6 +192,7 @@ var ElxaTechStore = (function() {
         purchaseProduct({
             name: product.name,
             price: product.priceDisplay,
+            priceValue: product.price,
             description: product.tagline
         });
     }
@@ -327,7 +210,7 @@ var ElxaTechStore = (function() {
                             subcategory: 'electronics',
                             unitPrice: product.price,
                             brand: 'ElxaCorp',
-                            giftable: false,
+                            giftable: true,
                             image: product.image
                         }, 1);
                         console.log('[ElxaTech] Added to inventory:', product.name);
@@ -403,8 +286,9 @@ var ElxaTechStore = (function() {
         // Event delegation on root
         root.addEventListener('click', _handleClick);
 
-        // Render home page
-        navigate('home');
+        const productId = document.currentScript?.snoogleProduct;
+        if (ELXATECH_PRODUCTS.some(product => product.id === productId)) navigate('detail', productId);
+        else navigate('home');
     }
 
     // Auto-init

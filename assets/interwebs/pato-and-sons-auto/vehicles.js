@@ -149,7 +149,7 @@ var PATO_VEHICLES = [
         type: "Camper Van",
         year: 2008,
         mileage: 112000,
-        color: "Sky blue and cream",
+        color: "Candy pink and lilac",
         engine: "4-cylinder, 2.0L",
         features: ["Fold-out bed in the back", "Mini cooler built into the dash", "Roof rack for adventure gear", "Curtains on all windows (very cozy)"],
         description: "Oh MAN, you gotta see this one. It's a CAMPER. A real honest-to-goodness camper van! She's got personality for DAYS — look at that color! The previous owner was a traveling musician who drove this beauty up and down the Snakesian coast. There's a fold-out bed in the back, a little cooler, and enough room to live your best road trip life. Is she fast? No. Does she corner well? Absolutely not. But does she make you SMILE? Every single time. You're gonna LOVE this one.",

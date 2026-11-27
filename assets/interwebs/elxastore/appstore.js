@@ -4,7 +4,7 @@
 // =======================================
 (function() {
     'use strict';
-    const pageTimers = document.currentScript?.snoogleTimers || window;
+    const formatSnakes = value => '§' + (value * 2).toFixed(2);
 
     // ===== MDI HELPER =====
     function mdi(name) {
@@ -37,6 +37,8 @@
         currentView: 'store',
         currentCategory: 'all',
         searchQuery: '',
+        libraryQuery: '',
+        libraryFilter: 'all',
         _currentDetailId: null,
 
         // ===== INIT =====
@@ -44,6 +46,15 @@
             this.renderStore();
             this.renderWallet();
             this._bindSearch();
+            const library = document.getElementById('esLibraryView');
+            library.addEventListener('click', event => this._onLibraryClick(event));
+            library.addEventListener('keydown', event => {
+                const menu = library.querySelector('details[open]');
+                if (event.key === 'Escape' && menu) {
+                    menu.open = false;
+                    menu.querySelector('summary').focus();
+                }
+            });
         },
 
         // ===== SERVICE HELPERS =====
@@ -76,8 +87,7 @@
             if (!el) return;
             var balance = this.getWalletBalance();
             if (balance !== null) {
-                var snakes = (balance * 2).toFixed(2);
-                el.innerHTML = mdi('wallet') + ' <span class="es-wallet-amount">' + snakes + ' snakes</span>';
+                el.textContent = 'Wallet · ' + formatSnakes(balance);
                 el.style.display = 'flex';
             } else {
                 el.style.display = 'none';
@@ -166,6 +176,10 @@
             this.renderDetail(appId);
         },
         _setActiveNav: function(view) {
+            const search = document.getElementById('esSearch');
+            search.value = view === 'library' ? this.libraryQuery : this.searchQuery;
+            search.placeholder = view === 'library' ? 'Search my apps' : 'Search apps';
+            search.setAttribute('aria-label', search.placeholder);
             var links = document.querySelectorAll('.es-nav-link');
             links.forEach(function(l) {
                 l.classList.toggle('active', l.dataset.view === view);
@@ -178,8 +192,13 @@
             var input = document.getElementById('esSearch');
             if (!input) return;
             input.addEventListener('input', function() {
-                self.searchQuery = this.value;
-                if (self.currentView === 'store') self.renderStore();
+                if (self.currentView === 'library') {
+                    self.libraryQuery = this.value;
+                    self.showLibrary();
+                } else {
+                    self.searchQuery = this.value;
+                    self.showStore();
+                }
             });
         },
 
@@ -191,15 +210,21 @@
             var comingSoon = this.getComingSoon();
             var html = '';
 
-            // Category pills
-            html += '<div class="es-categories">';
-            for (var i = 0; i < CATEGORIES.length; i++) {
-                var cat = CATEGORIES[i];
-                var active = this.currentCategory === cat.id ? ' active' : '';
-                html += '<button class="es-cat-pill' + active + '" data-cat="' + cat.id + '">' +
-                    mdiRaw(cat.icon) + ' ' + cat.label + '</button>';
+            const featured = this.getApp('pixel-studio');
+            if (featured && this.currentCategory === 'all' && !this.searchQuery) {
+                html += `<div class="es-feature">
+                    <img class="es-feature-art" src="./assets/interwebs/elxastore/pixel-studio-feature.webp" alt="">
+                    <div class="es-feature-copy"><span>Featured app</span>
+                    <h1>${featured.name}</h1><p>Draw your own pixel-art wallpaper.</p>
+                    <button type="button" class="es-feature-link" data-id="${featured.id}">View app</button></div>
+                </div>`;
             }
-            html += '</div>';
+            const categories = CATEGORIES.filter(cat => cat.id === 'all' ||
+                [...this.getCatalog(), ...comingSoon].some(app => app.category === cat.id));
+            html += `<div class="es-browse-tools"><h2>${this.searchQuery ? 'Search results' : 'Apps'}</h2>
+                <select class="es-category-select" aria-label="Filter apps by category">
+                ${categories.map(cat => `<option value="${cat.id}" ${this.currentCategory === cat.id ? 'selected' : ''}>${cat.label}</option>`).join('')}
+                </select></div>`;
 
             // App grid
             if (apps.length > 0) {
@@ -208,13 +233,13 @@
                 var paid = apps.filter(function(a) { return a.price > 0; });
 
                 if (free.length > 0) {
-                    html += '<div class="es-section-header">' + mdi('download') + ' Free Apps</div>';
+                    html += '<div class="es-section-header">Free apps</div>';
                     html += '<div class="es-app-grid">';
                     for (var j = 0; j < free.length; j++) html += this._renderCard(free[j]);
                     html += '</div>';
                 }
                 if (paid.length > 0) {
-                    html += '<div class="es-section-header">' + mdi('star') + ' Premium Apps</div>';
+                    html += '<div class="es-section-header">Paid apps</div>';
                     html += '<div class="es-app-grid">';
                     for (var k = 0; k < paid.length; k++) html += this._renderCard(paid[k]);
                     html += '</div>';
@@ -227,7 +252,7 @@
 
             // Coming Soon
             if (this.currentCategory === 'all' && !this.searchQuery && comingSoon.length > 0) {
-                html += '<div class="es-section-header">' + mdi('clock-outline') + ' Coming Soon</div>';
+                html += '<div class="es-section-header">Coming soon</div>';
                 html += '<div class="es-app-grid">';
                 for (var m = 0; m < comingSoon.length; m++) {
                     html += this._renderComingSoonCard(comingSoon[m]);
@@ -237,7 +262,7 @@
                 // Show coming soon in empty categories too
                 var catCS = comingSoon.filter(function(c) { return c.category === store.currentCategory; });
                 if (catCS.length > 0) {
-                    html += '<div class="es-section-header">' + mdi('clock-outline') + ' Coming Soon</div>';
+                    html += '<div class="es-section-header">Coming soon</div>';
                     html += '<div class="es-app-grid">';
                     for (var n = 0; n < catCS.length; n++) {
                         html += this._renderComingSoonCard(catCS[n]);
@@ -248,17 +273,15 @@
 
             container.innerHTML = html;
 
-            // Bind category pills
             var self = this;
-            container.querySelectorAll('.es-cat-pill').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    self.currentCategory = this.dataset.cat;
-                    self.renderStore();
-                });
-            });
+            container.querySelector('.es-category-select').onchange = event => {
+                this.currentCategory = event.target.value;
+                this.renderStore();
+                container.querySelector('.es-category-select').focus({ preventScroll: true });
+            };
 
             // Bind card clicks
-            container.querySelectorAll('.es-app-card[data-id]').forEach(function(card) {
+            container.querySelectorAll('button[data-id]').forEach(function(card) {
                 card.addEventListener('click', function() {
                     var id = this.dataset.id;
                     if (id) self.showDetail(id);
@@ -268,40 +291,21 @@
 
         _renderCard: function(app) {
             var status = this.getOwnershipStatus(app.id);
-            var statusBadge = '';
-            if (status === 'installed') {
-                statusBadge = '<span class="es-badge es-badge-installed">' + mdi('check-circle') + ' Installed</span>';
-            }
-
-            var priceTag = app.price === 0
-                ? '<span class="es-price es-price-free">Free</span>'
-                : '<span class="es-price">' + (app.price * 2).toFixed(2) + ' §</span>';
-
-            var stars = this._renderStars(app.rating);
-
-            return '<div class="es-app-card" data-id="' + app.id + '">' +
-                '<div class="es-card-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' +
-                    appIcon(app) +
-                '</div>' +
-                '<div class="es-card-info">' +
-                    '<div class="es-card-name">' + app.name + statusBadge + '</div>' +
-                    '<div class="es-card-author">' + app.author + '</div>' +
-                    '<div class="es-card-desc">' + app.shortDesc + '</div>' +
-                    '<div class="es-card-footer">' +
-                        '<div class="es-card-rating">' + stars + ' <span class="es-card-review-count">(' + app.reviewCount + ')</span></div>' +
-                        priceTag +
-                    '</div>' +
-                '</div>' +
-            '</div>';
+            const price = status === 'installed' ? 'Installed' : status === 'owned' ? 'Owned' : app.price ? formatSnakes(app.price) : 'Free';
+            return `<button type="button" class="es-app-card" data-id="${app.id}">
+                <span class="es-card-icon">${appIcon(app)}</span>
+                <span class="es-card-info"><strong class="es-card-name">${app.name}</strong>
+                <span class="es-card-meta">${app.category} · ${app.rating.toFixed(1)} <span aria-label="stars">★</span></span>
+                <span class="es-price">${price}</span></span></button>`;
         },
 
         _renderComingSoonCard: function(app) {
             return '<div class="es-app-card es-coming-soon">' +
-                '<div class="es-card-icon" style="background:' + (app.heroColor || '#666') + '">' +
+                '<div class="es-card-icon" style="--es-app-color:' + (app.heroColor || '#666') + '">' +
                     appIcon(app) +
                 '</div>' +
                 '<div class="es-card-info">' +
-                    '<div class="es-card-name">' + app.name + ' <span class="es-badge es-badge-soon">' + mdi('clock-outline') + ' Coming Soon</span></div>' +
+                    '<div class="es-card-name">' + app.name + ' <span class="es-badge es-badge-soon">' + '' + 'Coming soon</span></div>' +
                     '<div class="es-card-author">' + app.author + '</div>' +
                     '<div class="es-card-desc">' + app.shortDesc + '</div>' +
                 '</div>' +
@@ -330,10 +334,10 @@
 
             var html = '';
             // Back button
-            html += '<button class="es-back-btn" id="esBackBtn">' + mdi('arrow-left') + ' Back to Store</button>';
+            html += '<button class="es-back-btn" id="esBackBtn">' + mdi('arrow-left') + (this.currentView === 'library' ? ' Back to My apps' : ' Back to Store') + '</button>';
 
             // Hero
-            html += '<div class="es-detail-hero" style="background:' + (app.heroColor || '#1a73e8') + '">' +
+            html += '<div class="es-detail-hero" style="--es-app-color:' + (app.heroColor || '#1a73e8') + '">' +
                 '<div class="es-detail-hero-icon">' + appIcon(app) + '</div>' +
                 '<div class="es-detail-hero-info">' +
                     '<h1 class="es-detail-name">' + app.name + '</h1>' +
@@ -398,7 +402,8 @@
             // Bind back button
             var self = this;
             document.getElementById('esBackBtn').addEventListener('click', function() {
-                self.showStore();
+                if (self.currentView === 'library') self.showLibrary();
+                else self.showStore();
             });
 
             // Bind action buttons
@@ -406,17 +411,17 @@
         },
 
         _getActionButton: function(app, status) {
-            var snakePrice = (app.price * 2).toFixed(2);
+
             switch (status) {
                 case 'installed':
-                    return '<button class="es-btn es-btn-installed" disabled>' + mdi('check-circle') + ' Installed</button>' +
+                    return '<button class="es-btn es-btn-install" data-action="open">Open</button>' +
                            '<button class="es-btn es-btn-uninstall" data-action="uninstall">' + mdi('delete') + ' Uninstall</button>';
                 case 'owned':
                     return '<button class="es-btn es-btn-install" data-action="install">' + mdi('download') + ' Install</button>';
                 case 'free':
                     return '<button class="es-btn es-btn-install" data-action="install">' + mdi('download') + ' Install — Free</button>';
                 default:
-                    return '<button class="es-btn es-btn-buy" data-action="buy">' + mdi('cart') + ' Buy — ' + snakePrice + ' §</button>';
+                    return '<button class="es-btn es-btn-buy" data-action="buy">' + 'Buy · ' + formatSnakes(app.price) + '</button>';
             }
         },
 
@@ -425,7 +430,8 @@
             container.querySelectorAll('[data-action]').forEach(function(btn) {
                 btn.addEventListener('click', function() {
                     var action = this.dataset.action;
-                    if (action === 'install') self.installApp(app);
+                    if (action === 'open') self.openApp(app);
+                    else if (action === 'install') self.installApp(app);
                     else if (action === 'buy') self.buyApp(app);
                     else if (action === 'uninstall') self.uninstallApp(app);
                 });
@@ -433,138 +439,135 @@
         },
 
         // ===== RENDER: LIBRARY =====
-        renderLibrary: function() {
-            var container = document.getElementById('esLibraryView');
-            if (!container) return;
+        openApp(app) {
+            const programId = this.installedIds(app).values().next().value;
+            if (programId) elxaOS.launchProgram(programId);
+            else if (this._currentDetailId) this.renderDetail(app.id);
+            else this.renderLibrary();
+        },
 
-            var catalog = this.getCatalog();
-            var self = this;
-            var installed = catalog.filter(function(a) { return self.isInstalled(a.id); });
-            var ownedNotInstalled = catalog.filter(function(a) { return !self.isInstalled(a.id) && self.isOwned(a.id); });
-
-            var html = '<div class="es-library-header">' + mdi('bookshelf') + ' My Apps</div>';
-
-            if (installed.length === 0 && ownedNotInstalled.length === 0) {
-                html += '<div class="es-empty">' +
-                    mdi('package-variant') +
-                    '<div>No apps purchased yet.</div>' +
-                    '<div class="es-empty-sub">Browse the Store to find apps!</div>' +
-                '</div>';
-            } else {
-                // Installed apps
-                if (installed.length > 0) {
-                    html += '<div class="es-library-list">';
-                    for (var i = 0; i < installed.length; i++) {
-                        var app = installed[i];
-                        html += '<div class="es-library-item" data-id="' + app.id + '">' +
-                            '<div class="es-library-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' +
-                                appIcon(app) +
-                            '</div>' +
-                            '<div class="es-library-info">' +
-                                '<div class="es-library-name">' + app.name + '</div>' +
-                                '<div class="es-library-meta">' + app.author + ' · v' + app.version + '</div>' +
-                            '</div>' +
-                            '<div class="es-library-actions">' +
-                                '<button class="es-btn es-btn-sm es-btn-uninstall" data-action="uninstall" data-app="' + app.id + '">' + mdi('delete') + '</button>' +
-                            '</div>' +
-                        '</div>';
-                    }
-                    html += '</div>';
-                }
-
-                // Owned but not installed
-                if (ownedNotInstalled.length > 0) {
-                    html += '<div class="es-section-header" style="margin-top:20px">' + mdi('download') + ' Owned — Not Installed</div>';
-                    html += '<div class="es-library-list">';
-                    for (var j = 0; j < ownedNotInstalled.length; j++) {
-                        var oapp = ownedNotInstalled[j];
-                        html += '<div class="es-library-item" style="opacity:0.75" data-id="' + oapp.id + '">' +
-                            '<div class="es-library-icon" style="background:' + (oapp.heroColor || '#1a73e8') + '">' +
-                                appIcon(oapp) +
-                            '</div>' +
-                            '<div class="es-library-info">' +
-                                '<div class="es-library-name">' + oapp.name + '</div>' +
-                                '<div class="es-library-meta" style="color:var(--accent-color)">' + mdi('check-circle') + ' Owned</div>' +
-                            '</div>' +
-                            '<div class="es-library-actions">' +
-                                '<button class="es-btn es-btn-sm es-btn-install" data-action="install" data-app="' + oapp.id + '">' + mdi('download') + ' Install</button>' +
-                            '</div>' +
-                        '</div>';
-                    }
-                    html += '</div>';
-                }
+        _onLibraryClick(event) {
+            const container = event.currentTarget;
+            const openMenu = container.querySelector('details[open]');
+            if (openMenu && !event.target.closest('summary')) openMenu.open = false;
+            const filter = event.target.closest('[data-library-filter]');
+            if (filter) {
+                this.libraryFilter = filter.dataset.libraryFilter;
+                this.renderLibrary();
+                container.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+                return;
             }
+            const button = event.target.closest('button[data-action]');
+            if (!button) return;
+            if (button.dataset.action === 'browse') return this.showStore();
+            const app = this.getApp(button.closest('[data-app]').dataset.app);
+            switch (button.dataset.action) {
+                case 'detail': this.showDetail(app.id); break;
+                case 'open': this.openApp(app); break;
+                case 'install': this.installApp(app); break;
+                case 'uninstall': this.uninstallApp(app); break;
+            }
+        },
 
-            container.innerHTML = html;
-
-            // Bind item clicks → detail view
-            container.querySelectorAll('.es-library-item').forEach(function(item) {
-                item.addEventListener('click', function(e) {
-                    if (e.target.closest('[data-action]')) return;
-                    self.showDetail(this.dataset.id);
-                });
-            });
-            // Bind uninstall buttons
-            container.querySelectorAll('[data-action="uninstall"]').forEach(function(btn) {
-                btn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    var app = self.getApp(this.dataset.app);
-                    if (app) self.uninstallApp(app);
-                });
-            });
-            // Bind install buttons (reinstall after uninstall)
-            container.querySelectorAll('[data-action="install"]').forEach(function(btn) {
-                btn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    var app = self.getApp(this.dataset.app);
-                    if (app) self.installApp(app);
-                });
-            });
+        renderLibrary() {
+            const container = document.getElementById('esLibraryView');
+            if (!container) return;
+            const library = this.getCatalog().map(app => ({ app, status: this.getOwnershipStatus(app.id) }))
+                .filter(entry => entry.status === 'installed' || entry.status === 'owned')
+                .sort((a, b) => a.app.name.localeCompare(b.app.name));
+            const heading = '<h1 class="es-library-heading">My apps</h1>';
+            if (!library.length) {
+                container.innerHTML = heading + `<div class="es-library-empty">
+                    <img src="./assets/interwebs/elxastore/icon.svg" alt="">
+                    <h2>Your library is empty</h2><p>Apps you get from ElxaStore appear here.</p>
+                    <button class="es-btn es-btn-install" data-action="browse">Browse the store</button></div>`;
+                return;
+            }
+            const count = library.filter(entry => entry.status === 'installed').length;
+            const filters = [
+                ['all', 'All apps', library.length], ['installed', 'Installed', count], ['owned', 'Ready to install', library.length - count]
+            ];
+            const query = this.libraryQuery.trim().toLowerCase();
+            const visible = library.filter(({ app, status }) =>
+                (this.libraryFilter === 'all' || status === this.libraryFilter) &&
+                (app.name + ' ' + app.author + ' ' + app.category).toLowerCase().includes(query));
+            const rows = visible.map(({ app, status }) => {
+                const installed = status === 'installed';
+                return `<li class="es-library-row" data-app="${app.id}">
+                    <button class="es-library-product" data-action="detail" aria-label="View ${app.name} details">
+                        <span class="es-library-icon" aria-hidden="true">${appIcon(app)}</span>
+                        <span class="es-library-info"><strong>${app.name}</strong><small>${app.author}</small></span></button>
+                    <div class="es-library-edition">${app.category}<small>Version ${app.version}</small></div>
+                    <button class="es-library-action" data-action="${installed ? 'open' : 'install'}"
+                        aria-label="${installed ? 'Open' : 'Install'} ${app.name}">${installed ? 'Open' : 'Install'}</button>
+                    <details class="es-library-more" name="es-library-options">
+                        <summary aria-label="More options for ${app.name}" title="More options">···</summary>
+                        <div><button data-action="detail">View details</button>
+                            ${installed ? '<button data-action="uninstall">Uninstall</button>' : ''}</div>
+                    </details></li>`;
+            }).join('');
+            container.innerHTML = heading + `<div class="es-library-filters" role="group" aria-label="Filter your apps">
+                ${filters.map(([id, label, n]) => `<button data-library-filter="${id}" aria-pressed="${this.libraryFilter === id}">${label} <span>${n}</span></button>`).join('')}
+                </div>` + (rows ? `<ul class="es-library-list">${rows}</ul>` :
+                    `<p class="es-library-empty-filter">${query ? 'No matching apps.' : this.libraryFilter === 'installed' ? 'No apps installed.' : 'All your apps are installed.'}</p>`);
         },
 
         // ===== PURCHASE =====
         buyApp: function(app) {
-            var self = this;
-            if (!this._financeReady()) {
-                ElxaUI.showMessage('Finance service not available. Please set up a bank account first!', 'warning');
+            if (window.elxaMockPayment?.isOpen || this.isOwned(app.id)) return;
+            if (!this._financeReady() || !this._inventoryReady()) {
+                ElxaUI.showMessage('Sign in to ElxaOS to purchase an app.', 'info');
                 return;
             }
-
-            var snakePrice = app.price * 2;
-            var balance = this.getWalletBalance();
-            if (balance === null || balance < app.price) {
-                ElxaUI.showMessage('Insufficient funds! You need ' + snakePrice.toFixed(2) + ' snakes.', 'error');
-                return;
-            }
-
-            // Set up payment listener BEFORE opening dialog
-            var handler = function(e) {
-                if (e.detail && e.detail.productName === app.name) {
-                    document.removeEventListener('elxa-payment-complete', handler);
-
-                    // Record license in inventory (persists through uninstall — like Sssteam)
-                    if (self._inventoryReady()) {
-                        try {
-                            elxaOS.inventoryService.addGameLicense(app.installerData.id, {
-                                name: app.name,
-                                purchasePrice: app.price
-                            });
-                        } catch (e) {
-                            console.warn('[ElxaStore] Could not record app license:', e);
-                        }
-                    }
-                    self.renderWallet();
-                    // Auto-install after purchase
-                    self.installApp(app);
-                }
-            };
-            document.addEventListener('elxa-payment-complete', handler);
-
-            // Open the payment dialog
+            const storeRoot = document.querySelector('.elxastore-root');
             purchaseProduct({
                 name: app.name,
-                price: '\u00A7' + snakePrice.toFixed(2),
-                description: app.shortDesc || app.description
+                price: formatSnakes(app.price),
+                priceValue: app.price,
+                formatBalance: formatSnakes,
+                onCheckoutReady: modal => {
+                    modal.classList.add('es-checkout');
+                    const brand = modal.querySelector('.elxa-payment-wordmark');
+                    brand.removeAttribute('aria-label');
+                    brand.innerHTML = '<img src="./assets/interwebs/elxastore/icon.svg" alt="">ElxaStore';
+                    modal.querySelector('#elxa-checkout-title').textContent = 'Confirm purchase';
+                    const summary = modal.querySelector('.elxa-payment-order-summary');
+                    summary.querySelector('h3').remove();
+                    summary.insertAdjacentHTML('afterbegin', `<div class="es-checkout-icon">${appIcon(app)}</div>`);
+                    summary.querySelector('.elxa-payment-product-name').insertAdjacentHTML('afterend', `<div class="es-checkout-publisher">${app.author}</div>`);
+                    modal.querySelector('.elxa-payment-btn-primary').textContent = 'Buy for ' + formatSnakes(app.price);
+                },
+                onPaid: async () => {
+                    const saved = await elxaOS.inventoryService.addGameLicense(app.installerData.id, {
+                        name: app.name, purchasePrice: app.price
+                    });
+                    if (!saved) throw new Error('App license could not be saved.');
+                    if (storeRoot.isConnected) {
+                        this.renderWallet();
+                        if (this._currentDetailId === app.id) this.renderDetail(app.id);
+                        else if (this.currentView === 'library') this.renderLibrary();
+                    }
+                },
+                onReceiptReady: (receipt, delivered) => {
+                    receipt.querySelector('.elxa-payment-success-icon').outerHTML = `<div class="es-checkout-icon">${appIcon(app)}</div>`;
+                    receipt.querySelector('h2').textContent = app.name;
+                    receipt.querySelector('h2 + p').textContent = delivered ? 'Added to My apps' : 'Payment received';
+                    const message = receipt.querySelector('.elxa-payment-success-message');
+                    if (delivered) message.remove();
+                    else message.textContent = 'The app license could not be saved.';
+                    if (delivered && storeRoot.isConnected) {
+                        const install = document.createElement('button');
+                        install.className = 'elxa-payment-btn elxa-payment-btn-primary';
+                        install.textContent = 'Install app';
+                        install.onclick = () => {
+                            window.elxaMockPayment.closePaymentDialog();
+                            this.installApp(app);
+                        };
+                        const close = receipt.querySelector('button');
+                        close.classList.remove('elxa-payment-btn-primary');
+                        close.after(install);
+                    }
+                }
             });
         },
 
@@ -599,7 +602,6 @@
         _showInstallDialog: function(app) {
             var self = this;
             var appType = app.installerData.gameData.type;
-            var fakeSize = (Math.random() * 20 + 5).toFixed(1);
             var iconDisplay = appIcon(app);
 
             var overlay = document.createElement('div');
@@ -608,18 +610,17 @@
                 '<div class="es-inst-dialog">' +
                     '<div class="es-inst-header">' +
                         '<div class="es-inst-header-icon">' + mdi('package-down') + '</div>' +
-                        '<div class="es-inst-header-text">ELXASTORE INSTALLER</div>' +
-                        '<button class="es-inst-close" id="esInstClose">&times;</button>' +
+                        '<div class="es-inst-header-text">ElxaStore · Install app</div>' +
+                        '<button aria-label="Close" class="es-inst-close" id="esInstClose">&times;</button>' +
                     '</div>' +
                     '<div class="es-inst-body" id="esInstBody">' +
                         '<div class="es-inst-info">' +
-                            '<div class="es-inst-app-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' + iconDisplay + '</div>' +
+                            '<div class="es-inst-app-icon" style="--es-app-color:' + (app.heroColor || '#1a73e8') + '">' + iconDisplay + '</div>' +
                             '<div class="es-inst-app-details">' +
                                 '<div class="es-inst-app-name">' + app.name + '</div>' +
                                 '<div class="es-inst-app-meta">' +
                                     '<span>v' + app.installerData.version + '</span>' +
                                     '<span>' + app.installerData.author + '</span>' +
-                                    '<span>' + fakeSize + ' MB</span>' +
                                 '</div>' +
                                 '<div class="es-inst-app-desc">' + app.installerData.description + '</div>' +
                             '</div>' +
@@ -768,11 +769,11 @@
                     '<div class="es-inst-header es-inst-header-danger">' +
                         '<div class="es-inst-header-icon">' + mdi('delete') + '</div>' +
                         '<div class="es-inst-header-text">UNINSTALL</div>' +
-                        '<button class="es-inst-close" id="esUninstClose">&times;</button>' +
+                        '<button aria-label="Close" class="es-inst-close" id="esUninstClose">&times;</button>' +
                     '</div>' +
                     '<div class="es-inst-body" id="esUninstBody">' +
                         '<div class="es-inst-uninstall-confirm">' +
-                            '<div class="es-inst-uninstall-icon" style="background:' + (app.heroColor || '#1a73e8') + '">' + iconDisplay + '</div>' +
+                            '<div class="es-inst-uninstall-icon" style="--es-app-color:' + (app.heroColor || '#1a73e8') + '">' + iconDisplay + '</div>' +
                             '<div class="es-inst-uninstall-msg">Are you sure you want to uninstall <strong>' + app.name + '</strong>?</div>' +
                             '<div class="es-inst-uninstall-note">Your data will be preserved.</div>' +
                         '</div>' +
@@ -848,14 +849,5 @@
     // ===== EXPOSE GLOBALLY =====
     window.ElxaStore = store;
 
-    // Auto-init
-    if (document.readyState === 'complete') {
-        store.init();
-    } else {
-        document.addEventListener('DOMContentLoaded', function() { store.init(); });
-    }
-
-    // Also try init after a short delay in case scripts load after DOM
-    pageTimers.setTimeout(function() { store.init(); }, 100);
-
+    store.init();
 })();

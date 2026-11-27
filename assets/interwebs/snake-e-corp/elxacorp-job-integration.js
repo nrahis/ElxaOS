@@ -85,6 +85,7 @@ class ElxaCorpJobSystem {
         
         return {
             applicationId: application.id,
+            osUsername: window.elxaOS?.registry?.getCurrentUsername(),
             employeeId: employeeId,
             personalInfo: {
                 name: application.name,

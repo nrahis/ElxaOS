@@ -1,544 +1,388 @@
-// =================================
-// ELXA SNAKE GAME - Updated for Unique CSS Classes
-// No conflicts with other project components
-// =================================
+// Classic Snake — Sssteam edition
 class SnakeGame {
     constructor(windowManager, gameData = {}) {
         this.windowManager = windowManager;
-        this.gameData = gameData;
-        
-        // Game state
-        this.gameActive = false;
-        this.gameStarted = false;
-        this.score = 0;
-        this.highScore = parseInt(localStorage.getItem('elxaOS-snake-highscore') || '0');
-        this.speed = gameData.speed || 150; // milliseconds per move
-        this.currentSpeed = this.speed;
-        
-        // Game board configuration
-        this.boardSize = gameData.boardSize || 20; // 20x20 grid
-        this.cellSize = 20; // pixels per cell
-        
-        // Snake state
-        this.snake = [{ x: 10, y: 10 }]; // Start in center
-        this.direction = { x: 1, y: 0 }; // Moving right initially
-        this.nextDirection = { x: 1, y: 0 };
-        
-        // Food state
-        this.food = { x: 0, y: 0 };
-        
-        // Game elements (will be set when window is created)
-        this.canvas = null;
-        this.ctx = null;
-        this.gameLoopInterval = null;
-        
-        // Input handling
-        this.keyHandler = this.handleKeyPress.bind(this);
-        
-        this.generateFood();
+        const size = Number(gameData.boardSize);
+        this.boardSize = Number.isInteger(size) && size >= 2 && size <= 100 ? size : 20;
+        this.speed = Number(gameData.speed) > 0 ? Number(gameData.speed) : 150;
+        this.cell = 16;
+        this.recordKey = 'elxaOS-snake-highscore';
+        this.directions = {
+            up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
+            left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
+        };
+        this.keys = new Map(Object.entries({
+            arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+            arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'
+        }));
     }
 
     launch(programInfo) {
-        const windowId = `snake-${programInfo.id}-${Date.now()}`;
-        const windowContent = this.createGameInterface();
-        
-        const window = this.windowManager.createWindow(
-            windowId,
-            `🐍 ${programInfo.name}`,
-            windowContent,
-            { width: '520px', height: '580px', x: '200px', y: '100px' }
-        );
-        
-        this.setupGameEvents(windowId);
-        return windowId;
-    }
-
-    createGameInterface() {
-        const boardPixelSize = this.boardSize * this.cellSize;
-        
-        return `
-            <div class="elxa-snake-game-container">
-                <div class="elxa-snake-header">
-                    <div class="elxa-snake-title">🐍 Classic Snake Game</div>
-                    <div class="elxa-snake-stats">
-                        <div class="elxa-snake-stat-item">
-                            <div class="elxa-snake-stat-label">Score</div>
-                            <div class="elxa-snake-score-value">0</div>
-                        </div>
-                        <div class="elxa-snake-stat-item">
-                            <div class="elxa-snake-stat-label">High Score</div>
-                            <div class="elxa-snake-high-score-value">${this.highScore}</div>
-                        </div>
-                        <div class="elxa-snake-stat-item">
-                            <div class="elxa-snake-stat-label">Speed</div>
-                            <div class="elxa-snake-speed-value">1</div>
+        this.id = `snake-${programInfo.id}-${Date.now()}`;
+        this.win = this.windowManager.createWindow(this.id, `🐍 ${programInfo.name}`, `
+            <section class="cs-game" aria-label="Classic Snake">
+                <div class="cs-cabinet">
+                    <div class="cs-stage">
+                        <div class="cs-board">
+                            <canvas tabindex="-1" aria-label="Snake playfield. Use the arrow keys, WASD, or swipe to steer."></canvas>
+                            <div class="cs-card">
+                                <h2 aria-live="polite"></h2>
+                                <p></p>
+                                <label class="cs-pace">Starting speed
+                                    <select>
+                                        <option value="1.5">Relaxed</option>
+                                        <option value="1" selected>Classic</option>
+                                        <option value="0.7">Quick</option>
+                                    </select>
+                                </label>
+                                <button data-action="primary"></button>
+                                <button data-action="menu" hidden>Title screen</button>
+                            </div>
                         </div>
                     </div>
+                    <aside class="cs-panel">
+                        <img class="cs-cover" src="assets/interwebs/sssteam/images/classic-snake/hero.webp" alt="Classic Snake">
+                        <dl class="cs-display">
+                            <div class="cs-main-score"><dt>Score</dt><dd data-score></dd></div>
+                            <div><dt>Best</dt><dd data-best></dd></div>
+                            <div><dt>Moves/sec</dt><dd data-pace></dd></div>
+                        </dl>
+                        <div class="cs-pad" aria-label="Steering controls">
+                            ${Object.entries({ up: '▲', left: '◀', down: '▼', right: '▶' }).map(([dir, icon]) =>
+                                `<button data-dir="${dir}" aria-label="Turn ${dir}">${icon}</button>`).join('')}
+                        </div>
+                        <div class="cs-switches">
+                            <button data-action="pause">Pause</button>
+                            <button data-action="restart">Restart</button>
+                        </div>
+                    </aside>
+                    <footer class="cs-legend"><span><b>Arrows / WASD</b> steer</span><span><b>Space</b> pause</span><span><b>R</b> restart</span><span class="cs-touch-hint">Swipe the board to steer</span></footer>
                 </div>
-                
-                <div class="elxa-snake-game-area">
-                    <div class="elxa-snake-game-start-screen">
-                        <div class="elxa-snake-start-content">
-                            <h3>🐍 Welcome to Snake!</h3>
-                            <div class="elxa-snake-instructions">
-                                <p><strong>How to Play:</strong></p>
-                                <p>• Use arrow keys to control the snake</p>
-                                <p>• Eat the red food to grow and score points</p>
-                                <p>• Don't hit the walls or yourself!</p>
-                                <p>• Snake gets faster as you score more</p>
-                            </div>
-                            <button class="elxa-snake-start-btn">🚀 Start Game</button>
-                        </div>
-                    </div>
-                    
-                    <div class="elxa-snake-canvas-container" style="display: none;">
-                        <canvas 
-                            class="elxa-snake-canvas" 
-                            width="${boardPixelSize}" 
-                            height="${boardPixelSize}">
-                        </canvas>
-                        <div class="elxa-snake-game-overlay" style="display: none;">
-                            <div class="elxa-snake-overlay-content">
-                                <div class="elxa-snake-pause-message">⏸️ PAUSED</div>
-                                <div class="elxa-snake-resume-hint">Press SPACE to resume</div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="elxa-snake-game-over-screen" style="display: none;">
-                        <div class="elxa-snake-game-over-content">
-                            <div class="elxa-snake-game-over-icon">💀</div>
-                            <h3>Game Over!</h3>
-                            <div class="elxa-snake-final-stats">
-                                <p>Final Score: <span class="elxa-snake-final-score">0</span></p>
-                                <p class="elxa-snake-score-message"></p>
-                                <div class="elxa-snake-high-score-notice" style="display: none;">
-                                    🏆 New High Score! 🏆
-                                </div>
-                            </div>
-                            <div class="elxa-snake-game-over-actions">
-                                <button class="elxa-snake-action-btn elxa-snake-play-again-btn">🔄 Play Again</button>
-                                <button class="elxa-snake-action-btn elxa-snake-back-to-menu-btn">📋 Back to Menu</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="elxa-snake-controls">
-                    <div class="elxa-snake-control-section">
-                        <button class="elxa-snake-game-btn elxa-snake-pause-btn" style="display: none;">⏸️ Pause</button>
-                        <button class="elxa-snake-game-btn elxa-snake-resume-btn" style="display: none;">▶️ Resume</button>
-                        <button class="elxa-snake-game-btn elxa-snake-restart-btn" style="display: none;">🔄 Restart</button>
-                    </div>
-                    <div class="elxa-snake-control-hints">
-                        <span class="elxa-snake-control-hint">Arrow Keys: Move</span>
-                        <span class="elxa-snake-control-hint">Space: Pause/Resume</span>
-                        <span class="elxa-snake-control-hint">R: Restart</span>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
-
-    setupGameEvents(windowId) {
-        const window = document.getElementById(`window-${windowId}`);
-        const container = window.querySelector('.elxa-snake-game-container');
-        
-        // Get game elements
-        this.canvas = container.querySelector('.elxa-snake-canvas');
+            </section>`, { width: 718, height: 524, x: 145, y: 70, storeApp: true });
+        this.root = this.win.querySelector('.cs-game');
+        this.canvas = this.root.querySelector('canvas');
+        this.canvas.width = this.canvas.height = this.boardSize * this.cell;
         this.ctx = this.canvas.getContext('2d');
-        
-        // Button event listeners
-        const startBtn = container.querySelector('.elxa-snake-start-btn');
-        const playAgainBtn = container.querySelector('.elxa-snake-play-again-btn');
-        const backToMenuBtn = container.querySelector('.elxa-snake-back-to-menu-btn');
-        const pauseBtn = container.querySelector('.elxa-snake-pause-btn');
-        const resumeBtn = container.querySelector('.elxa-snake-resume-btn');
-        const restartBtn = container.querySelector('.elxa-snake-restart-btn');
-
-        startBtn.addEventListener('click', () => this.startGame(container));
-        playAgainBtn.addEventListener('click', () => this.startGame(container));
-        backToMenuBtn.addEventListener('click', () => this.backToMenu(container));
-        pauseBtn.addEventListener('click', () => this.pauseGame(container));
-        resumeBtn.addEventListener('click', () => this.resumeGame(container));
-        restartBtn.addEventListener('click', () => this.restartGame(container));
-
-        // Keyboard controls
-        document.addEventListener('keydown', this.keyHandler);
-        
-        // Clean up when window is closed
-        window.addEventListener('beforeunload', () => {
-            this.cleanup();
-        });
-
-        // Focus the window to ensure keyboard events work
-        window.focus();
+        this.field = this.drawField();
+        this.card = this.root.querySelector('.cs-card');
+        this.pacePicker = this.card.querySelector('select');
+        this.primary = this.card.querySelector('[data-action="primary"]');
+        this.bindControls();
+        this.showTitle();
+        return this.id;
     }
 
-    startGame(container) {
-        // Reset game state
-        this.snake = [{ x: 10, y: 10 }];
-        this.direction = { x: 1, y: 0 };
-        this.nextDirection = { x: 1, y: 0 };
-        this.score = 0;
-        this.currentSpeed = this.speed;
-        this.gameActive = true;
-        this.gameStarted = true;
-        
-        this.generateFood();
-        this.updateUI(container);
-        
-        // Show game screen
-        container.querySelector('.elxa-snake-game-start-screen').style.display = 'none';
-        container.querySelector('.elxa-snake-game-over-screen').style.display = 'none';
-        container.querySelector('.elxa-snake-canvas-container').style.display = 'block';
-        container.querySelector('.elxa-snake-pause-btn').style.display = 'inline-block';
-        container.querySelector('.elxa-snake-restart-btn').style.display = 'inline-block';
-        
-        // Start game loop
-        this.startGameLoop();
-        
-        // Initial render
-        this.render();
-    }
-
-    startGameLoop() {
-        if (this.gameLoopInterval) {
-            clearInterval(this.gameLoopInterval);
-        }
-        
-        this.gameLoopInterval = setInterval(() => {
-            if (this.gameActive) {
-                this.update();
-                this.render();
+    bindControls() {
+        this.pacePicker.addEventListener('change', () => {
+            if (this.state === 'ready') {
+                this.delay = this.startingDelay;
+                this.updateScore();
             }
-        }, this.currentSpeed);
+        });
+        this.root.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            if (button.dataset.dir) {
+                this.turn(button.dataset.dir);
+                this.canvas.focus({ preventScroll: true });
+            } else if (button.dataset.action === 'menu') {
+                this.showTitle();
+            } else if (button.dataset.action === 'pause' || (button === this.primary && this.state === 'paused')) {
+                if (this.state === 'paused') this.play();
+                else this.pause();
+            } else {
+                this.start();
+            }
+        });
+        let origin;
+        this.canvas.addEventListener('pointerdown', event => {
+            if (this.state !== 'playing' || !event.isPrimary || event.button !== 0) return;
+            origin = { x: event.clientX, y: event.clientY };
+            this.canvas.setPointerCapture(event.pointerId);
+        });
+        this.canvas.addEventListener('pointerup', event => {
+            if (!origin || !event.isPrimary) return;
+            const dx = event.clientX - origin.x;
+            const dy = event.clientY - origin.y;
+            origin = null;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+            this.turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+        });
+        this.canvas.addEventListener('lostpointercapture', () => { origin = null; });
+
+        const listeners = new AbortController();
+        const options = { signal: listeners.signal };
+        document.addEventListener('keydown', event => {
+            if (this.windowManager.activeWindow !== this.id || this.win.style.display === 'none' ||
+                event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
+                event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+            if (event.target !== document.body && !this.win.contains(event.target)) return;
+            const key = event.key.toLowerCase();
+            if (this.state === 'playing' && this.keys.has(key)) {
+                event.preventDefault();
+                if (!event.repeat) this.turn(this.keys.get(key));
+            } else if (key === ' ' && ['playing', 'paused'].includes(this.state) && !event.target.closest?.('button')) {
+                event.preventDefault();
+                if (!event.repeat) this.state === 'playing' ? this.pause() : this.play();
+            } else if (key === 'r' && this.state !== 'ready' && !event.repeat) {
+                event.preventDefault();
+                this.start();
+            }
+        }, options);
+        window.addEventListener('blur', () => this.pause(), options);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); }, options);
+        const observer = new MutationObserver(() => {
+            if (this.windowManager.activeWindow !== this.id || this.win.style.display === 'none') this.pause();
+        });
+        observer.observe(this.win, { attributes: true, attributeFilter: ['style', 'class'] });
+        this.onClose = ({ id }) => {
+            if (id !== this.id) return;
+            clearTimeout(this.timer);
+            listeners.abort();
+            observer.disconnect();
+            elxaOS.eventBus.off('window.closed', this.onClose);
+        };
+        elxaOS.eventBus.on('window.closed', this.onClose);
     }
 
-    update() {
-        // Update direction
-        this.direction = { ...this.nextDirection };
-        
-        // Calculate new head position
-        const head = { ...this.snake[0] };
-        head.x += this.direction.x;
-        head.y += this.direction.y;
-        
-        // Check wall collisions
-        if (head.x < 0 || head.x >= this.boardSize || head.y < 0 || head.y >= this.boardSize) {
-            this.gameOver();
+    get startingDelay() {
+        return Math.max(1, Math.round(this.speed * Number(this.pacePicker.value)));
+    }
+
+    reset() {
+        clearTimeout(this.timer);
+        const center = Math.floor(this.boardSize / 2);
+        this.snake = Array.from({ length: Math.min(center + 1, 3) }, (_, i) => ({ x: center - i, y: center }));
+        this.direction = this.directions.right;
+        this.turns = [];
+        this.score = 0;
+        this.delay = this.startingDelay;
+        this.best = Number(localStorage.getItem(this.recordKey)) || 0;
+    }
+
+    showTitle() {
+        this.reset();
+        if (this.boardSize >= 14) {
+            // A curled snake on the title screen leaves the lower half for the start prompt.
+            const x = Math.floor(this.boardSize / 2) + 2;
+            const y = Math.floor(this.boardSize / 3);
+            this.snake = [[0,0],[-1,0],[-2,0],[-2,-1],[-3,-1],[-4,-1],[-4,0],[-4,1],[-5,1],[-6,1],[-6,0]]
+                .map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
+            this.food = { x: x + 2, y };
+        } else {
+            this.placeApple();
+        }
+        this.setState('ready', 'Ready to play?', 'Eat the apples. Mind the walls and your tail.', 'Start game');
+        this.updateScore();
+        this.draw();
+        this.primary.focus({ preventScroll: true });
+    }
+
+    start() {
+        this.reset();
+        this.placeApple();
+        this.updateScore();
+        this.draw();
+        this.play();
+    }
+
+    play() {
+        this.setState('playing');
+        this.canvas.focus({ preventScroll: true });
+        this.scheduleMove(Math.max(450, this.delay));
+    }
+
+    pause() {
+        if (this.state !== 'playing') return;
+        clearTimeout(this.timer);
+        this.turns.length = 0;
+        this.setState('paused', 'Paused', 'Your apple can wait.', 'Resume game');
+    }
+
+    setState(state, title = '', hint = '', action = '') {
+        this.state = state;
+        this.root.dataset.state = state;
+        this.card.hidden = state === 'playing';
+        this.pacePicker.parentElement.hidden = state !== 'ready' && state !== 'over';
+        this.card.querySelector('h2').textContent = title;
+        this.card.querySelector('p').textContent = hint;
+        this.primary.textContent = action;
+        this.card.querySelector('[data-action="menu"]').hidden = state !== 'over';
+        const pause = this.root.querySelector('[data-action="pause"]');
+        pause.textContent = state === 'paused' ? 'Resume' : 'Pause';
+        pause.disabled = state !== 'playing' && state !== 'paused';
+        this.root.querySelector('[data-action="restart"]').disabled = state === 'ready';
+        this.root.querySelectorAll('[data-dir]').forEach(button => { button.disabled = state !== 'playing'; });
+    }
+
+    turn(name) {
+        if (this.state !== 'playing' || this.turns.length >= 2) return;
+        const last = this.turns.at(-1) || this.direction;
+        const next = this.directions[name];
+        if (last.x * next.x + last.y * next.y === 0) this.turns.push(next);
+    }
+
+    scheduleMove(delay) {
+        this.timer = setTimeout(() => {
+            this.advance();
+            if (this.state === 'playing') this.scheduleMove(this.delay);
+        }, delay);
+    }
+
+    advance() {
+        this.direction = this.turns.shift() || this.direction;
+        const head = { x: this.snake[0].x + this.direction.x, y: this.snake[0].y + this.direction.y };
+        if (head.x < 0 || head.y < 0 || head.x >= this.boardSize || head.y >= this.boardSize) {
+            this.finish('Hit the wall');
             return;
         }
-        
-        // Check self collision
-        for (const segment of this.snake) {
-            if (head.x === segment.x && head.y === segment.y) {
-                this.gameOver();
+        const eating = head.x === this.food.x && head.y === this.food.y;
+        const occupied = this.snake.length - (eating ? 0 : 1);
+        if (this.snake.some((part, i) => i < occupied && part.x === head.x && part.y === head.y)) {
+            this.finish('Tangled up!');
+            return;
+        }
+        if (!eating) this.snake.pop();
+        this.snake.unshift(head);
+        if (eating) {
+            this.score += 10;
+            if (this.score % 50 === 0 && this.delay > 80) this.delay = Math.max(80, this.delay - 10);
+            this.placeApple();
+            this.updateScore();
+        }
+        this.draw();
+        if (!this.food) this.finish('Orchard cleared!');
+    }
+
+    placeApple() {
+        const cells = this.boardSize ** 2;
+        const occupied = new Set(this.snake.map(p => p.y * this.boardSize + p.x));
+        let choice = Math.floor(Math.random() * (cells - occupied.size));
+        this.food = null;
+        for (let i = 0; i < cells && occupied.size < cells; i++) {
+            if (occupied.has(i)) continue;
+            if (choice-- === 0) {
+                this.food = { x: i % this.boardSize, y: Math.floor(i / this.boardSize) };
                 return;
             }
         }
-        
-        // Add new head
-        this.snake.unshift(head);
-        
-        // Check food collision
-        if (head.x === this.food.x && head.y === this.food.y) {
-            this.score += 10;
-            this.generateFood();
-            this.increaseSpeed();
-            this.updateUI();
-        } else {
-            // Remove tail if no food eaten
-            this.snake.pop();
-        }
     }
 
-    render() {
-        if (!this.ctx) return;
-        
-        // Clear canvas
-        this.ctx.fillStyle = '#2a2a2a';
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        
-        // Draw grid lines (subtle)
-        this.ctx.strokeStyle = '#3a3a3a';
-        this.ctx.lineWidth = 1;
-        for (let i = 0; i <= this.boardSize; i++) {
-            const pos = i * this.cellSize;
-            this.ctx.beginPath();
-            this.ctx.moveTo(pos, 0);
-            this.ctx.lineTo(pos, this.canvas.height);
-            this.ctx.moveTo(0, pos);
-            this.ctx.lineTo(this.canvas.width, pos);
-            this.ctx.stroke();
+    finish(title) {
+        this.best = Math.max(this.best, Number(localStorage.getItem(this.recordKey)) || 0);
+        const record = this.score > this.best;
+        if (record) {
+            this.best = this.score;
+            localStorage.setItem(this.recordKey, String(this.best));
         }
-        
-        // Draw snake
-        this.snake.forEach((segment, index) => {
-            const x = segment.x * this.cellSize;
-            const y = segment.y * this.cellSize;
-            
-            if (index === 0) {
-                // Snake head
-                this.ctx.fillStyle = '#00ff00';
-                this.ctx.fillRect(x + 1, y + 1, this.cellSize - 2, this.cellSize - 2);
-                
-                // Eyes
-                this.ctx.fillStyle = '#000000';
-                const eyeSize = 3;
-                const eyeOffset = 5;
-                
-                if (this.direction.x === 1) { // Moving right
-                    this.ctx.fillRect(x + this.cellSize - eyeOffset, y + 4, eyeSize, eyeSize);
-                    this.ctx.fillRect(x + this.cellSize - eyeOffset, y + this.cellSize - 7, eyeSize, eyeSize);
-                } else if (this.direction.x === -1) { // Moving left
-                    this.ctx.fillRect(x + 2, y + 4, eyeSize, eyeSize);
-                    this.ctx.fillRect(x + 2, y + this.cellSize - 7, eyeSize, eyeSize);
-                } else if (this.direction.y === -1) { // Moving up
-                    this.ctx.fillRect(x + 4, y + 2, eyeSize, eyeSize);
-                    this.ctx.fillRect(x + this.cellSize - 7, y + 2, eyeSize, eyeSize);
-                } else if (this.direction.y === 1) { // Moving down
-                    this.ctx.fillRect(x + 4, y + this.cellSize - eyeOffset, eyeSize, eyeSize);
-                    this.ctx.fillRect(x + this.cellSize - 7, y + this.cellSize - eyeOffset, eyeSize, eyeSize);
+        this.updateScore();
+        this.setState('over', title, `${record ? 'New best' : 'Final score'} · ${this.score} points`, 'Play again');
+        this.primary.focus({ preventScroll: true });
+    }
+
+    updateScore() {
+        this.root.querySelector('[data-score]').textContent = String(this.score).padStart(3, '0');
+        this.root.querySelector('[data-best]').textContent = this.best;
+        this.root.querySelector('[data-pace]').textContent = (1000 / this.delay).toFixed(1);
+    }
+
+    drawField() {
+        const field = document.createElement('canvas');
+        field.width = field.height = this.canvas.width;
+        const ctx = field.getContext('2d');
+        const s = this.cell;
+        ctx.fillStyle = '#204b37';
+        ctx.fillRect(0, 0, field.width, field.height);
+        for (let y = 0; y < this.boardSize; y++) {
+            for (let x = 0; x < this.boardSize; x++) {
+                if ((x + y) % 2) {
+                    ctx.fillStyle = '#234f39';
+                    ctx.fillRect(x * s, y * s, s, s);
                 }
-            } else {
-                // Snake body
-                const alpha = 1 - (index * 0.05); // Fade towards tail
-                this.ctx.fillStyle = `rgba(0, 255, 0, ${Math.max(alpha, 0.3)})`;
-                this.ctx.fillRect(x + 2, y + 2, this.cellSize - 4, this.cellSize - 4);
+                if ((x * 7 + y * 13) % 31 === 4) {
+                    ctx.fillStyle = '#315c40';
+                    ctx.fillRect(x * s + 5, y * s + 9, 2, 2);
+                    ctx.fillRect(x * s + 7, y * s + 7, 1, 3);
+                }
             }
+        }
+        return field;
+    }
+
+    draw() {
+        const ctx = this.ctx;
+        const s = this.cell;
+        ctx.drawImage(this.field, 0, 0);
+        // Two stepped strokes make one continuous body around corners.
+        ctx.beginPath();
+        this.snake.forEach(({ x, y }, i) => {
+            if (i === 0) ctx.moveTo(x * s + 8, y * s + 8);
+            else ctx.lineTo(x * s + 8, y * s + 8);
         });
-        
-        // Draw food
-        const foodX = this.food.x * this.cellSize;
-        const foodY = this.food.y * this.cellSize;
-        
-        // Animate food with a pulsing effect
-        const pulsePhase = (Date.now() % 1000) / 1000;
-        const pulseSize = 2 + Math.sin(pulsePhase * Math.PI * 2) * 1;
-        
-        this.ctx.fillStyle = '#ff0000';
-        this.ctx.fillRect(
-            foodX + pulseSize, 
-            foodY + pulseSize, 
-            this.cellSize - (pulseSize * 2), 
-            this.cellSize - (pulseSize * 2)
-        );
-        
-        // Food highlight
-        this.ctx.fillStyle = '#ff6666';
-        this.ctx.fillRect(
-            foodX + pulseSize + 2, 
-            foodY + pulseSize + 2, 
-            this.cellSize - (pulseSize * 2) - 6, 
-            this.cellSize - (pulseSize * 2) - 6
-        );
-    }
-
-    generateFood() {
-        do {
-            this.food.x = Math.floor(Math.random() * this.boardSize);
-            this.food.y = Math.floor(Math.random() * this.boardSize);
-        } while (this.snake.some(segment => segment.x === this.food.x && segment.y === this.food.y));
-    }
-
-    increaseSpeed() {
-        // Increase speed every 50 points
-        if (this.score % 50 === 0 && this.currentSpeed > 80) {
-            this.currentSpeed = Math.max(80, this.currentSpeed - 10);
-            this.startGameLoop(); // Restart with new speed
+        ctx.lineCap = 'square';
+        ctx.lineJoin = 'miter';
+        for (const [width, color] of [[12, '#102f23'], [9, '#b4da47']]) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
         }
-    }
-
-    handleKeyPress(event) {
-        if (!this.gameStarted) return;
-        
-        event.preventDefault();
-        
-        const key = event.key;
-        
-        // Movement controls (only if game is active)
-        if (this.gameActive) {
-            switch (key) {
-                case 'ArrowUp':
-                    if (this.direction.y !== 1) this.nextDirection = { x: 0, y: -1 };
-                    break;
-                case 'ArrowDown':
-                    if (this.direction.y !== -1) this.nextDirection = { x: 0, y: 1 };
-                    break;
-                case 'ArrowLeft':
-                    if (this.direction.x !== 1) this.nextDirection = { x: -1, y: 0 };
-                    break;
-                case 'ArrowRight':
-                    if (this.direction.x !== -1) this.nextDirection = { x: 1, y: 0 };
-                    break;
-            }
+        for (let i = 1; i < this.snake.length; i++) {
+            const { x, y } = this.snake[i];
+            ctx.fillStyle = i % 3 === 0 ? '#eef1a1' : '#80a63f';
+            ctx.fillRect(x * s + 5, y * s + 5, 4, 2);
+            ctx.fillRect(x * s + 8, y * s + 7, 2, 2);
         }
-        
-        // Game controls
-        switch (key) {
-            case ' ': // Space for pause/resume
-                if (this.gameActive) {
-                    this.pauseGame();
-                } else {
-                    this.resumeGame();
-                }
-                break;
-            case 'r':
-            case 'R':
-                this.restartGame();
-                break;
+        const tail = this.snake.at(-1), neighbor = this.snake.at(-2);
+        if (neighbor) {
+            ctx.drawImage(this.field, tail.x * s, tail.y * s, s, s, tail.x * s, tail.y * s, s, s);
+            ctx.save();
+            ctx.translate(tail.x * s + 8, tail.y * s + 8);
+            ctx.rotate(Math.atan2(tail.y - neighbor.y, tail.x - neighbor.x));
+            ctx.fillStyle = '#132f24';
+            ctx.fillRect(-8, -6, 6, 12);
+            ctx.fillRect(-2, -4, 5, 8);
+            ctx.fillRect(3, -2, 4, 4);
+            ctx.fillStyle = '#b4da47';
+            ctx.fillRect(-8, -4, 6, 8);
+            ctx.fillRect(-2, -2, 6, 4);
+            ctx.fillRect(4, -1, 3, 2);
+            ctx.restore();
         }
-    }
-
-    pauseGame(container) {
-        if (!container) {
-            const windows = document.querySelectorAll('[id^="window-snake-"]');
-            container = windows[windows.length - 1]?.querySelector('.elxa-snake-game-container');
-        }
-        
-        this.gameActive = false;
-        if (container) {
-            container.querySelector('.elxa-snake-game-overlay').style.display = 'flex';
-            container.querySelector('.elxa-snake-pause-btn').style.display = 'none';
-            container.querySelector('.elxa-snake-resume-btn').style.display = 'inline-block';
-        }
-    }
-
-    resumeGame(container) {
-        if (!container) {
-            const windows = document.querySelectorAll('[id^="window-snake-"]');
-            container = windows[windows.length - 1]?.querySelector('.elxa-snake-game-container');
-        }
-        
-        this.gameActive = true;
-        if (container) {
-            container.querySelector('.elxa-snake-game-overlay').style.display = 'none';
-            container.querySelector('.elxa-snake-pause-btn').style.display = 'inline-block';
-            container.querySelector('.elxa-snake-resume-btn').style.display = 'none';
-        }
-    }
-
-    restartGame(container) {
-        if (!container) {
-            const windows = document.querySelectorAll('[id^="window-snake-"]');
-            container = windows[windows.length - 1]?.querySelector('.elxa-snake-game-container');
-        }
-        
-        this.cleanup();
-        this.startGame(container);
-    }
-
-    backToMenu(container) {
-        this.cleanup();
-        this.gameStarted = false;
-        
-        // Show start screen
-        container.querySelector('.elxa-snake-game-start-screen').style.display = 'flex';
-        container.querySelector('.elxa-snake-game-over-screen').style.display = 'none';
-        container.querySelector('.elxa-snake-canvas-container').style.display = 'none';
-        container.querySelector('.elxa-snake-pause-btn').style.display = 'none';
-        container.querySelector('.elxa-snake-resume-btn').style.display = 'none';
-        container.querySelector('.elxa-snake-restart-btn').style.display = 'none';
-    }
-
-    gameOver() {
-        this.gameActive = false;
-        this.gameStarted = false;
-        
-        // Check for high score
-        const isNewHighScore = this.score > this.highScore;
-        if (isNewHighScore) {
-            this.highScore = this.score;
-            localStorage.setItem('elxaOS-snake-highscore', this.highScore.toString());
-        }
-        
-        // Show game over screen
-        const container = document.querySelector('.elxa-snake-game-container');
-        if (container) {
-            const gameOverScreen = container.querySelector('.elxa-snake-game-over-screen');
-            const finalScoreElement = container.querySelector('.elxa-snake-final-score');
-            const scoreMessageElement = container.querySelector('.elxa-snake-score-message');
-            const highScoreNotice = container.querySelector('.elxa-snake-high-score-notice');
-            
-            finalScoreElement.textContent = this.score;
-            
-            // Score message
-            let message = '';
-            if (this.score >= 200) {
-                message = "🏆 Snake Master! Incredible!";
-            } else if (this.score >= 150) {
-                message = "🎯 Expert Level! Amazing!";
-            } else if (this.score >= 100) {
-                message = "🌟 Great Job! Well played!";
-            } else if (this.score >= 50) {
-                message = "👍 Good effort! Keep practicing!";
-            } else {
-                message = "🙂 Nice try! Play again to improve!";
-            }
-            
-            scoreMessageElement.textContent = message;
-            
-            if (isNewHighScore) {
-                highScoreNotice.style.display = 'block';
-            } else {
-                highScoreNotice.style.display = 'none';
-            }
-            
-            container.querySelector('.elxa-snake-canvas-container').style.display = 'none';
-            gameOverScreen.style.display = 'flex';
-            container.querySelector('.elxa-snake-pause-btn').style.display = 'none';
-            container.querySelector('.elxa-snake-resume-btn').style.display = 'none';
-            container.querySelector('.elxa-snake-restart-btn').style.display = 'none';
-        }
-        
-        this.cleanup();
-    }
-
-    updateUI(container) {
-        if (!container) {
-            const windows = document.querySelectorAll('[id^="window-snake-"]');
-            container = windows[windows.length - 1]?.querySelector('.elxa-snake-game-container');
-        }
-        
-        if (container) {
-            const scoreElement = container.querySelector('.elxa-snake-score-value');
-            const highScoreElement = container.querySelector('.elxa-snake-high-score-value');
-            const speedElement = container.querySelector('.elxa-snake-speed-value');
-            
-            if (scoreElement) {
-                scoreElement.textContent = this.score;
-                // Add animation class for score updates
-                scoreElement.classList.add('elxa-snake-score-updated');
-                setTimeout(() => {
-                    scoreElement.classList.remove('elxa-snake-score-updated');
-                }, 800);
-            }
-            
-            if (highScoreElement) {
-                highScoreElement.textContent = this.highScore;
-            }
-            
-            if (speedElement) {
-                // Calculate speed level (1-10)
-                const speedLevel = Math.min(10, Math.floor((this.speed - this.currentSpeed) / 10) + 1);
-                speedElement.textContent = speedLevel;
-            }
-        }
-    }
-
-    cleanup() {
-        if (this.gameLoopInterval) {
-            clearInterval(this.gameLoopInterval);
-            this.gameLoopInterval = null;
-        }
-        
-        // Note: Don't remove the keydown listener here since it might be shared
-        // The window cleanup will handle it when the window is actually closed
-    }
-
-    destroy() {
-        this.cleanup();
-        document.removeEventListener('keydown', this.keyHandler);
+        const head = this.snake[0];
+        ctx.save();
+        ctx.translate(head.x * s + 8, head.y * s + 8);
+        ctx.rotate(Math.atan2(this.direction.y, this.direction.x));
+        ctx.fillStyle = '#102f23';
+        ctx.fillRect(-7, -7, 12, 14);
+        ctx.fillRect(4, -4, 4, 9);
+        ctx.fillStyle = '#d4ec62';
+        ctx.fillRect(-6, -6, 11, 12);
+        ctx.fillRect(3, -3, 4, 7);
+        ctx.fillStyle = '#fcf3bc';
+        ctx.fillRect(-1, -7, 6, 5);
+        ctx.fillRect(-1, 2, 6, 5);
+        ctx.fillStyle = '#15392a';
+        ctx.fillRect(2, -6, 3, 3);
+        ctx.fillRect(2, 3, 3, 3);
+        ctx.fillStyle = '#fa896a';
+        ctx.fillRect(6, 0, 3, 1);
+        ctx.restore();
+        if (!this.food) return;
+        const x = this.food.x * s, y = this.food.y * s;
+        ctx.fillStyle = '#132f24';
+        ctx.fillRect(x + 1, y + 5, 14, 7);
+        ctx.fillRect(x + 3, y + 4, 10, 10);
+        ctx.fillRect(x + 5, y + 13, 6, 2);
+        ctx.fillStyle = '#b93634';
+        ctx.fillRect(x + 2, y + 6, 12, 6);
+        ctx.fillRect(x + 4, y + 5, 8, 9);
+        ctx.fillStyle = '#f15638';
+        ctx.fillRect(x + 2, y + 6, 10, 5);
+        ctx.fillRect(x + 4, y + 5, 7, 8);
+        ctx.fillStyle = '#ffc99a';
+        ctx.fillRect(x + 4, y + 6, 2, 3);
+        ctx.fillStyle = '#a8d14b';
+        ctx.fillRect(x + 8, y + 2, 2, 3);
+        ctx.fillRect(x + 10, y + 1, 3, 2);
     }
 }

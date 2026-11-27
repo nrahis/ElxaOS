@@ -480,6 +480,12 @@ class ElxaMailSystem {
         const root = document.querySelector('.elxamail-website-root');
         if (!root) return;
 
+        window.ElxaLoginHints?.bind(root.querySelector('#mailLoginHint'), () => {
+            const accounts = ElxaLoginHints.accounts('mail', name => this.loadUser(name));
+            return accounts.map(account => 'Email: ' + account.email + '\nPassword: ' + account.password).join('\n\n')
+                || 'No mailbox linked to this player yet. Choose New User to create one.';
+        });
+
         // Main click delegation
         root.addEventListener('click', (e) => {
             const target = e.target;
@@ -566,7 +572,7 @@ class ElxaMailSystem {
 
         // Enter key in forms
         document.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !e.target.closest('.elxa-login-hint')) {
                 if (document.querySelector('#loginSection:not(.hidden)')) {
                     this.login();
                     return;
@@ -688,6 +694,7 @@ class ElxaMailSystem {
             email: `${username}@elxamail.ex`,
             displayName: displayName,
             password: password,
+            osUsername: window.ElxaLoginHints?.player(),
             dateCreated: new Date().toISOString(),
             lastLogin: null,
             settings: {
@@ -699,6 +706,7 @@ class ElxaMailSystem {
         };
 
         this.saveUser(newUser);
+        window.ElxaLoginHints?.remember('mail', username);
         this.showSuccess('Account created successfully! Please sign in with your new credentials.');
         this.showLogin();
         this.clearRegistrationForm();
@@ -721,6 +729,7 @@ class ElxaMailSystem {
             return;
         }
 
+        window.ElxaLoginHints?.remember('mail', username);
         userData.lastLogin = new Date().toISOString();
         this.saveUser(userData);
 
@@ -843,6 +852,7 @@ class ElxaMailSystem {
     }
 
     hideAllSections() {
+        document.getElementById('mailLoginHint').open = false;
         ['loginSection', 'registerSection', 'emailInterface', 'welcomeScreen'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
@@ -1689,6 +1699,7 @@ class ElxaMailSystem {
         const session = ElxaMailStore.session();
         const user = session && this.loadUser(session.username);
         if (!user) return false;
+        window.ElxaLoginHints?.remember('mail', user.username);
         this.currentUser = user;
         this.isLoggedIn = true;
         this.emails = user.folders || this.emails;

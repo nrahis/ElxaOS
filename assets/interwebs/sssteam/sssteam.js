@@ -2,15 +2,20 @@
 // SSSTEAM STORE APP
 // Depends on: sssteam-catalog.js, sssteam-installer.js
 // =======================================
-var sssteamTimers = document.currentScript?.snoogleTimers || window;
 
 window.SssteamStore = {
     currentView: 'store',
     featuredGameId: 'sussy_cat',
     _currentDetailId: null,
+    // Snoogle runs this script inline at the ElxaOS root. A standalone page uses its own script URL.
+    libraryUrl: new URL('sssteam-library.js', document.currentScript?.src ||
+        new URL('./assets/interwebs/sssteam/', document.baseURI)).href,
+    libraryReady: false,
 
     init: function() {
+        const productId = document.currentScript?.snoogleProduct;
         this.renderStore();
+        if (productId && this.getGame(productId)) this.showDetail(productId);
         this.renderWallet();
     },
 
@@ -49,7 +54,7 @@ window.SssteamStore = {
         var balance = this.getWalletBalance();
         if (balance !== null) {
             var snakes = (balance * 2).toFixed(2);
-            walletEl.innerHTML = '<span class="sst-wallet-icon">\u{1F4B0}</span> Wallet: <span class="sst-wallet-amount">' + snakes + ' snakes</span>';
+            walletEl.innerHTML = 'Wallet <span class="sst-wallet-amount">' + snakes + ' snakes</span>';
             walletEl.style.display = 'flex';
         } else {
             walletEl.style.display = 'none';
@@ -58,20 +63,35 @@ window.SssteamStore = {
 
     // ===== OWNERSHIP & INSTALLATION =====
 
+    installedProgram(game) {
+        const programs = window.elxaOS?.installerService?.installedPrograms;
+        if (!programs || !game) return null;
+        for (const program of programs.values()) {
+            const type = program.id?.startsWith('installed_orbit_adders_') ? 'orbit_adders' : program.gameData?.type;
+            if (type === game.installerData.gameData.type) return program;
+        }
+        return null;
+    },
+
+    playGame(gameId) {
+        const game = this.getGame(gameId);
+        if (!game) return;
+        const active = window.elxaOS?.sssteamActivity?.openWindow(game.installerData.gameData.type);
+        if (active && elxaOS.windowManager.windows.has(active)) {
+            elxaOS.windowManager.showWindow(active);
+            elxaOS.windowManager.focusWindow(active);
+            return;
+        }
+        const program = this.installedProgram(game);
+        if (program) elxaOS.launchProgram(program.id);
+    },
+
     isInstalled: function(gameId) {
         var game = this.getGame(gameId);
         if (!game) return false;
         var gameType = game.installerData.gameData.type;
 
-        if (this._installerReady()) {
-            try {
-                var programs = elxaOS.installerService.installedPrograms;
-                for (var entry of programs) {
-                    if (entry[1].gameData && entry[1].gameData.type === gameType) return true;
-                }
-                return false;
-            } catch (e) { /* fall through */ }
-        }
+        if (this._installerReady()) return !!this.installedProgram(game);
 
         // Fallback: localStorage
         try {
@@ -110,6 +130,7 @@ window.SssteamStore = {
         document.querySelectorAll('.sst-nav-link').forEach(function(link) {
             link.classList.toggle('active', link.dataset.view === view);
         });
+        document.querySelector('.sssteam-root').dataset.view = view;
         this.currentView = view;
     },
 
@@ -226,20 +247,25 @@ window.SssteamStore = {
             : game.icon;
 
         // Buy/Install/Uninstall buttons based on ownership status
-        var buyBtn;
-        if (status === 'installed') {
-            buyBtn =
-                '<button class="sst-buy-btn sst-buy-btn-installed">\u2713 Installed</button>' +
-                '<button class="sst-buy-btn sst-buy-btn-uninstall" onclick="event.stopPropagation(); SssteamStore.uninstallGame(\'' + game.id + '\');">' +
-                    '\uD83D\uDDD1\uFE0F Uninstall' +
-                '</button>';
-        } else if (status === 'owned') {
-            buyBtn = '<button class="sst-buy-btn sst-buy-btn-install" onclick="SssteamStore.installGame(\'' + game.id + '\')">Install Game</button>';
-        } else if (game.price === 0) {
-            buyBtn = '<button class="sst-buy-btn sst-buy-btn-install" onclick="SssteamStore.installGame(\'' + game.id + '\')">Install Game</button>';
-        } else {
-            buyBtn = '<button class="sst-buy-btn sst-buy-btn-purchase" onclick="SssteamStore.buyGame(\'' + game.id + '\')">Add to Cart \u2014 ' + game.priceDisplay + '</button>';
-        }
+        const action = status === 'installed' ? 'playGame' :
+            status === 'owned' || game.price === 0 ? 'installGame' : 'buyGame';
+        const label = { playGame: 'Play', installGame: 'Install', buyGame: 'Purchase' }[action];
+        const heading = status === 'not-owned' ? (game.price ? 'Buy ' : 'Play ') + game.name : game.name;
+        const canGift = game.price === 0 || status !== 'not-owned';
+        const purchasePanel = `
+            <div class="sst-acquire">
+                <div class="sst-acquire-main">
+                    <h2>${heading}</h2>
+                    <div class="sst-acquire-controls">
+                        <span>${status === 'installed' ? 'Installed' : status === 'owned' ? 'In your library' : game.priceDisplay}</span>
+                        <button class="sst-client-btn ${action === 'installGame' ? '' : 'sst-positive'}" onclick="SssteamStore.${action}('${game.id}')">${label}</button>
+                    </div>
+                </div>
+                ${canGift ? `<div class="sst-acquire-extra">
+                    <button onclick="SssteamStore.buyGame('${game.id}')">${game.price ? 'Buy a gift copy · ' + game.priceDisplay : 'Get a free gift copy'}</button>
+                    ${status === 'installed' ? `<button onclick="SssteamStore.uninstallGame('${game.id}')">Uninstall</button>` : ''}
+                </div>` : ''}
+            </div>`;
 
         // Screenshots
         var screenshotsHTML = '';
@@ -291,12 +317,9 @@ window.SssteamStore = {
                         '<span class="sst-stars">' + this.renderStars(game.rating) + '</span>' +
                         '<span class="sst-rating-text">' + game.rating + '/5 (' + game.reviewCount.toLocaleString() + ' reviews)</span>' +
                     '</div>' +
-                    '<div class="sst-buy-box">' +
-                        '<div class="sst-buy-price ' + (game.price === 0 ? 'free' : '') + '">' + game.priceDisplay + '</div>' +
-                        buyBtn +
-                    '</div>' +
                 '</div>' +
             '</div>' +
+            purchasePanel +
 
             screenshotsHTML +
 
@@ -344,7 +367,8 @@ window.SssteamStore = {
         if (!game) return;
 
         // Add free game license if not already owned
-        if (game.price === 0 && this._inventoryReady() && !this.isOwned(gameId)) {
+        if (game.price === 0 && this._inventoryReady() &&
+            (!this.isOwned(gameId) || elxaOS.inventoryService.getGameLicense(game.installerData.id)?.giftOnly)) {
             try {
                 elxaOS.inventoryService.addGameLicense(game.installerData.id, {
                     name: game.name,
@@ -365,124 +389,90 @@ window.SssteamStore = {
         SssteamInstaller.uninstall(game);
     },
 
-    buyGame: function(gameId) {
+    async addPurchasedCopy(game, giftCopy) {
+        const inventory = elxaOS.inventoryService;
+        const data = { name: game.name, purchasePrice: game.price };
+        // Some older installations predate inventory licenses.
+        if (this.isInstalled(game.id) && !inventory.getGameLicense(game.installerData.id)) {
+            await inventory.addGameLicense(game.installerData.id, data);
+        }
+        if (!await inventory.addGameLicense(game.installerData.id, {...data, giftCopy})) throw new Error('Game license was not saved.');
+    },
+
+    buyGame: async function(gameId) {
         var game = this.getGame(gameId);
-        if (!game) return;
+        if (!game || !this._inventoryReady() || window.elxaMockPayment?.isOpen) return;
+        if (game.price === 0) {
+            await this.addPurchasedCopy(game, true);
+            ElxaUI.showMessage(game.name + ' is ready to send in Messenger.', 'success');
+            if (this._currentDetailId === game.id) this.renderDetail(game.id);
+            return;
+        }
 
-        // Listen for payment completion — add license AFTER payment succeeds
-        this._setupPaymentListener(game);
-
-        // Open the payment dialog — no installerData so payment system
-        // won't show Download button. We handle install separately via Library.
+        const gift = this.isOwned(game.id);
+        const storeRoot = document.querySelector('.sssteam-root');
         purchaseProduct({
             name: game.name,
             price: game.priceDisplay,
-            description: game.shortDesc
+            description: game.shortDesc,
+            onPaid: async () => {
+                await this.addPurchasedCopy(game, gift);
+                if (storeRoot?.isConnected) this.refreshGame(game);
+            },
+            onCheckoutReady: modal => {
+                modal.classList.add('sst-checkout');
+                const brand = modal.querySelector('.elxa-payment-wordmark');
+                brand.textContent = 'SSSTEAM';
+                brand.setAttribute('aria-label', 'Sssteam');
+                modal.querySelector('.elxa-payment-order-summary').insertAdjacentHTML('afterbegin', this.renderCatalogueCover(game));
+                modal.querySelector('.elxa-payment-order-summary h3').textContent = gift ? 'Gift copy' : 'Your game';
+                modal.querySelector('.elxa-payment-btn-primary').textContent = 'Purchase ' + game.priceDisplay;
+            },
+            onReceiptReady: (receipt, delivered) => {
+                receipt.querySelector('.elxa-payment-success-icon').outerHTML = this.renderCatalogueCover(game);
+                receipt.querySelector('.elxa-payment-success-message').textContent = delivered
+                    ? (gift ? 'Your gift copy is ready to send in Messenger.' : game.name + ' is now in your library.')
+                    : 'Payment received. The game license could not be saved.';
+                if (delivered && !gift && storeRoot?.isConnected) {
+                    const install = document.createElement('button');
+                    install.className = 'sst-client-btn';
+                    install.textContent = 'Install game';
+                    install.onclick = () => {
+                        window.elxaMockPayment.closePaymentDialog();
+                        this.installGame(game.id);
+                    };
+                    receipt.querySelector('.elxa-payment-btn').after(install);
+                }
+            }
         });
     },
 
-    _setupPaymentListener: function(game) {
-        var self = this;
-        var handler = function(e) {
-            if (e.detail && e.detail.productName === game.name) {
-                document.removeEventListener('elxa-payment-complete', handler);
-
-                // Payment confirmed — add license to inventory
-                if (self._inventoryReady()) {
-                    try {
-                        elxaOS.inventoryService.addGameLicense(game.installerData.id, {
-                            name: game.name,
-                            purchasePrice: game.price
-                        });
-                        console.log('[Sssteam] License added for:', game.name);
-                    } catch (err) {
-                        console.warn('[Sssteam] Could not add game license:', err);
-                    }
-                }
-
-                // Refresh detail view to show "Install" button
-                self.renderWallet();
-                sssteamTimers.setTimeout(function() {
-                    if (self._currentDetailId === game.id) {
-                        self.renderDetail(game.id);
-                    }
-                }, 500);
-            }
-        };
-        document.addEventListener('elxa-payment-complete', handler);
+    refreshGame(game) {
+        this.renderWallet();
+        if (this.currentView === 'library') this.renderLibrary();
+        else if (this._currentDetailId === game.id) this.renderDetail(game.id);
     },
 
     // ===== RENDER LIBRARY =====
 
-    renderLibrary: function() {
-        var container = document.getElementById('sstLibraryView');
-        var self = this;
-
-        var html = '<div class="sst-section-header">My Games</div>';
-
-        var installedGames = SSSTEAM_CATALOG.filter(function(g) { return self.isInstalled(g.id); });
-        var ownedNotInstalled = SSSTEAM_CATALOG.filter(function(g) { return !self.isInstalled(g.id) && self.isOwned(g.id); });
-        var notOwned = SSSTEAM_CATALOG.filter(function(g) { return !self.isOwned(g.id); });
-
-        if (installedGames.length === 0 && ownedNotInstalled.length === 0) {
-            html +=
-                '<div class="sst-library-empty">' +
-                    '<div class="sst-library-empty-icon">\uD83D\uDCE6</div>' +
-                    '<p>Your library is empty!</p>' +
-                    '<p>Visit the Store to find games.</p>' +
-                '</div>';
-        } else {
-            // Installed games — with uninstall button
-            if (installedGames.length > 0) {
-                html += installedGames.map(function(g) {
-                    return '' +
-                        '<div class="sst-library-item">' +
-                            '<div class="sst-library-icon" onclick="SssteamStore.showDetail(\'' + g.id + '\')">' + g.icon + '</div>' +
-                            '<div class="sst-library-info" onclick="SssteamStore.showDetail(\'' + g.id + '\')">' +
-                                '<div class="sst-library-name">' + g.name + '</div>' +
-                                '<div class="sst-library-status installed">\u2713 Installed</div>' +
-                            '</div>' +
-                            '<button class="sst-library-action sst-library-action-uninstall" onclick="event.stopPropagation(); SssteamStore.uninstallGame(\'' + g.id + '\');" title="Uninstall">' +
-                                '\uD83D\uDDD1\uFE0F' +
-                            '</button>' +
-                        '</div>';
-                }).join('');
-            }
-
-            // Owned but not installed — with install button
-            if (ownedNotInstalled.length > 0) {
-                html += '<div class="sst-section-header" style="margin-top: 24px;">Owned \u2014 Not Installed</div>';
-                html += ownedNotInstalled.map(function(g) {
-                    return '' +
-                        '<div class="sst-library-item">' +
-                            '<div class="sst-library-icon" style="opacity: 0.7;" onclick="SssteamStore.showDetail(\'' + g.id + '\')">' + g.icon + '</div>' +
-                            '<div class="sst-library-info" onclick="SssteamStore.showDetail(\'' + g.id + '\')">' +
-                                '<div class="sst-library-name">' + g.name + '</div>' +
-                                '<div class="sst-library-status owned">\u2713 Owned</div>' +
-                            '</div>' +
-                            '<button class="sst-library-action sst-library-action-install" onclick="event.stopPropagation(); SssteamStore.installGame(\'' + g.id + '\');" title="Install">' +
-                                '\u2B07\uFE0F Install' +
-                            '</button>' +
-                        '</div>';
-                }).join('');
+    async renderLibrary() {
+        const root = document.getElementById('sstLibraryView');
+        if (!window.SssteamLibrary) {
+            root.textContent = 'Loading your library…';
+            try {
+                await import(this.libraryUrl);
+            } catch (error) {
+                if (root.isConnected) root.textContent = 'Your library could not load. Select Library to try again.';
+                console.error('Could not load the Sssteam library', error);
+                return;
             }
         }
-
-        if (notOwned.length > 0) {
-            html += '<div class="sst-section-header" style="margin-top: 24px;">Not Owned</div>';
-            html += notOwned.map(function(g) {
-                return '' +
-                    '<div class="sst-library-item" onclick="SssteamStore.showDetail(\'' + g.id + '\')">' +
-                        '<div class="sst-library-icon" style="opacity: 0.4;">' + g.icon + '</div>' +
-                        '<div class="sst-library-info">' +
-                            '<div class="sst-library-name" style="color: #8f98a0;">' + g.name + '</div>' +
-                            '<div class="sst-library-status not-installed">' + (g.price === 0 ? 'Free to Play' : g.priceDisplay) + '</div>' +
-                        '</div>' +
-                    '</div>';
-            }).join('');
+        if (!root.isConnected || this.currentView !== 'library') return;
+        if (!this.libraryReady) {
+            SssteamLibrary.init();
+            this.libraryReady = true;
         }
-
-        container.innerHTML = html;
+        SssteamLibrary.render();
     }
 };
 

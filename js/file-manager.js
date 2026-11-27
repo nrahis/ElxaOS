@@ -1075,7 +1075,9 @@ class FileManagerProgram {
                                     !installer.installedPrograms.has(shortcutData.programId)) return;
                                 const appId = info?.source === 'elxastore' && info.gameData?.type
                                     ? info.gameData.type : shortcutData.programId;
-                                if (ElxaIcons.customIcons[appId]) {
+                                if (info?.gameData?.type === 'snake_deluxe') {
+                                    icon = '<img src="./assets/games/snake-deluxe/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle" alt="">';
+                                } else if (ElxaIcons.customIcons[appId]) {
                                     icon = ElxaIcons.render(appId, 'desktop');
                                 } else {
                                     var rawIcon = shortcutData.programInfo.icon;

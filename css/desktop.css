@@ -3,7 +3,6 @@
 @import url('system/setup-wizard.css');
 @import url('system/dialogs.css');
 @import url('system/battery.css');
-@import url('system/payment-system.css');
 @import url('programs.css');
 @import url('file-manager.css');
 @import url('system/wifi.css');
@@ -31,11 +30,11 @@
 @import url('programs/virus-lab.css');
 @import url('programs/browser.css');
 @import url('games/snake.css');
-@import url('games/snake-deluxe.css?v=20261125-scrollbars');
+@import url('games/target-practice.css');
+@import url('games/snake-deluxe.css?v=executive-remake');
 @import url('games/sussy-cat.css');
 @import url('games/mail-room-mayhem.css');
 @import url('games/chess-game.css');
-@import url('games/quacker-pond.css');
 @import url('games/scale-sweeper.css');
 @import url('games/paddle-panic.css');
 @import url('games/orbit-adders.css');
@@ -1261,4 +1260,15 @@ body.dark-theme .desktop-icon-label {
 .system-dialog .dialog-close:active {
     border: 1px inset var(--windowBorder) !important;
     background: var(--buttonActiveBg) !important;
+}
+
+.elxa-login-hint summary {
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.elxa-login-hint .hint-answer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
 }

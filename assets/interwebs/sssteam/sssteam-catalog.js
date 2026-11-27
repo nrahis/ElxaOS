@@ -6,10 +6,10 @@ window.SSSTEAM_CATALOG = [
         id: 'classic_snake',
         name: 'Classic Snake',
         description: 'The timeless classic! Guide your snake to eat food and grow longer, but watch out — one wrong turn and it\'s game over. Simple to learn, impossible to master.',
-        shortDesc: 'The original snake game — simple, addictive, timeless.',
+        shortDesc: 'Pick apples and thread your way through the orchard.',
         price: 0,
         priceDisplay: 'Free to Play',
-        icon: '🐍',
+        icon: '<img src="./assets/interwebs/sssteam/images/classic-snake/card.webp" style="width:1em;height:1em;object-fit:cover" alt="">',
         author: 'ElxaOS Games Studio',
         version: '2.0',
         rating: 4.5,
@@ -18,11 +18,13 @@ window.SSSTEAM_CATALOG = [
         heroColor: '#1a5c2a',
         heroImage: './assets/interwebs/sssteam/images/classic-snake/hero.webp',
         cardImage: './assets/interwebs/sssteam/images/classic-snake/card.webp',
-        screenshots: [],
+        screenshots: [
+            { src: './assets/interwebs/sssteam/images/classic-snake/gameplay.webp', caption: 'An apple run in the orchard' }
+        ],
         features: [
             'Classic arcade gameplay',
-            'Smooth controls',
-            'Increasing speed as you grow',
+            'Steer with arrows, WASD, the direction pad or a swipe',
+            'Pick a Relaxed, Classic or Quick start and speed up every five apples',
             'High score tracking',
             'Retro charm with modern polish'
         ],
@@ -36,7 +38,7 @@ window.SSSTEAM_CATALOG = [
             id: 'snake_game',
             name: 'Classic Snake',
             description: 'The classic Snake game! Control the snake, eat food, grow longer, and try not to crash.',
-            icon: '🐍',
+            icon: '<img src="./assets/interwebs/sssteam/images/classic-snake/card.webp" style="width:1em;height:1em;object-fit:cover" alt="">',
             version: '2.0',
             author: 'ElxaOS Games Studio',
             source: 'sssteam',
@@ -46,13 +48,13 @@ window.SSSTEAM_CATALOG = [
     {
         id: 'target_game',
         name: 'Target Practice',
-        description: 'Test your reflexes in this fast-paced clicking challenge! Targets appear randomly across the screen — click them before they vanish. You\'ve got 30 seconds. How many can you hit?',
-        shortDesc: 'Click fast! 30 seconds of target-smashing action.',
+        description: 'Step up to the bullseye booth on Snakesia Pier! Tap each painted target or press its number before it drops. Land five hits in a row for a gold bonus and see how many points fit on your 30-second score ticket.',
+        shortDesc: 'Pop boardwalk bullseyes and chase a gold streak in 30 seconds.',
         price: 0,
         priceDisplay: 'Free to Play',
-        icon: '🎯',
+        icon: '<img src="./assets/interwebs/sssteam/images/target-practice/card.webp" style="width:1em;height:1em;object-fit:cover" alt="">',
         author: 'ElxaOS Games',
-        version: '1.0',
+        version: '2.0',
         rating: 3.8,
         reviewCount: 1523,
         tags: ['Arcade', 'Casual', 'Free'],
@@ -61,11 +63,11 @@ window.SSSTEAM_CATALOG = [
         cardImage: './assets/interwebs/sssteam/images/target-practice/card.webp',
         screenshots: [],
         features: [
-            '30-second challenge mode',
-            'Random target spawning',
-            'Score tracking',
-            'Quick to pick up, hard to put down',
-            'Great for short breaks'
+            'Two 30-second rounds: Classic Pop-Up and Midway Rails',
+            'Illustrated Snakesia Pier booth',
+            'Instant targets with mouse, touch or number keys',
+            'Gold bonus on every fifth consecutive hit',
+            'Score tickets and saved personal best'
         ],
         sysReqs: { os: 'ElxaOS 1.0+', ram: '8 MB', disk: '1 MB', display: 'VGA (640x480)' },
         reviews: [
@@ -75,9 +77,9 @@ window.SSSTEAM_CATALOG = [
         installerData: {
             id: 'target_game',
             name: 'Target Practice',
-            description: 'A fun clicking game where you try to hit as many targets as possible!',
-            icon: '🎯',
-            version: '1.0',
+            description: 'Pop boardwalk bullseyes and chase a personal best in 30 seconds.',
+            icon: '<img src="./assets/interwebs/sssteam/images/target-practice/card.webp" style="width:1em;height:1em;object-fit:cover" alt="">',
+            version: '2.0',
             author: 'ElxaOS Games',
             source: 'sssteam',
             gameData: { type: 'target_game', difficulty: 'normal' }
@@ -91,7 +93,6 @@ window.SSSTEAM_CATALOG = [
         price: 29.99,
         priceDisplay: '$29.99',
         icon: '<img src="./assets/games/mail-room-mayhem/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
-        iconEmoji: '📬',
         author: 'ElxaCorp Games Division',
         version: '1.0',
         rating: 4.2,
@@ -101,16 +102,18 @@ window.SSSTEAM_CATALOG = [
         heroImage: './assets/interwebs/sssteam/images/mrm/hero.webp',
         cardImage: './assets/interwebs/sssteam/images/mrm/card.webp',
         screenshots: [
-            { src: './assets/interwebs/sssteam/images/mrm/mrm1.png', caption: 'Sorting the Mail' },
-            { src: './assets/interwebs/sssteam/images/mrm/mrm2.png', caption: 'Pushing Cat Chaos' },
-            { src: './assets/interwebs/sssteam/images/mrm/mrm3.png', caption: 'Mail Room Action' }
+            { src: './assets/interwebs/sssteam/images/mrm/mrm1.jpg', caption: 'Sorting the Mail' },
+            { src: './assets/interwebs/sssteam/images/mrm/mrm2.jpg', caption: 'Pushing Cat Chaos' },
+            { src: './assets/interwebs/sssteam/images/mrm/mrm3.jpg', caption: 'Mail Room Action' }
         ],
         features: [
-            'Keyboard-optimized sorting controls',
+            'Last Pickup: fill three mailbags before the 90-second pickup',
+            'Endless Shift with separate personal bests for each shift',
             'Pushing Cat surprise events',
             'Authentic Snakesian mail content',
             'Progressive difficulty — starts easy, gets intense',
-            '4 sorting departments: Executive, Tech, Snakesia, Recycle',
+            'Four starting departments, with Classified, VIP and Return available as you progress',
+            'Recipient-only letters, illustrated postage and clean-streak bonuses',
             'High score tracking'
         ],
         sysReqs: { os: 'ElxaOS 1.0+', ram: '16 MB', disk: '25 MB', display: 'SVGA (800x600)' },
@@ -143,29 +146,28 @@ window.SSSTEAM_CATALOG = [
         price: 29.99,
         priceDisplay: '$29.99',
         icon: '<img src="./assets/games/sussycat/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
-        iconEmoji: '😼',
         author: 'ElxaCorp Games Division',
         version: '1.2',
         rating: 4.7,
         reviewCount: 2103,
         tags: ['Stealth', 'Adventure', 'Family'],
         heroColor: '#2a1f4f',
-        heroImage: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat_cover.png',
-        cardImage: './assets/interwebs/sssteam/images/sussy-cat/card.webp',
+        heroImage: './assets/interwebs/sssteam/images/sussy-cat/key-heist-cover.webp',
+        cardImage: './assets/interwebs/sssteam/images/sussy-cat/key-heist-card.webp',
         screenshots: [
-            { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat1.png', caption: 'Start Screen' },
-            { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat2.png', caption: 'Kitchen Level' },
-            { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat3.png', caption: 'Bedroom & Sussy Lair' }
+            { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat1.jpg', caption: 'Start Screen' },
+            { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat2.jpg', caption: 'Kitchen Level' },
+            { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat3.jpg', caption: 'Bedroom & Sussy Lair' }
         ],
         features: [
             '6 challenging levels with increasing difficulty',
             '4 rooms: Living Room, Kitchen, Bedroom, Bathroom',
             'Secret Sussy Lair hiding spot',
             'Advanced Plotting mechanic with power-ups',
-            'Over 24 items to collect',
-            'Retro pixel art with smooth controls',
+            '16 keepsakes to collect and 4 hazards to dodge',
+            'Original storybook art and click-to-walk or keyboard controls',
             'Family-friendly stealth gameplay',
-            'Save progress and beat your best times'
+            'Save your best score for each mission'
         ],
         sysReqs: { os: 'ElxaOS 1.0+', ram: '16 MB (32 MB rec.)', disk: '50 MB', display: 'SVGA (640x480, 256 colors)' },
         reviews: [
@@ -186,7 +188,7 @@ window.SSSTEAM_CATALOG = [
                 type: 'sussy_cat_game',
                 levels: 6,
                 rooms: ['Living Room', 'Kitchen', 'Bedroom', 'Bathroom'],
-                features: ['Sussy Lair hiding spot', 'Plotting mechanic', 'Retro pixel art', 'Family-friendly gameplay']
+                features: ['Sussy Lair hiding spot', 'Plotting mechanic', 'Illustrated rooms and cat sprites', 'Family-friendly gameplay']
             }
         }
     },
@@ -197,22 +199,22 @@ window.SSSTEAM_CATALOG = [
         shortDesc: 'Premium corporate snake — leadership has never been this smooth.',
         price: 39.99,
         priceDisplay: '$39.99',
-        icon: '🏢',
+        icon: '<img src="./assets/games/snake-deluxe/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle" alt="">',
         author: 'ElxaCorp Business Solutions',
         version: '3.0',
         rating: 4.4,
         reviewCount: 567,
         tags: ['Strategy', 'Business', 'Premium'],
         heroColor: '#1a1a2e',
-        heroImage: './assets/interwebs/sssteam/images/snake-deluxe/hero.webp',
-        cardImage: './assets/interwebs/sssteam/images/snake-deluxe/card.webp',
+        heroImage: './assets/games/snake-deluxe/training-room.webp',
+        cardImage: './assets/games/snake-deluxe/training-room.webp',
         screenshots: [],
         features: [
             'Premium "executive-grade" snake gameplay',
             'CEO Snake-E character with business attire',
             'Boardroom-approved visual styling',
             '"Strategic Navigation" mechanics',
-            'Corporate leadership training (technically)',
+            'Ten untimed People Practice conversations about sharing, boundaries and working through disagreements',
             'Multiple difficulty tiers: Intern to CEO',
             'Expense-reportable (check with your manager)'
         ],
@@ -228,7 +230,7 @@ window.SSSTEAM_CATALOG = [
             name: 'Snake Deluxe Executive Training Suite',
             source: 'sssteam',
             description: 'Premium corporate leadership training disguised as the world\'s most sophisticated snake game.',
-            icon: '🏢',
+            icon: '<img src="./assets/games/snake-deluxe/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle" alt="">',
             version: '3.0',
             author: 'ElxaCorp Business Solutions',
             gameData: {
@@ -240,12 +242,12 @@ window.SSSTEAM_CATALOG = [
     },
     {
         id: 'chess',
-        name: 'Chess',
-        description: 'The classic game of strategy and tactics! Learn to play chess with helpful features like move highlighting, piece info tooltips, and undo. Three difficulty levels let you grow from beginner to advanced player. Beautiful pixel art pieces and multiple board themes make every game a treat.',
+        name: 'Chess for Learners',
+        description: 'Pull up a chair at the chess club. Pick a carved piece to see how it moves, choose from three difficulty levels, and take back a turn whenever you want to try another idea.',
         shortDesc: 'Classic chess with beginner-friendly features.',
         price: 25.99,
         priceDisplay: '$25.99',
-        icon: '♟️',
+        icon: '<img src="./assets/interwebs/sssteam/images/chess/card.webp" style="width:1em;height:1em;object-fit:cover" alt="">',
         author: 'ElxaCorp Games Division',
         version: '1.0',
         rating: 4.5,
@@ -255,19 +257,19 @@ window.SSSTEAM_CATALOG = [
         heroImage: './assets/interwebs/sssteam/images/chess/hero.webp',
         cardImage: './assets/interwebs/sssteam/images/chess/card.webp',
         screenshots: [
-            { src: './assets/interwebs/sssteam/images/chess/chess1.png', caption: 'Game Setup' },
-            { src: './assets/interwebs/sssteam/images/chess/chess2.png', caption: 'Opening Board' },
-            { src: './assets/interwebs/sssteam/images/chess/chess3.png', caption: 'Mid-Game with Check' }
+            { src: './assets/interwebs/sssteam/images/chess/setup.webp', caption: 'Game Setup' },
+            { src: './assets/interwebs/sssteam/images/chess/opening.webp', caption: 'Opening Board' },
+            { src: './assets/interwebs/sssteam/images/chess/check.webp', caption: 'Finding a way out of check' }
         ],
         features: [
             'Three difficulty levels: Easy, Medium, Hard',
             'Legal move highlighting — see where every piece can go',
-            'Piece info tooltips — learn what each piece does',
+            'A piece guide with movement rules and special-move tips',
             'Undo moves — take back mistakes while learning',
             'Multiple board color themes',
             'Captured pieces display with point tracking',
             'Play as White or Black',
-            'Beautiful pixel art chess pieces'
+            'Illustrated ivory and dark-green chessmen'
         ],
         sysReqs: { os: 'ElxaOS 1.0+', ram: '16 MB', disk: '2 MB', display: 'VGA (640x480)' },
         reviews: [
@@ -278,10 +280,10 @@ window.SSSTEAM_CATALOG = [
         ],
         installerData: {
             id: 'chess',
-            name: 'Chess',
+            name: 'Chess for Learners',
             description: 'Classic chess with beginner-friendly features',
             source: 'sssteam',
-            icon: '♟️',
+            icon: '<img src="./assets/interwebs/sssteam/images/chess/card.webp" style="width:1em;height:1em;object-fit:cover" alt="">',
             version: '1.0',
             author: 'ElxaCorp Games Division',
             gameData: {
@@ -303,17 +305,16 @@ window.SSSTEAM_CATALOG = [
         price: 29.99,
         priceDisplay: '$29.99',
         icon: '<img src="./assets/games/quackers/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
-        iconEmoji: '🦆',
         author: 'ElxaCorp Games Division',
         version: '1.0',
         rating: 4.7,
         reviewCount: 312,
         tags: ['Simulation', 'Casual', 'Collecting'],
         heroColor: '#2e7d32',
-        heroImage: './assets/interwebs/sssteam/images/quacker/quacker-pond_cover.png',
+        heroImage: './assets/interwebs/sssteam/images/quacker/hatchery-cover.webp',
         cardImage: './assets/interwebs/sssteam/images/quacker/card.webp',
         screenshots: [
-            { src: './assets/interwebs/sssteam/images/quacker/quacker-pond_1.png', caption: 'Duck Pond Gameplay' }
+            { src: './assets/interwebs/sssteam/images/quacker/hatchery-gameplay.jpg', caption: 'Duck Pond Gameplay' }
         ],
         features: [
             'Hatch ducks from eggs and name your flock',
@@ -356,7 +357,6 @@ window.SSSTEAM_CATALOG.push({
     price: 0,
     priceDisplay: 'Free to Play',
     icon: '<img src="./assets/games/scale-sweeper/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
-    iconEmoji: '\uD83D\uDC0D',
     author: 'ElxaOS Games Studio',
     version: '1.0',
     rating: 4.3,
@@ -405,7 +405,6 @@ window.SSSTEAM_CATALOG.push({
     price: 0,
     priceDisplay: 'Free to Play',
     icon: '<img src="./assets/games/orbit-adders/icon.png" style="width:1em;height:1em;image-rendering:pixelated" alt="">',
-    iconEmoji: '🚀',
     author: 'ElxaOS Games Studio',
     version: '1.0',
     rating: 5,
@@ -414,7 +413,7 @@ window.SSSTEAM_CATALOG.push({
     heroColor: '#233e54',
     heroImage: './assets/interwebs/sssteam/images/orbit-adders/cover.png',
     screenshots: [
-        { src: './assets/interwebs/sssteam/images/orbit-adders/gameplay.png', caption: 'A Doubles board in orbit' }
+        { src: './assets/interwebs/sssteam/images/orbit-adders/gameplay.jpg', caption: 'A Doubles board in orbit' }
     ],
     features: [
         'Two merge rules with their own saved boards',
@@ -436,20 +435,21 @@ window.SSSTEAM_CATALOG.push({
 
 window.SSSTEAM_CATALOG.push({
     id: 'soda_split', name: 'Soda Split 2048',
-    shortDesc: 'Roll to 2048, then keep doubling on the Infinity Mode runway.',
-    description: 'Roll through the soda hills of Snakesia. Split an 8 into two wobbly 4s to catch a matching pair, or join them back together to squeeze between candy-striped barriers. Each double carries you closer to 2048.',
+    shortDesc: 'Split jellies, chase bottle caps, and ride a Fizz Rush to 2048 and beyond.',
+    description: 'Split an 8 into two wobbly 4s to catch a matching pair. Beyond Blueberry Bluff, jump ginger soda vents, slide across mint ice, and work the cherry bottle presses. Roll a 1,048,576 jelly over the final finish line.',
     price: 0, priceDisplay: 'Free to Play',
     icon: '<img src="./assets/games/soda-split/icon.png" style="width:1em;height:1em" alt="">',
-    iconEmoji: '🍬', author: 'ElxaOS Games Studio', version: '1.2',
+    author: 'ElxaOS Games Studio', version: '1.4',
     rating: 5, reviewCount: 1, tags: ['Runner', 'Math', 'Free'],
-    heroColor: '#e78894', heroImage: './assets/interwebs/sssteam/images/soda-split/cover.png',
+    heroColor: '#e78894', heroImage: './assets/interwebs/sssteam/images/soda-split/cover.jpg',
+    cardImage: './assets/interwebs/sssteam/images/soda-split/card.webp',
     screenshots: [{ src: './assets/interwebs/sssteam/images/soda-split/gameplay.png', caption: 'Splitting a jelly in Strawberry Springs' }],
-    features: ['Three candy courses from 2 to 2048', 'Infinity Mode with an endless runway and saved gates', 'Number discoveries with powers of two to explore on pause', 'Squishy jelly merges with optional sound', 'Retry any missed gate', 'Mouse, touch, and keyboard controls'],
+    features: ['Six candy courses from 2 to 1,048,576', 'Geyser jumps, ice slides and two-step bottle presses', 'Collect gold bottle caps to trigger Fizz Rush', 'Replay each course to complete its three-cap set', 'Infinity Mode with an endless runway and saved gates', 'Number discoveries with powers of two to explore on pause', 'Squishy jelly merges with optional sound', 'Retry any missed gate', 'Mouse, touch, and keyboard controls'],
     sysReqs: { os: 'ElxaOS 1.0+', ram: '8 MB', disk: '1 MB', display: 'VGA (640x480)' },
     reviews: [{ author: 'Rita_In_Orbit', rating: 5, text: 'Split my 512 into two 256s and sent them around a block. I want to try this with my lunch jelly.', helpful: 2 }],
     installerData: {
-        id: 'soda_split', name: 'Soda Split 2048', source: 'sssteam', version: '1.2', author: 'ElxaOS Games Studio',
-        description: 'Split, roll, and double your jelly along three candy runways.',
+        id: 'soda_split', name: 'Soda Split 2048', source: 'sssteam', version: '1.4', author: 'ElxaOS Games Studio',
+        description: 'Split, jump, and double your jelly along six candy runways.',
         icon: '<img src="./assets/games/soda-split/icon.png" style="width:1em;height:1em" alt="">',
         gameData: { type: 'soda_split' }
     }
@@ -464,7 +464,6 @@ window.SSSTEAM_CATALOG.push({
     price: 0,
     priceDisplay: 'Free to Play',
     icon: '<img src="./assets/games/paddle-panic/icon.png" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">',
-    iconEmoji: '\uD83C\uDFD3',
     author: 'ElxaOS Games Studio',
     version: '1.0',
     rating: 4.1,

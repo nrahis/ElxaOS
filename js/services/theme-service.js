@@ -689,6 +689,7 @@ class ThemeService {
             blueberry: {
                 name: 'Blueberry',
                 type: 'image',
+                thumbnail: 'assets/backgrounds/thumbnails/blueberry.webp',
                 value: 'assets/backgrounds/blueberry.webp'
             },
             bliss: {
@@ -918,43 +919,43 @@ class ThemeService {
             // Add your actual background files here like this:
             'ElxaOS': {
                  name: 'ElxaOS',
-                 path: 'assets/backgrounds/elxaos.png'
+                 path: 'assets/backgrounds/elxaos.jpg'
              },
             'ElxaOS Dark': {
                  name: 'ElxaOS Dark', 
-                 path: 'assets/backgrounds/elxaos_dark.png'
+                 path: 'assets/backgrounds/elxaos_dark.jpg'
              },
              'Buggy Elephant': {
                  name: 'Buggy Elephant',
-                 path: 'assets/backgrounds/buggy.png'
+                 path: 'assets/backgrounds/buggy.jpg'
              },
              'ElxaOS Pastel': {
                  name: 'ElxaOS Pastel',
-                 path: 'assets/backgrounds/elxaos_pastel.png'
+                 path: 'assets/backgrounds/elxaos_pastel.jpg'
              },
 			 'ElxaOS Strawberry': {
                  name: 'ElxaOS Strawberry',
-                 path: 'assets/backgrounds/elxaos_strawberry.png'
+                 path: 'assets/backgrounds/elxaos_strawberry.jpg'
              },
 			 'ElxaOS Pink': {
                  name: 'ElxaOS Pink',
-                 path: 'assets/backgrounds/elxaos_palepink.png'
+                 path: 'assets/backgrounds/elxaos_palepink.jpg'
              },
 			 'ElxaOS Witchy': {
                  name: 'ElxaOS Witchy',
-                 path: 'assets/backgrounds/elxaos_witchy.png'
+                 path: 'assets/backgrounds/elxaos_witchy.jpg'
              },
 			 'ElxaOS Colorpop': {
                  name: 'ElxaOS Colorpop',
-                 path: 'assets/backgrounds/elxaos_colorful.png'
+                 path: 'assets/backgrounds/elxaos_colorful.jpg'
              },
 			 'ElxaOS Moon': {
                  name: 'ElxaOS Moon',
-                 path: 'assets/backgrounds/elxaos_moon.png'
+                 path: 'assets/backgrounds/elxaos_moon.jpg'
              },
 			 'ElxaOS Sun': {
                  name: 'ElxaOS Sun',
-                 path: 'assets/backgrounds/elxaos_sun.png'
+                 path: 'assets/backgrounds/elxaos_sun.jpg'
              },
              'Duck Pond': {
                  name: 'Duck Pond',
@@ -977,6 +978,7 @@ class ThemeService {
                 name: bg.name,
                 type: 'image',
                 value: bg.path + '?v=20261125-wallpapers',
+                thumbnail: bg.path.replace(/([^/]+)\.[^.]+$/, 'thumbnails/$1.webp'),
                 source: 'assets',
                 originalPath: bg.path
             };
@@ -1041,7 +1043,7 @@ class ThemeService {
             
             let previewStyle;
             if (wallpaper.type === 'image') {
-                previewStyle = `background-image: url(${wallpaper.value}); background-size: cover; background-position: center;`;
+                previewStyle = `background-image: url(${wallpaper.thumbnail || wallpaper.value}); background-size: cover; background-position: center;`;
             } else {
                 previewStyle = `background: ${wallpaper.value};`;
             }

@@ -6,215 +6,170 @@
 /* Pointer-events: prevent icon spans from eating clicks */
 .eb-app .mdi { pointer-events: none; }
 
-/* =================================
-   LAYOUT
-================================= */
+/* Company ledger workspace */
 .eb-app {
+    --eb-pine: #204d3c;
+    --eb-ink: #293d30;
+    --eb-paper: #faf9f1;
+    --eb-rule: #b1bca6;
     display: flex;
+    flex-direction: column;
     height: 100%;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    font-size: 12px;
-    color: #1f2937;
-    background: #f1f5f9;
+    min-height: 0;
     overflow: hidden;
+    background: var(--eb-paper);
+    color: var(--eb-ink);
+    font: 12px Tahoma, 'Segoe UI', sans-serif;
+    container: books / inline-size;
 }
 
-/* =================================
-   SIDEBAR
-================================= */
-.eb-sidebar {
-    width: 170px;
-    background: #1e293b;
-    color: #94a3b8;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-}
-
-.eb-sidebar-brand {
+.eb-app *, .eb-app *::before, .eb-app *::after { box-sizing: border-box; }
+.eb-app button:focus-visible { outline: 2px solid #aa772c; outline-offset: -2px; }
+.eb-office-bar, .eb-office-links {
+    flex: none;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 14px 14px 10px;
-    border-bottom: 1px solid #334155;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 5px 10px;
+    border-bottom: 1px solid #aeb9a2;
+    background: linear-gradient(#f2f1e7, #dfe2d3);
 }
-
-.eb-brand-icon { font-size: 22px; }
-.eb-sidebar .elxa-icon-ui { color: #f59e0b; }
-
-.eb-brand-name {
-    font-size: 14px;
-    font-weight: 700;
-    color: #f1f5f9;
-    line-height: 1.1;
-}
-
-.eb-brand-pro {
-    display: inline-block;
-    background: #f59e0b;
-    color: #1e293b;
-    font-size: 8px;
-    font-weight: 800;
-    padding: 1px 4px;
-    border-radius: 3px;
-    margin-left: 3px;
-    vertical-align: top;
-    letter-spacing: 0.5px;
-}
-
-.eb-nav {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding: 4px 0;
-    overflow-y: auto;
-}
-
-.eb-nav-section-label {
-    font-size: 9px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 10px 16px 4px;
-}
-
-.eb-nav-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    background: none;
-    border: none;
-    color: #94a3b8;
-    font-size: 12px;
-    font-weight: 500;
+.eb-office-links { padding: 3px 10px; gap: 2px; background: #f1f2e8; }
+.eb-nav-item, .eb-filter, .eb-task, .eb-alert-link, .eb-text-btn {
+    font: inherit;
     cursor: pointer;
-    text-align: left;
-    transition: all 0.15s ease;
-    border-left: 3px solid transparent;
+    color: var(--eb-ink);
 }
-
-.eb-nav-item:hover {
-    background: #334155;
-    color: #e2e8f0;
-}
-
-.eb-nav-item.active {
-    background: #334155;
-    color: #ffffff;
-    border-left-color: #3b82f6;
+.eb-nav-item, .eb-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    background: transparent;
     font-weight: 600;
+    white-space: nowrap;
 }
-
-.eb-nav-item .elxa-icon-ui { color: inherit; }
-
-.eb-sidebar-footer {
-    padding: 10px 14px;
-    font-size: 9px;
-    color: #475569;
-    border-top: 1px solid #334155;
-    text-align: center;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
+.eb-nav-item.active, .eb-filter[aria-pressed="true"] {
+    border-color: var(--eb-rule);
+    background: #fffef6;
+    box-shadow: inset 1px 1px white;
 }
-
-/* =================================
-   MAIN CONTENT
-================================= */
-.eb-main {
-    flex: 1;
-    overflow-y: auto;
-    overflow-x: hidden;
+.eb-nav-item:hover, .eb-filter:hover { background-color: #edf1e4; }
+.eb-office-links .eb-nav-item { font-size: 11px; }
+.eb-office-icon { image-rendering: pixelated; object-fit: contain; }
+.eb-office-bar .eb-office-icon { width: 24px; height: 22px; }
+.eb-office-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 11px;
+    border-top: 1px solid var(--eb-rule);
+    background: #e5e8da;
+    color: #52644e;
+    font-size: 10px;
 }
-
-.eb-view {
-    display: none;
-    padding: 20px;
-    animation: ebFadeIn 0.2s ease;
-}
-
+.eb-main { flex: 1; min-height: 0; overflow: auto; }
+.eb-view { display: none; padding: 16px 20px; }
 .eb-view.active { display: block; }
-
-@keyframes ebFadeIn {
-    from { opacity: 0; transform: translateY(4px); }
-    to   { opacity: 1; transform: translateY(0); }
+.eb-office-heading, .eb-register-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
 }
+.eb-office-heading { margin-bottom: 13px; }
+.eb-office-heading h2 {
+    margin: 0;
+    color: #1c4232;
+    font: normal 30px/1.1 Georgia, serif;
+    letter-spacing: -.8px;
+}
+.eb-office-heading time { color: #52644e; font: 15px Georgia, serif; }
+.eb-kicker, .eb-lane h3 {
+    margin: 0;
+    font: bold 9px Tahoma, sans-serif;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: #596c53;
+}
+.eb-kicker { margin-bottom: 4px; }
+.eb-home-grid, .eb-invoice-grid { display: grid; gap: 13px; }
+.eb-home-grid { grid-template-columns: minmax(0, 1fr) 235px; }
+.eb-invoice-grid { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); align-items: start; }
+.eb-panel, .eb-attention { min-width: 0; background: #fffef7; border: 1px solid var(--eb-rule); }
+.eb-panel-title { margin: 0; background: var(--eb-pine); color: #fffbed; padding: 7px 11px; border-bottom: 2px solid #c9a564; font: bold 12px Tahoma, sans-serif; }
+.eb-lane { padding: 9px 12px 7px; }
+.eb-lane + .eb-lane { border-top: 1px solid #d0d7c5; }
+.eb-steps { display: flex; align-items: center; margin-top: 3px; }
+.eb-task { flex: 1; display: grid; gap: 1px; justify-items: center; background: transparent; padding: 1px; border: 1px solid transparent; border-radius: 2px; font-size: 11px; font-weight: bold; }
+.eb-task:hover { background: #edf1e4; border-color: #c4cfb6; }
+.eb-task img { width: 49px; height: 44px; }
+.eb-steps i { width: 20px; border-top: 1px solid #99a98c; position: relative; margin-bottom: 13px; }
+.eb-steps i::after { content: ''; position: absolute; right: 0; top: -3px; border-left: 4px solid #99a98c; border-block: 3px solid transparent; }
+.eb-home-aside { display: flex; flex-direction: column; gap: 8px; }
+.eb-attention { background: #f7edcf; border-color: #c7b58c; padding: 7px 9px; }
+.eb-attention h3, .eb-balances h3, .eb-register-heading h3 { margin: 0; font: bold 12px Tahoma, sans-serif; }
+.eb-attention h3 { color: #755528; margin-bottom: 4px; }
+.eb-alert-link { display: flex; width: 100%; align-items: center; gap: 6px; border: 0; background: transparent; padding: 3px 0; font-size: 11px; text-align: left; }
+.eb-alert-link b { min-width: 20px; text-align: center; background: #e9d8b3; }
+.eb-alert-link span { margin-left: auto; }
+.eb-alert-link:hover, .eb-text-btn:hover { text-decoration: underline; }
+.eb-balances { padding: 8px 10px; flex: 1; }
+.eb-balances h3 { margin-bottom: 5px; }
+.eb-balances > div { display: flex; justify-content: space-between; border-top: 1px solid #dce1d2; padding: 4px 0; font-size: 11px; }
+.eb-money, .eb-balances b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eb-activity { margin-top: 12px; }
+.eb-register-heading, .eb-filters { padding: 6px 10px; background: #e6ebdc; border-bottom: 1px solid #bbc5ad; }
+.eb-text-btn { padding: 0; border: 0; background: transparent; font-size: 11px; color: var(--eb-pine); }
+.eb-ledger { width: 100%; border-collapse: collapse; font-size: 11px; color: var(--eb-ink); }
+.eb-ledger th { background: #f1f3e8; color: #5c6d57; font-size: 9px; letter-spacing: .5px; text-transform: uppercase; }
+.eb-ledger th, .eb-ledger td { padding: 7px 8px; text-align: left; border-bottom: 1px solid #dee3d5; overflow-wrap: anywhere; }
+.eb-ledger .eb-money { text-align: right; }
+.eb-ledger tr:last-child td { border: 0; }
+.eb-ledger tr:nth-child(even) { background: #f7f8ef; }
+.eb-ledger [data-invoice-id] { cursor: pointer; }
+.eb-ledger tr.eb-selected { background: #dce8d4; box-shadow: inset 3px 0 #65885f; }
+.eb-office-empty { padding: 16px 12px; color: #5f6d59; font-size: 12px; }
+.eb-filters { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px; }
+.eb-filter { padding: 4px 6px; font-size: 10px; }
+.eb-paper-brand { padding-bottom: 9px; border-bottom: 3px double #798972; color: #365840; font: italic bold 17px Georgia, serif; }
+.eb-invoice-total { display: flex; justify-content: space-between; border-top: 2px solid #798972; margin-bottom: 9px; padding-top: 7px; font: bold 15px Georgia, serif; color: var(--eb-pine); }
+.eb-invoice-grid .eb-invoice-card { background: #fffef8; border: 1px solid var(--eb-rule); border-radius: 0; padding: 15px; box-shadow: 2px 3px #dfe4d5; overflow-wrap: anywhere; }
+.eb-invoice-card h3 { margin: 9px 0 3px; color: #1c4232; font: 26px Georgia, serif; }
+.eb-invoice-card .eb-status-badge { border: 2px double currentColor; background: transparent; border-radius: 0; transform: rotate(-4deg); }
+.eb-invoice-card .eb-invoice-details-row { display: grid; gap: 4px; }
+.eb-invoice-card .eb-invoice-items { background: #f3f4e9; }
+.eb-invoice-card .eb-invoice-item-row { gap: 8px; }
+.eb-invoice-card .eb-invoice-item-row span:last-child { white-space: nowrap; }
+.eb-app .eb-btn-sm { border-radius: 2px; }
+.eb-app .eb-btn-green, .eb-app .eb-btn-blue { background: #365d45; }
+.eb-app .eb-btn-green:hover, .eb-app .eb-btn-blue:hover { background: #234b34; }
+.eb-app .eb-btn-gray { background: #e6ebdc; color: #334d36; border: 1px solid #b5c0aa; }
+.eb-app .eb-btn-red { background: #955344; }
+@container books (max-width: 700px) {
+    .eb-home-grid { grid-template-columns: minmax(0, 1fr) 190px; }
+    .eb-invoice-grid { grid-template-columns: 1fr; }
+}
+@container books (max-width: 550px) {
+    .eb-view { padding: 12px 9px; }
+    .eb-home-grid { grid-template-columns: 1fr; }
+    .eb-office-heading time { font-size: 11px; }
+    .eb-steps i { width: 10px; }
+    .eb-home-aside { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .eb-office-bar, .eb-office-links { padding-inline: 4px; }
+    .eb-office-heading { flex-wrap: wrap; }
+    .eb-header-actions { flex-wrap: wrap; }
+}
+
 
 /* =================================
    PAGE HEADER
 ================================= */
-.eb-page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-}
-
-.eb-page-header h2 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    color: #0f172a;
-}
-
 .eb-header-actions {
     display: flex;
     gap: 8px;
-}
-
-/* =================================
-   SUMMARY CARDS
-================================= */
-.eb-summary-cards {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.eb-grid-3 { grid-template-columns: repeat(3, 1fr); }
-.eb-grid-4 { grid-template-columns: repeat(4, 1fr); }
-
-.eb-card {
-    background: #ffffff;
-    border-radius: 2px;
-    padding: 14px;
-    border: 1px solid #e2e8f0;
-    border-top: 3px solid #3b82f6;
-}
-
-.eb-card-balance   { border-top-color: #3b82f6; }
-.eb-card-income    { border-top-color: #10b981; }
-.eb-card-expense   { border-top-color: #ef4444; }
-.eb-card-invoices  { border-top-color: #f59e0b; }
-.eb-card-score     { border-top-color: #8b5cf6; }
-.eb-card-obligations { border-top-color: #ef4444; }
-
-.eb-card-label {
-    font-size: 10px;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    margin-bottom: 6px;
-}
-
-.eb-card-value {
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 2px;
-}
-
-.eb-card-value-sm {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 2px;
-    color: #1e293b;
-}
-
-.eb-card-sub {
-    font-size: 10px;
-    color: #94a3b8;
 }
 
 /* =================================
@@ -222,38 +177,6 @@
 ================================= */
 .eb-positive { color: #059669; }
 .eb-negative { color: #dc2626; }
-
-/* =================================
-   QUICK ACTIONS
-================================= */
-.eb-quick-actions {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.eb-quick-btn {
-    flex: 1;
-    padding: 10px 12px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    color: #334155;
-    transition: all 0.15s ease;
-}
-
-.eb-quick-btn:hover {
-    background: #f8fafc;
-    border-color: #3b82f6;
-    color: #3b82f6;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.12);
-}
-
-.eb-quick-btn .elxa-icon-ui { color: inherit; }
 
 /* =================================
    SECTION TITLES
@@ -266,134 +189,6 @@
     padding-bottom: 6px;
     border-bottom: 1px solid #e2e8f0;
 }
-
-.eb-recent-section {
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 14px;
-    border: 1px solid #e2e8f0;
-}
-
-/* =================================
-   DEBT BANNER (Dashboard)
-================================= */
-.eb-debt-banner {
-    background: #fff7ed;
-    border: 1px solid #fed7aa;
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
-}
-
-.eb-debt-row {
-    display: flex;
-    gap: 24px;
-}
-
-.eb-debt-item {
-    display: flex;
-    gap: 8px;
-    font-size: 12px;
-    font-weight: 500;
-}
-
-/* =================================
-   TRANSACTION TABLE
-================================= */
-.eb-table {
-    background: #ffffff;
-    border-radius: 8px;
-    border: 1px solid #e2e8f0;
-    overflow: hidden;
-}
-
-.eb-table-header,
-.eb-table-header-5 {
-    display: grid;
-    padding: 8px 14px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
-    font-size: 10px;
-    font-weight: 700;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.eb-table-header {
-    grid-template-columns: 80px 1fr 100px 100px;
-}
-
-.eb-table-header-5 {
-    grid-template-columns: 90px 1fr 110px 90px 36px;
-}
-
-.eb-table-body {
-    max-height: 360px;
-    overflow-y: auto;
-}
-
-.eb-row,
-.eb-recent-list .eb-row {
-    display: grid;
-    padding: 8px 14px;
-    border-bottom: 1px solid #f1f5f9;
-    align-items: center;
-    transition: background 0.1s ease;
-}
-
-/* 4-col (accounts view, dashboard recent) */
-.eb-table-header ~ .eb-table-body .eb-row,
-.eb-recent-list .eb-row {
-    grid-template-columns: 80px 1fr 100px 100px;
-}
-
-/* 5-col (bookkeeping with delete button) */
-.eb-table-header-5 ~ .eb-table-body .eb-row {
-    grid-template-columns: 90px 1fr 110px 90px 36px;
-}
-
-.eb-row:hover { background: #f8fafc; }
-.eb-row:last-child { border-bottom: none; }
-.eb-row-income { border-left: 3px solid #10b981; }
-.eb-row-expense { border-left: 3px solid #ef4444; }
-
-.eb-col-date {
-    font-size: 11px;
-    color: #64748b;
-    font-family: 'Segoe UI', monospace;
-}
-
-.eb-col-desc {
-    font-size: 12px;
-    font-weight: 500;
-    color: #1e293b;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding-right: 8px;
-}
-
-.eb-col-cat { font-size: 10px; }
-
-.eb-cat-badge {
-    display: inline-block;
-    background: #f1f5f9;
-    color: #475569;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 10px;
-    font-weight: 500;
-}
-
-.eb-col-amount {
-    font-size: 12px;
-    font-weight: 700;
-    text-align: right;
-    font-family: 'Segoe UI', monospace;
-}
-
-.eb-col-action { text-align: center; }
 
 /* =================================
    BUTTONS
@@ -445,44 +240,17 @@
    FORMS
 ================================= */
 .eb-form-card {
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 20px;
-    border: 1px solid #e2e8f0;
-    border-left: 4px solid #3b82f6;
-    animation: ebFadeIn 0.2s ease;
+    max-width: 640px;
+    padding: 17px 20px;
+    background: #fffef7;
+    border: 1px solid var(--eb-rule);
+    box-shadow: 2px 3px #dfe4d5;
 }
-
-.eb-form-row { margin-bottom: 14px; }
-
-.eb-label {
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    color: #475569;
-    margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.2px;
-}
-
-.eb-input {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #d1d5db;
-    border-radius: 5px;
-    font-size: 12px;
-    font-family: inherit;
-    box-sizing: border-box;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    background: #ffffff;
-}
-
-.eb-input:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
-}
-
+.eb-form-card .eb-paper-brand { margin-bottom: 14px; }
+.eb-form-row { margin-bottom: 12px; }
+.eb-label { display: block; margin-bottom: 4px; color: #506449; font: bold 10px Tahoma,sans-serif; letter-spacing: .4px; text-transform: uppercase; }
+.eb-input { width: 100%; min-width: 0; padding: 7px 9px; background: #fffefb; color: #283c2d; border: 1px solid #acb99e; border-radius: 1px; font: 12px Tahoma,sans-serif; box-sizing: border-box; }
+.eb-input:focus { outline: 2px solid #7a916e; outline-offset: -1px; }
 .eb-select { cursor: pointer; }
 
 .eb-form-actions {
@@ -503,7 +271,7 @@
     align-items: center;
     margin-bottom: 16px;
     padding-bottom: 12px;
-    border-bottom: 2px solid #e2e8f0;
+    border-bottom: 3px double #819175;
 }
 
 .eb-invoice-from {
@@ -523,7 +291,7 @@
 .eb-invoice-form-number {
     font-size: 22px;
     font-weight: 800;
-    color: #cbd5e1;
+    color: #587151;
     letter-spacing: 2px;
 }
 
@@ -546,12 +314,6 @@
 /* =================================
    INVOICE CARDS
 ================================= */
-.eb-invoice-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
 .eb-invoice-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
@@ -634,536 +396,170 @@
 
 .eb-paid-note .elxa-icon-ui { color: inherit; }
 
-/* =================================
-   BOOKKEEPING TABS
-================================= */
-.eb-bk-tabs {
+/* Financial statements share the ruled paper and ink used by the other registers. */
+.eb-statement-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; margin-bottom: 12px; }
+.eb-statement { margin: 0; padding: 4px 12px; }
+.eb-statement > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #d6ddcc; }
+.eb-statement > div:last-child { border-bottom: 0; }
+.eb-statement dt { color: #4e6149; }
+.eb-statement dd { margin: 0; text-align: right; color: var(--eb-pine); font-weight: bold; font-variant-numeric: tabular-nums; }
+.eb-report-statements .eb-statement > div:last-child { border-top: 3px double #819175; font: bold 15px Georgia,serif; }
+.eb-statement-pair .eb-finance-ledger { min-width: 260px; }
+.eb-statement-pair meter { width: 48px; height: 8px; vertical-align: middle; accent-color: #688258; }
+.eb-register-summary dd small { font: 11px Tahoma,sans-serif; }
+.eb-report-period { color: #52644e; font: 15px Georgia,serif; }
+.eb-register-foot { padding: 6px 10px; background: #e5ebdb; border: 1px solid var(--eb-rule); border-top: 0; text-align: right; }
+.eb-office-heading .eb-header-actions { flex-wrap: wrap; }
+.eb-app .eb-bill-banner-danger { background: #f9ecdb; border: 1px solid #c8af84; border-left: 3px solid #a36043; border-radius: 0; }
+@container books (max-width: 620px) {
+    .eb-statement-pair { grid-template-columns: 1fr; }
+}
+
+/* Inventory catalog */
+.eb-catalog-switch { display: inline-flex; border: 1px solid var(--eb-rule); padding: 2px; background: #e8ecdf; }
+.eb-history-rows { overflow-x: auto; }
+.eb-cabinet-controls {
     display: flex;
-    gap: 0;
-    margin-bottom: 14px;
-    border-bottom: 2px solid #e2e8f0;
-}
-
-.eb-bk-tab {
-    padding: 8px 20px;
-    background: none;
-    border: none;
-    font-size: 12px;
-    font-weight: 600;
-    color: #64748b;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -2px;
-    transition: all 0.15s ease;
-}
-
-.eb-bk-tab:hover { color: #334155; }
-
-.eb-bk-tab.active {
-    color: #3b82f6;
-    border-bottom-color: #3b82f6;
-}
-
-.eb-bk-balance-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px 14px;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+    padding: 9px 11px;
     margin-bottom: 12px;
-    font-size: 13px;
+    border: 1px solid var(--eb-rule);
+    background: #e8ecdf;
+}
+.eb-cabinet-controls label, .eb-file-form label {
+    display: grid;
+    gap: 3px;
+    color: #455b42;
+    font: bold 10px Tahoma, sans-serif;
+}
+.eb-cabinet-controls label:first-child { flex: 1 1 160px; }
+.eb-cabinet-controls input, .eb-cabinet-controls select {
+    min-width: 0;
+    max-width: 190px;
+    height: 26px;
+    background: #fffef8;
+    border: 1px solid #9eaf95;
+    padding: 2px 6px;
+    color: var(--eb-ink);
+    font: 12px Tahoma, sans-serif;
+}
+.eb-cabinet-controls input { width: 100%; max-width: none; }
+.eb-cabinet-controls .eb-favorites { height: 26px; border: 1px solid #afbaa4; }
+.eb-cabinet-layout { display: grid; grid-template-columns: minmax(0,1fr) 230px; gap: 12px; align-items: start; }
+.eb-cabinet-heading { display: flex; align-items: baseline; justify-content: space-between; }
+.eb-cabinet-heading span { color: #e2e8d1; font: 10px Tahoma, sans-serif; }
+.eb-cabinet-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(115px,1fr));
+    gap: 9px;
+    padding: 10px;
+    align-items: stretch;
+}
+.eb-cabinet-gallery .eb-office-empty { grid-column: 1/-1; }
+.eb-cabinet-tile {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-width: 0;
+    text-align: left;
+    padding: 4px 4px 7px;
+    background: #fffef8;
+    border: 1px solid #c9d1bf;
+    color: var(--eb-ink);
+    cursor: pointer;
+    font: 11px Tahoma,sans-serif;
+}
+.eb-cabinet-tile:hover, .eb-cabinet-tile[aria-pressed=true] { border-color: #638064; }
+.eb-cabinet-tile[aria-pressed=true] { box-shadow: inset 0 0 0 1px #638064; background: #eff4e7; }
+.eb-cabinet-photo { position: relative; display: grid; place-items: center; width: 100%; height: 84px; overflow: hidden; background: #f3f1e6; color: #637d57; }
+.eb-cabinet-photo > span { font-size: 32px; }
+.eb-cabinet-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #f6f5ed; }
+.eb-tile-name { display: block; margin: 6px 4px 2px; line-height: 1.25; font-weight: bold; overflow-wrap: anywhere; }
+.eb-tile-caption { margin: auto 4px 0; color: #586853; font-size: 10px; }
+.eb-tile-qty, .eb-tile-star { position: absolute; top: 7px; padding: 1px 4px; font: bold 10px Tahoma,sans-serif; }
+.eb-tile-qty { right: 7px; background: var(--eb-pine); color: #fffbee; }
+.eb-tile-star { left: 7px; color: #795014; background: #f9e4aa; }
+.eb-cabinet-detail {
+    position: sticky;
+    top: 0;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--eb-rule);
+    box-shadow: 2px 3px #dfe4d5;
+    background: #fffef8;
+}
+.eb-cabinet-detail .eb-cabinet-photo { margin-top: 7px; height: 110px; }
+.eb-cabinet-detail h3 { margin: 9px 0 6px; font: 21px/1.1 Georgia,serif; color: var(--eb-pine); overflow-wrap: anywhere; }
+.eb-cabinet-detail dl { font: 11px Tahoma,sans-serif; margin: 0; }
+.eb-cabinet-detail dl div { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0; border-top: 1px solid #dce1d2; }
+.eb-cabinet-detail dd { margin: 0; text-align: right; font-weight: bold; overflow-wrap: anywhere; }
+.eb-cabinet-actions, .eb-cabinet-pages:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-top: 9px; }
+.eb-cabinet-actions { padding: 0 0 8px; }
+.eb-discard { margin-top: 6px; color: #85533f; }
+.eb-cabinet-pages:not(:empty) { padding: 5px 9px; background: #e8ecdf; justify-content: space-between; border-top: 1px solid var(--eb-rule); }
+.eb-file-form small { display: block; margin: 7px 0; }
+@container books (max-width: 630px) {
+    .eb-cabinet-layout { grid-template-columns: 1fr; }
+    .eb-cabinet-detail { position: static; }
+    .eb-cabinet-gallery { max-height: 320px; overflow: auto; }
+    .eb-cabinet-controls label { flex: 1; }
 }
 
-/* =================================
-   CREDIT SCORE BANNER
-================================= */
-.eb-score-banner {
+/* Finance registers */
+.eb-register-summary {
     display: flex;
     align-items: center;
     gap: 16px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px 20px;
-    margin-bottom: 16px;
+    padding: 11px 16px;
+    margin-bottom: 13px;
+    border: 1px solid var(--eb-rule);
+    border-left: 4px solid #587653;
+    background: #f0f2e6;
 }
-
-.eb-score-number {
-    font-size: 36px;
-    font-weight: 800;
-    line-height: 1;
-}
-
-.eb-score-details {
-    flex-shrink: 0;
-}
-
-.eb-score-rating {
-    font-size: 14px;
-    font-weight: 700;
-    color: #1e293b;
-}
-
-.eb-score-label {
-    font-size: 10px;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.eb-score-bar-track {
+.eb-register-summary .eb-office-icon { flex: none; }
+.eb-register-summary dl {
     flex: 1;
-    height: 8px;
-    background: #f1f5f9;
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.eb-score-bar-fill {
-    height: 100%;
-    border-radius: 4px;
-    transition: width 0.4s ease;
-}
-
-/* =================================
-   CREDIT CARD CARDS
-================================= */
-.eb-cards-grid {
+    min-width: 0;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
 }
-
-.eb-cc-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px;
-    transition: box-shadow 0.15s ease;
-}
-
-.eb-cc-card:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-.eb-cc-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-}
-
-.eb-cc-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: #1e293b;
-    text-transform: capitalize;
-}
-
-.eb-cc-last4 {
-    font-size: 12px;
-    color: #94a3b8;
-    font-family: 'Segoe UI', monospace;
-    letter-spacing: 1px;
-}
-
-.eb-cc-balance { margin-bottom: 10px; }
-
-.eb-cc-balance-label {
-    font-size: 10px;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.eb-cc-balance-value {
-    font-size: 20px;
-    font-weight: 700;
-    color: #1e293b;
-}
-
-.eb-cc-details {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 12px;
-    margin-bottom: 10px;
-}
-
-.eb-cc-detail {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #475569;
-    padding: 2px 0;
-}
-
-.eb-cc-detail span:last-child {
-    font-weight: 600;
-    color: #1e293b;
-}
-
-.eb-cc-util-track {
-    height: 6px;
-    background: #f1f5f9;
-    border-radius: 3px;
-    overflow: hidden;
-    margin-bottom: 10px;
-}
-
-.eb-cc-util-fill {
-    height: 100%;
-    border-radius: 3px;
-    transition: width 0.3s ease;
-}
-
-.eb-cc-actions { text-align: right; }
-
-.eb-cc-paid-badge {
-    font-size: 11px;
-    font-weight: 600;
-    color: #059669;
-    text-align: center;
-    padding: 4px 0;
-}
-
-/* =================================
-   LOAN CARDS
-================================= */
-.eb-loans-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.eb-loan-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px;
-}
-
-.eb-loan-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-}
-
-.eb-loan-type {
-    font-size: 14px;
-    font-weight: 700;
-    color: #1e293b;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.eb-loan-type .elxa-icon-ui { color: #3b82f6; }
-
-.eb-loan-details {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px 16px;
-    margin-bottom: 12px;
-}
-
-.eb-loan-detail {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #475569;
-    padding: 3px 0;
-    border-bottom: 1px solid #f8fafc;
-}
-
-.eb-loan-detail span:last-child {
-    font-weight: 600;
-    color: #1e293b;
-}
-
-.eb-loan-progress-track {
-    height: 8px;
-    background: #f1f5f9;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-bottom: 4px;
-}
-
-.eb-loan-progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #60a5fa);
-    border-radius: 4px;
-    transition: width 0.4s ease;
-}
-
-.eb-loan-progress-label {
-    font-size: 10px;
-    color: #94a3b8;
-    text-align: right;
-    margin-bottom: 8px;
-}
-
-.eb-loan-actions { text-align: right; }
-
-/* =================================
-   SUBSCRIPTIONS
-================================= */
-.eb-sub-total-banner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
-    font-size: 13px;
-    font-weight: 500;
-    color: #334155;
-}
-
-.eb-sub-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.eb-sub-card {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 12px 16px;
-    transition: box-shadow 0.15s ease;
-}
-
-.eb-sub-card:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
-
-.eb-sub-info { flex: 1; }
-
-.eb-sub-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: #1e293b;
-}
-
-.eb-sub-provider {
-    font-size: 10px;
-    color: #94a3b8;
-}
-
-.eb-sub-perks {
-    font-size: 10px;
-    color: #64748b;
-    margin-top: 2px;
-}
-
-.eb-sub-cost {
-    font-size: 14px;
-    font-weight: 700;
-    color: #1e293b;
-    white-space: nowrap;
-}
-
-.eb-sub-inactive { opacity: 0.5; }
-
-.eb-sub-cancelled .eb-sub-card { background: #f8fafc; }
-
-/* =================================
-   TAXES
-================================= */
-.eb-tax-summary { margin-bottom: 16px; }
-
-.eb-tax-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.eb-tax-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 14px;
-}
-
-.eb-tax-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-}
-
-.eb-tax-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: #1e293b;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.eb-tax-name .elxa-icon-ui { color: #3b82f6; }
-
-.eb-tax-details {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px 16px;
-}
-
-.eb-tax-detail {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #475569;
-    padding: 3px 0;
-}
-
-.eb-tax-detail span:last-child {
-    font-weight: 600;
-    color: #1e293b;
-}
-
-.eb-tax-warning {
-    margin-top: 8px;
-    padding: 6px 10px;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 4px;
-    color: #dc2626;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-/* =================================
-   REPORTS
-================================= */
-.eb-report-section {
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 14px;
-    border: 1px solid #e2e8f0;
-    margin-bottom: 12px;
-}
-
-.eb-pnl-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 12px;
-}
-
-.eb-pnl-item {
-    text-align: center;
-    padding: 12px;
-    border-radius: 6px;
-    background: #f8fafc;
-}
-
-.eb-pnl-income  { border-bottom: 3px solid #10b981; }
-.eb-pnl-expense { border-bottom: 3px solid #ef4444; }
-.eb-pnl-net     { border-bottom: 3px solid #3b82f6; }
-
-.eb-pnl-label {
-    font-size: 10px;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    margin-bottom: 6px;
-}
-
-.eb-pnl-value {
-    font-size: 18px;
-    font-weight: 700;
-}
-
-.eb-category-bars {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.eb-bar-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.eb-bar-label {
-    width: 100px;
-    font-size: 11px;
-    font-weight: 500;
-    color: #475569;
-    text-align: right;
-    flex-shrink: 0;
-}
-
-.eb-bar-track {
-    flex: 1;
-    height: 14px;
-    background: #f1f5f9;
-    border-radius: 7px;
-    overflow: hidden;
-}
-
-.eb-bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #60a5fa);
-    border-radius: 7px;
-    min-width: 4px;
-    transition: width 0.4s ease;
-}
-
-.eb-bar-value {
-    width: 130px;
-    font-size: 10px;
-    color: #64748b;
-    font-weight: 500;
-    flex-shrink: 0;
-}
-
-.eb-recurring-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.eb-recurring-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 6px 0;
-    font-size: 12px;
-    color: #475569;
-    border-bottom: 1px solid #f1f5f9;
-}
-
-.eb-recurring-row:last-child { border-bottom: none; }
-
-.eb-recurring-row span:last-child {
-    font-weight: 600;
-    color: #1e293b;
-}
-
-/* =================================
-   EMPTY STATE
-================================= */
-.eb-empty {
-    text-align: center;
-    color: #94a3b8;
-    font-style: italic;
-    padding: 30px 16px;
-    font-size: 12px;
-    border: 2px dashed #e2e8f0;
-    border-radius: 8px;
-    background: #fafbfc;
-}
-
-.eb-empty .elxa-icon-ui {
-    color: #cbd5e1;
+.eb-register-summary dl > div { padding-inline: 12px; border-left: 1px solid #c6d0b9; }
+.eb-register-summary dt { font: bold 9px Tahoma, sans-serif; text-transform: uppercase; letter-spacing: .8px; color: #5a6c54; }
+.eb-register-summary dd { margin: 3px 0 0; color: var(--eb-pine); font: bold 19px Georgia, serif; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.eb-register-scroll { overflow-x: auto; }
+.eb-finance-ledger { min-width: 390px; }
+.eb-invoice-grid .eb-finance-ledger { min-width: 245px; }
+.eb-finance-ledger th, .eb-finance-ledger td { padding: 9px 11px; vertical-align: top; }
+.eb-finance-ledger small { display: block; margin-top: 3px; color: #57684e; font: 10px/1.4 Tahoma, sans-serif; }
+.eb-finance-ledger td:first-child { min-width: 95px; }
+.eb-finance-ledger .eb-ledger-group th { background: #e4e9da; color: #465f43; border-top: 1px solid #bbc5ae; padding-block: 5px; }
+.eb-finance-ledger .eb-ledger-group span { font-weight: normal; }
+.eb-finance-ledger .eb-ledger-group.eb-past-due th { background: #f5e6d5; color: #87452e; }
+.eb-register-note { margin: 0; padding: 7px 11px; border-bottom: 1px solid #d5ddcb; background: #f0f4e8; font-size: 11px; color: #3c593e; }
+.eb-register-note.eb-past-due { background: #f8ecda; }
+.eb-finance-ledger .eb-past-due, .eb-register-note.eb-past-due { color: #88472e; }
+.eb-finance-ledger button:disabled { opacity: .58; cursor: default; }
+.eb-ink-stamp { display: inline-block; padding: 2px 5px; border: 1px solid #819879; color: #446b47; font: bold 9px Tahoma, sans-serif; text-transform: uppercase; letter-spacing: .5px; }
+.eb-ink-stamp.eb-closed { color: #62685a; border-color: #a8af9d; }
+.eb-ledger-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 3px 5px; color: #4c6049; background: #f9fbf2; border: 1px solid #b5c0a9; font: 11px Tahoma, sans-serif; cursor: pointer; }
+.eb-ledger-toggle[aria-pressed=true] { background: #e3edda; color: #2e5836; }
+.eb-property-link { text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.eb-assessment { min-width: 0; padding: 16px; background: #fffef8; border: 1px solid var(--eb-rule); box-shadow: 2px 3px #dfe4d5; }
+.eb-assessment h3 { font: normal 23px/1.15 Georgia, serif; margin: 11px 0; overflow-wrap: anywhere; color: var(--eb-pine); }
+.eb-assessment dl { margin: 0; font-size: 11px; }
+.eb-assessment dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 2px; border-top: 1px solid #dce1d2; }
+.eb-assessment dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+.eb-assessment dl > div:last-child { border-top: 2px solid #839576; }
+@container books (max-width: 550px) {
+    .eb-register-summary { gap: 3px; padding: 8px 4px; }
+    .eb-register-summary .eb-office-icon { display: none; }
+    .eb-register-summary dl > div { padding-inline: 6px; }
+    .eb-register-summary dl > div:first-child { border-left: 0; }
+    .eb-register-summary dd { font-size: 15px; }
+    .eb-finance-ledger th, .eb-finance-ledger td { padding: 7px; }
 }
 
 /* =================================
@@ -1189,20 +585,6 @@
 .eb-table-body::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
 }
-
-.eb-nav::-webkit-scrollbar {
-    width: 4px;
-}
-
-.eb-nav::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.eb-nav::-webkit-scrollbar-thumb {
-    background: #475569;
-    border-radius: 2px;
-}
-
 
 /* =================================
    BILLS  (Bill Hub)
@@ -1250,181 +632,3 @@
     border-top-color: #dc2626;
 }
 .eb-bill-banner-danger .eb-bill-banner-title { color: #b91c1c; }
-
-.eb-bill-banner-ok {
-    background: #f0fdf4;
-    border-top-color: #16a34a;
-}
-.eb-bill-banner-ok .eb-bill-banner-title { color: #15803d; }
-
-/* --- Bill cards --- */
-.eb-bills-overdue-title { color: #b91c1c; }
-
-.eb-bill-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.eb-bill-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 12px 16px;
-    border-top: 3px solid #e2e8f0;
-    transition: box-shadow 0.15s ease;
-}
-
-.eb-bill-card:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
-
-/* Status accents: red overdue, amber due, green paid */
-.eb-bill-overdue { border-top-color: #dc2626; }
-.eb-bill-due     { border-top-color: #f59e0b; }
-.eb-bill-paid    { border-top-color: #16a34a; }
-
-.eb-bill-paid-list .eb-bill-card { opacity: 0.6; }
-
-.eb-bill-info { flex: 1; min-width: 0; }
-
-.eb-bill-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: #1e293b;
-}
-
-.eb-bill-meta {
-    font-size: 10px;
-    color: #64748b;
-    margin-top: 2px;
-}
-
-.eb-bill-overdue-note {
-    font-size: 10px;
-    color: #b91c1c;
-    font-weight: 600;
-    margin-top: 4px;
-}
-
-.eb-bill-danger {
-    font-size: 10px;
-    color: #b91c1c;
-    background: #fef2f2;
-    border-radius: 4px;
-    padding: 3px 6px;
-    margin-top: 5px;
-    display: inline-block;
-    font-weight: 600;
-}
-
-.eb-bill-right {
-    text-align: right;
-    white-space: nowrap;
-}
-
-.eb-bill-amount {
-    font-size: 14px;
-    font-weight: 700;
-    color: #1e293b;
-}
-
-.eb-bill-fee {
-    font-size: 10px;
-    color: #b91c1c;
-    font-weight: 600;
-    margin-top: 2px;
-}
-
-.eb-bill-autopay {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
-    font-size: 10px;
-    color: #64748b;
-    margin-top: 4px;
-}
-
-/* ---- Bills: pay buttons (step 5) ---- */
-.eb-bill-pay-btn {
-    margin-top: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.eb-bill-pay-btn:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-}
-
-.eb-bill-pay-btn:disabled:hover {
-    transform: none;
-    box-shadow: none;
-    background: #94a3b8;
-}
-
-.eb-bill-cantpay {
-    font-size: 9px;
-    color: #ef4444;
-    margin-top: 3px;
-    font-style: italic;
-}
-
-/* ---- Bills: autopay toggle (step 6) ---- */
-.eb-autopay-toggle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    padding: 0;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 9px;
-    color: #94a3b8;
-    transition: color 0.15s ease;
-}
-
-.eb-autopay-toggle:hover { color: #64748b; }
-.eb-autopay-toggle.eb-autopay-on { color: #10b981; }
-.eb-autopay-toggle.eb-autopay-on:hover { color: #059669; }
-
-.eb-autopay-track {
-    position: relative;
-    width: 24px;
-    height: 13px;
-    border-radius: 7px;
-    background: #cbd5e1;
-    flex-shrink: 0;
-    transition: background 0.15s ease;
-}
-
-.eb-autopay-toggle.eb-autopay-on .eb-autopay-track { background: #10b981; }
-
-.eb-autopay-knob {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-    transition: transform 0.15s ease;
-}
-
-.eb-autopay-toggle.eb-autopay-on .eb-autopay-knob {
-    transform: translateX(11px);
-}
-
-.eb-autopay-label {
-    white-space: nowrap;
-    font-weight: 600;
-}
-
-/* Paid-section bills are dimmed, but the toggle stays legible */
-.eb-bill-paid-list .eb-autopay-toggle { opacity: 0.85; }

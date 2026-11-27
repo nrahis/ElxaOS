@@ -36,6 +36,18 @@ var EmployeePortalSystem = class {
     }
 
     init() {
+        window.ElxaLoginHints?.bind(document.getElementById('employeeLoginHint'), () => {
+            const profiles = Object.values(JSON.parse(localStorage.getItem('elxacorp-user-profiles') || '{}'));
+            const owner = ElxaLoginHints.player();
+            const employeeId = window.elxaOS?.employmentService?.getEmploymentData()?.employeeId;
+            const onlyPlayer = ElxaLoginHints.onlyPlayer(owner);
+            const eligible = profiles.filter(profile => profile.credentials && (profile.osUsername
+                ? profile.osUsername === owner
+                : (employeeId && profile.employeeId === employeeId) || onlyPlayer));
+            const profile = eligible.find(profile => profile.employeeId === employeeId) || eligible.at(-1);
+            if (!profile) return 'No employee sign-in found. Apply for a job on the ElxaCorp careers page.';
+            return 'Username: ' + profile.credentials.username + '\nPassword: ' + (profile.credentials.temporaryPassword || profile.credentials.password);
+        });
         document.getElementById('loginForm').addEventListener('submit', (e) => {
             e.preventDefault();
             this.handleLogin();
@@ -84,7 +96,7 @@ var EmployeePortalSystem = class {
                     var profile = profiles[profileId];
                     if (profile.credentials &&
                         profile.credentials.username === username &&
-                        profile.credentials.temporaryPassword === password) {
+                        (profile.credentials.temporaryPassword || profile.credentials.password) === password) {
                         // Read the salary unit used by older saved employee profiles.
                         if (typeof profile.position?.salary === 'string') {
                             profile.position.salary = profile.position.salary.replace(/(\d\s*)🐍/gu, '$1§');
@@ -111,6 +123,7 @@ var EmployeePortalSystem = class {
     }
 
     showDashboard() {
+        document.getElementById('employeeLoginHint').open = false;
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('portalDashboard').style.display = 'block';
 

@@ -13,7 +13,7 @@ var ARENA_OPPONENTS = [
   {
     id: "remi",
     name: "Remi",
-    portrait: "remi.png",
+    portrait: "thumbnails/remi.webp",
     description: "Trash-talks like a streamer. Plays fast and loose.",
     difficulty: "easy",
     deck: ["remi_002", "remi_004", "pushing_cat_002", "landmark_sussy_lair"],
@@ -52,7 +52,7 @@ var ARENA_OPPONENTS = [
   {
     id: "mrs_snake_e",
     name: "Mrs. Snake-e",
-    portrait: "mrs_snake_e.png",
+    portrait: "thumbnails/mrs_snake_e.webp",
     description: "Compliments you while absolutely destroying you.",
     difficulty: "easy",
     deck: ["mrs_snake_e_004", "mrs_snake_e_003", "mrs_snake_e_001", "landmark_garden"],
@@ -91,7 +91,7 @@ var ARENA_OPPONENTS = [
   {
     id: "pushing_cat",
     name: "Pushing Cat",
-    portrait: "pushing_cat.png",
+    portrait: "thumbnails/pushing_cat.webp",
     description: "Chaotic. Unpredictable. Suspiciously smug.",
     difficulty: "medium",
     deck: ["pushing_cat_007", "pushing_cat_004", "pushing_cat_008", "landmark_sussy_lair"],
@@ -130,7 +130,7 @@ var ARENA_OPPONENTS = [
   {
     id: "rita",
     name: "Rita",
-    portrait: "rita.png",
+    portrait: "thumbnails/rita.webp",
     description: "Encouraging, organized, and tougher than she looks.",
     difficulty: "medium",
     deck: ["rita_004", "rita_002", "remi_003", "landmark_elxacorp_hq"],
@@ -169,7 +169,7 @@ var ARENA_OPPONENTS = [
   {
     id: "mr_snake_e",
     name: "Mr. Snake-e",
-    portrait: "mr_snake_e.png",
+    portrait: "thumbnails/mr_snake_e.webp",
     description: "Corporate intimidation. Legendary cards. No mercy.",
     difficulty: "hard",
     deck: ["mr_snake_e_004", "mr_snake_e_003", "pushing_cat_009", "landmark_snake_e_mansion"],

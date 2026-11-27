@@ -22,8 +22,6 @@ class ElxaBooksProgram {
             nextInvoiceId: 1
         };
 
-        this.currentView = 'dashboard';
-        this._windowId = null;
     }
 
     // =================================
@@ -36,17 +34,15 @@ class ElxaBooksProgram {
     }
 
     /** Format date string */
-    formatDate(dateStr) {
+    formatDate(dateStr, includeYear = true) {
         if (!dateStr) return '\u2014';
-        const d = new Date(dateStr);
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr + 'T12:00:00' : dateStr);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: includeYear ? 'numeric' : undefined });
     }
 
     /** Short date (no year) */
     shortDate(dateStr) {
-        if (!dateStr) return '\u2014';
-        const d = new Date(dateStr);
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        return this.formatDate(dateStr, false);
     }
 
     /** Get finance service (safe access) */
@@ -95,11 +91,10 @@ class ElxaBooksProgram {
      * @param {string} [view] — optional view to open directly, e.g. 'bills'.
      *   Lets a notification deep-link straight to the bill that needs paying
      *   instead of dumping the player on the dashboard to go find it.
-     *   Unknown/absent values fall back to the dashboard.
+     *   Unknown/absent values open Company Home.
      */
     launch(view) {
         var windowId = 'elxabooks-' + Date.now();
-        this._windowId = windowId;
         var content = this.createInterface(windowId);
 
         this.windowManager.createWindow(
@@ -110,12 +105,7 @@ class ElxaBooksProgram {
         );
 
         var self = this;
-        this._onWindowClosed = function(data) {
-            if (data.id === windowId) self.destroy(windowId);
-        };
-        this.eventBus.on('window.closed', this._onWindowClosed);
-
-        var startView = this._isValidView(view) ? view : 'dashboard';
+        var startView = this._isValidView(view) ? view : 'home';
 
         setTimeout(function() {
             self.loadData();
@@ -128,82 +118,99 @@ class ElxaBooksProgram {
 
     /**
      * Guard for deep-linked views. Keeps a bad arg from landing the player on
-     * a blank pane. This list MUST match the data-view keys in the sidebar
+     * a blank pane. This list MUST match the data-view keys in the workspace navigation
      * (createInterface) — note it's 'cards', not 'credit'.
      */
     _isValidView(view) {
         if (!view || typeof view !== 'string') return false;
         return [
-            'dashboard', 'bills', 'accounts', 'cards', 'loans',
-            'subscriptions', 'taxes', 'bookkeeping', 'reports'
+            'home', 'invoices', 'dashboard', 'bills', 'accounts', 'cards', 'loans',
+            'subscriptions', 'taxes', 'bookkeeping', 'reports', 'inventory'
         ].indexOf(view) !== -1;
-    }
-
-    destroy(windowId) {
-        if (this._onWindowClosed) {
-            this.eventBus.off('window.closed', this._onWindowClosed);
-            this._onWindowClosed = null;
-        }
-        this._windowId = null;
     }
 
     // =================================
     // INTERFACE SHELL
     // =================================
+    officeIcon(name) {
+        return `<img class="eb-office-icon" src="assets/elxabooks/${name}.png" width="44" height="40" alt="">`;
+    }
+
+    escapeText(value) {
+        return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     createInterface(windowId) {
-        return '<div class="eb-app" data-window-id="' + windowId + '">'
-            + '<div class="eb-sidebar">'
-                + '<div class="eb-sidebar-brand">'
-                    + '<div class="eb-brand-icon">' + ElxaIcons.render('elxabooks', 'ui') + '</div>'
-                    + '<div class="eb-brand-name">ElxaBooks<span class="eb-brand-pro">PRO</span></div>'
-                + '</div>'
-                + '<nav class="eb-nav">'
-                    + '<div class="eb-nav-section-label">Overview</div>'
-                    + '<button class="eb-nav-item active" data-view="dashboard">'
-                        + ElxaIcons.renderAction('home') + ' Dashboard'
-                    + '</button>'
-                    + '<div class="eb-nav-section-label">Finance</div>'
-                    + '<button class="eb-nav-item" data-view="bills">'
-                        + ElxaIcons.renderAction('file-document') + ' Bills'
-                        + '<span class="eb-nav-badge" id="eb-bills-badge-' + windowId + '" style="display:none"></span>'
-                    + '</button>'
-                    + '<button class="eb-nav-item" data-view="accounts">'
-                        + ElxaIcons.renderAction('bank') + ' Accounts'
-                    + '</button>'
-                    + '<button class="eb-nav-item" data-view="cards">'
-                        + ElxaIcons.renderAction('credit-card') + ' Credit Cards'
-                    + '</button>'
-                    + '<button class="eb-nav-item" data-view="loans">'
-                        + ElxaIcons.renderAction('cash') + ' Loans'
-                    + '</button>'
-                    + '<button class="eb-nav-item" data-view="subscriptions">'
-                        + ElxaIcons.renderAction('autorenew') + ' Subscriptions'
-                    + '</button>'
-                    + '<button class="eb-nav-item" data-view="taxes">'
-                        + ElxaIcons.renderAction('file-document') + ' Taxes'
-                    + '</button>'
-                    + '<div class="eb-nav-section-label">Business</div>'
-                    + '<button class="eb-nav-item" data-view="bookkeeping">'
-                        + ElxaIcons.renderAction('list') + ' Bookkeeping'
-                    + '</button>'
-                    + '<button class="eb-nav-item" data-view="reports">'
-                        + ElxaIcons.renderAction('chart-bar') + ' Reports'
-                    + '</button>'
-                + '</nav>'
-                + '<div class="eb-sidebar-footer">ElxaCorp Accounting</div>'
-            + '</div>'
-            + '<div class="eb-main">'
-                + '<div class="eb-view" id="eb-dashboard-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-bills-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-accounts-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-cards-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-loans-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-subscriptions-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-taxes-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-bookkeeping-' + windowId + '"></div>'
-                + '<div class="eb-view" id="eb-reports-' + windowId + '"></div>'
-            + '</div>'
-        + '</div>';
+        const navigation = (view, label, icon) => {
+            const badge = view === 'bills' ? `<span class="eb-nav-badge" id="eb-bills-badge-${windowId}" hidden></span>` : '';
+            return `<button type="button" class="eb-nav-item" data-view="${view}">${icon ? this.officeIcon(icon) : ''}${label}${badge}</button>`;
+        };
+        const primary = [['home', 'Company Home', 'book'], ['invoices', 'Invoice Center', 'invoice'],
+            ['bills', 'Bills', 'cheque'], ['inventory', 'Inventory', 'tray'], ['dashboard', 'Financial Snapshot', 'register']];
+        const secondary = [['subscriptions', 'Subscriptions'], ['taxes', 'Taxes'], ['accounts', 'Accounts'],
+            ['cards', 'Credit Cards'], ['loans', 'Loans'], ['bookkeeping', 'Bookkeeping'], ['reports', 'Reports']];
+        const panes = [...primary, ...secondary].map(([view]) => `<section class="eb-view" id="eb-${view}-${windowId}"></section>`).join('');
+        return `<div class="eb-app" data-window-id="${windowId}">
+            <nav class="eb-office-bar" aria-label="ElxaBooks workspaces">${primary.map(args => navigation(...args)).join('')}</nav>
+            <nav class="eb-office-links" aria-label="Accounts and records">${secondary.map(args => navigation(...args)).join('')}</nav>
+            <div class="eb-main">${panes}</div>
+            <div class="eb-office-footer">ElxaCorp Accounting <span>Snakesian §</span></div>
+        </div>`;
+    }
+
+    renderHome(windowId) {
+        const el = document.getElementById('eb-home-' + windowId);
+        const balances = this.fin?.getAccountBalancesSync();
+        const bills = this.fin?.getBillsSummary();
+        const sent = this.data.invoices.filter(invoice => invoice.status === 'sent').length;
+        const task = (icon, label, attributes) => `<button class="eb-task" ${attributes}>${this.officeIcon(icon)}<span>${label}</span></button>`;
+        const lane = (label, tasks) => `<div class="eb-lane"><h3>${label}</h3><div class="eb-steps">${tasks.join('<i aria-hidden="true"></i>')}</div></div>`;
+        const attention = (count, label, attributes) => `<button class="eb-alert-link" ${attributes}><b>${count ?? '—'}</b>${label}<span aria-hidden="true">›</span></button>`;
+        const recent = this.data.transactions.slice(-3).reverse();
+        const activity = recent.map(t => `<tr><td>${this.shortDate(t.date)}</td><td>${this.escapeText(t.description)}</td>
+            <td>${this.escapeText(t.category)}</td><td class="eb-money ${t.amount < 0 ? 'eb-negative' : 'eb-positive'}">${t.amount < 0 ? '−' : '+'}§ ${Math.abs(t.amount).toFixed(2)}</td></tr>`).join('');
+        el.innerHTML = `<div class="eb-office-heading"><div><div class="eb-kicker">ElxaCorp Accounting</div><h2>Company Home</h2></div>
+            <time>${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</time></div>
+            <div class="eb-home-grid"><section class="eb-panel"><h3 class="eb-panel-title">Company workflows</h3>
+            ${lane('Customers & sales', [task('invoice', 'Create Invoice', 'data-action="quick-invoice"'),
+                task('envelope', 'Send Invoice', 'data-action="invoice-filter" data-filter="draft"'),
+                task('stamp', 'Record Payment', 'data-action="invoice-filter" data-filter="sent"')])}
+            ${lane('Bills & banking', [task('tray', 'Review Bills', 'data-view="bills"'),
+                task('cheque', 'Pay Bills', 'data-view="bills"'), task('register', 'View Accounts', 'data-view="accounts"')])}</section>
+            <aside class="eb-home-aside"><section class="eb-attention"><h3>Needs attention</h3>
+            ${attention(bills?.overdueCount, 'Overdue bills', 'data-view="bills"')}
+            ${attention(bills?.dueCount, 'Bills due this month', 'data-view="bills"')}
+            ${attention(sent, 'Invoices awaiting payment', 'data-action="invoice-filter" data-filter="sent"')}</section>
+            <section class="eb-panel eb-balances"><h3>Account balances</h3>
+            <div>Checking <b>${balances ? '§ ' + this.snk(balances.checking) : '—'}</b></div>
+            <div>Savings <b>${balances ? '§ ' + this.snk(balances.savings) : '—'}</b></div>
+            <div>Book balance <b>§ ${this.calculateBalance().toFixed(2)}</b></div></section></aside></div>
+            <section class="eb-panel eb-activity"><div class="eb-register-heading"><h3>Book activity</h3><button class="eb-text-btn" data-view="bookkeeping">Open books ›</button></div>
+            ${recent.length ? `<table class="eb-ledger"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="eb-money">Amount</th></tr></thead><tbody>${activity}</tbody></table>` : '<div class="eb-office-empty">Your recorded income, expenses, and invoice payments will appear here.</div>'}</section>`;
+        this._updateBillsBadge(windowId, bills?.overdueCount || 0);
+    }
+
+    renderInvoices(windowId) {
+        const el = document.getElementById('eb-invoices-' + windowId);
+        const filter = el.dataset.filter || 'all';
+        const statusLabels = { all: 'All', draft: 'Draft', sent: 'Sent', paid: 'Paid' };
+        const counts = { all: this.data.invoices.length, draft: 0, sent: 0, paid: 0 };
+        const list = [];
+        for (let idx = this.data.invoices.length - 1; idx >= 0; idx--) {
+            const invoice = this.data.invoices[idx];
+            counts[invoice.status]++;
+            if (filter === 'all' || invoice.status === filter) list.push(invoice);
+        }
+        const current = list.find(inv => String(inv.id) === el.dataset.selected) || list[0];
+        const filters = Object.entries(statusLabels).map(([key, label]) => `<button class="eb-filter" data-action="invoice-filter" data-filter="${key}" aria-pressed="${key === filter}">${label} (${counts[key]})</button>`).join('');
+        const rows = list.map(inv => `<tr class="${inv === current ? 'eb-selected' : ''}" data-invoice-id="${Number(inv.id)}">
+            <td><button class="eb-text-btn" aria-label="Open invoice ${Number(inv.id)}">${String(Number(inv.id)).padStart(4,'0')}</button></td>
+            <td>${this.escapeText(inv.to)}</td><td>${this.shortDate(inv.createdDate)}</td><td>${statusLabels[inv.status]}</td><td class="eb-money">§ ${inv.total.toFixed(2)}</td></tr>`).join('');
+        el.innerHTML = `<div class="eb-office-heading"><div><div class="eb-kicker">ElxaCorp Accounting</div><h2>Invoice Center</h2></div>
+            <button class="eb-btn-sm eb-btn-green" data-action="new-invoice">+ New Invoice</button></div>
+            <div class="eb-invoice-grid"><section class="eb-panel"><h3 class="eb-panel-title">Invoice register</h3><div class="eb-filters">${filters}</div>
+            ${list.length ? `<table class="eb-ledger"><thead><tr><th>No.</th><th>Customer</th><th>Date</th><th>Status</th><th class="eb-money">Total</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="eb-office-empty">${filter === 'all' ? 'Create an invoice to start your register.' : 'No '+statusLabels[filter].toLowerCase()+' invoices.'}</div>`}
+            </section>${current ? this._renderInvoiceCard(current) : ''}</div>`;
     }
 
     // =================================
@@ -216,10 +223,16 @@ class ElxaBooksProgram {
 
         container.addEventListener('click', function(e) {
             var btn = e.target.closest('button');
+            const invoiceRow = e.target.closest('[data-invoice-id]');
+            if (invoiceRow) {
+                const pane = invoiceRow.closest('.eb-view');
+                pane.dataset.selected = invoiceRow.dataset.invoiceId;
+                self.renderInvoices(windowId);
+                if (btn) pane.querySelector('.eb-selected button')?.focus();
+                return;
+            }
             if (!btn) return;
-
-            // Sidebar nav
-            if (btn.classList.contains('eb-nav-item')) {
+            if (btn.dataset.view) {
                 self.switchView(btn.dataset.view, windowId);
                 return;
             }
@@ -231,16 +244,22 @@ class ElxaBooksProgram {
                 // Dashboard quick actions
                 case 'quick-income':
                     self.switchView('bookkeeping', windowId);
-                    setTimeout(function() { self.showTransactionForm('income', windowId); }, 100);
+                    self.showTransactionForm('income', windowId);
                     break;
                 case 'quick-expense':
                     self.switchView('bookkeeping', windowId);
-                    setTimeout(function() { self.showTransactionForm('expense', windowId); }, 100);
+                    self.showTransactionForm('expense', windowId);
                     break;
                 case 'quick-invoice':
-                    self.switchView('bookkeeping', windowId);
-                    setTimeout(function() { self.showInvoiceForm(windowId); }, 100);
+                    self.switchView('invoices', windowId);
+                    self.showInvoiceForm(windowId);
                     break;
+                case 'invoice-filter': {
+                    const pane = document.getElementById('eb-invoices-' + windowId);
+                    pane.dataset.filter = btn.dataset.filter;
+                    self.switchView('invoices', windowId);
+                    break;
+                }
 
                 // Bookkeeping actions
                 case 'add-income': self.showTransactionForm('income', windowId); break;
@@ -256,9 +275,15 @@ class ElxaBooksProgram {
                 case 'save-invoice': self.saveInvoice(windowId); break;
                 case 'cancel-form': self.renderCurrentView(windowId); break;
                 case 'set-balance': self.promptStartingBalance(windowId); break;
-                case 'bk-tab': self.switchBookkeepingTab(btn.dataset.tab, windowId); break;
                 case 'cc-payment': self.showCCPaymentDialog(btn.dataset.id, windowId); break;
                 case 'loan-payment': self.showLoanPaymentDialog(btn.dataset.id, windowId); break;
+                case 'select-property': {
+                    const pane = btn.closest('.eb-view');
+                    pane.dataset.property = btn.dataset.id;
+                    self.renderTaxes(windowId);
+                    pane.querySelector('.eb-property-link[aria-pressed="true"]')?.focus({ preventScroll: true });
+                    break;
+                }
                 case 'cancel-sub': self.cancelSubscription(btn.dataset.id, windowId); break;
 
                 // Bills actions
@@ -278,21 +303,35 @@ class ElxaBooksProgram {
         var container = document.querySelector('.eb-app[data-window-id="' + windowId + '"]');
         if (!container) return;
 
+        const inventoryPane = document.getElementById('eb-inventory-' + windowId);
+        if (viewName !== 'inventory') inventoryPane?.inventoryCatalog?.stop();
         container.querySelectorAll('.eb-nav-item').forEach(function(item) {
-            item.classList.toggle('active', item.dataset.view === viewName);
+            const active = item.dataset.view === viewName;
+            item.classList.toggle('active', active);
+            if (active) item.setAttribute('aria-current', 'page');
+            else item.removeAttribute('aria-current');
         });
         container.querySelectorAll('.eb-view').forEach(function(v) { v.classList.remove('active'); });
 
         var target = container.querySelector('#eb-' + viewName + '-' + windowId);
         if (target) {
             target.classList.add('active');
-            this.currentView = viewName;
+            container.dataset.currentView = viewName;
+            container.querySelector('.eb-main').scrollTop = 0;
         }
         this.renderView(viewName, windowId);
     }
 
     renderView(viewName, windowId) {
         switch (viewName) {
+            case 'inventory': {
+                const pane = document.getElementById('eb-inventory-' + windowId);
+                pane.inventoryCatalog ??= new ElxaBooksInventory(this, pane, windowId);
+                pane.inventoryCatalog.start();
+                break;
+            }
+            case 'home': this.renderHome(windowId); break;
+            case 'invoices': this.renderInvoices(windowId); break;
             case 'dashboard': this.renderDashboard(windowId); break;
             case 'bills': this.renderBills(windowId); break;
             case 'accounts': this.renderAccounts(windowId); break;
@@ -306,254 +345,97 @@ class ElxaBooksProgram {
     }
 
     renderCurrentView(windowId) {
-        this.renderView(this.currentView || 'dashboard', windowId);
+        const container = document.querySelector('.eb-app[data-window-id="' + windowId + '"]');
+        if (container) this.renderView(container.dataset.currentView || 'home', windowId);
     }
 
     // =====================================================================
     //  VIEW: DASHBOARD
     // =====================================================================
+    ledgerPanel(title, headings, rows, empty, amountColumns = []) {
+        if (!rows.length) return this.registerPanel(title, `<div class="eb-office-empty">${empty}</div>`);
+        const head = headings.map(text => `<th scope="col"${amountColumns.includes(text) ? ' class="eb-money"' : ''}>${text}</th>`).join('');
+        return this.registerPanel(title, `<div class="eb-register-scroll"><table class="eb-ledger eb-finance-ledger">
+            <thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`);
+    }
+
+    statementPanel(title, pairs) {
+        return this.registerPanel(title, `<dl class="eb-statement">${pairs.map(([label,value]) =>
+            `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`);
+    }
+
+    bankActivity(title, count) {
+        const rows = this._getRecentTxns(count).map(t => `<tr><td>${this.shortDate(t.date)}</td>
+            <td>${this.escapeText(t.description || t.type || '—')}</td><td>${this.escapeText(t.account)}</td>
+            <td class="eb-money ${t.amount < 0 ? 'eb-negative' : 'eb-positive'}">${t.amount < 0 ? '−' : '+'}${this.registerAmount(Math.abs(t.amount))}</td></tr>`);
+        return this.ledgerPanel(title, ['Date', 'Description', 'Account', 'Amount'], rows, 'No bank transactions recorded yet.', ['Amount']);
+    }
+
     renderDashboard(windowId) {
-        var el = document.getElementById('eb-dashboard-' + windowId);
-        if (!el) return;
-
-        // Real balances from finance service
-        var balances = this.fin ? this.fin.getAccountBalancesSync() : { checking: 0, savings: 0, trust: 0 };
-        var totalBalance = balances.checking + balances.savings + balances.trust;
-
-        // Credit score
-        var scoreData = (this.fin && this.fin._data) ? this.fin._data.creditScore : null;
-        var score = scoreData ? scoreData.score : 500;
-        var scoreBracket = this._scoreBracket(score);
-
-        // Credit cards
-        var cards = this._getActiveCards();
-        var totalCCDebt = cards.reduce(function(s, c) { return s + c.balance; }, 0);
-
-        // Loans
-        var loans = this._getActiveLoans();
-        var totalLoanDebt = loans.reduce(function(s, l) { return s + l.remainingBalance; }, 0);
-
-        // Monthly obligations
-        var monthlyOblData = (this.fin && typeof this.fin.getMonthlyObligationsSync === 'function') ? this.fin.getMonthlyObligationsSync() : null;
-        var monthlyObl = monthlyOblData ? (monthlyOblData.totalMonthlyObligations || 0) : 0;
-
-        // Employment
-        var employed = this.emp ? this.emp.isEmployed() : false;
-        var empData = (employed && this.emp) ? this.emp.getEmploymentData() : null;
-
-        var html = '<div class="eb-page-header"><h2>Financial Dashboard</h2></div>';
-
-        // Bills state — drives both the banner below and the nav badge.
-        // The badge used to update only from renderBills(), which meant it
-        // stayed hidden until the player happened to visit the Bills view —
-        // exactly the person who most needed to be told something is overdue.
-        var billsSummary = (this.fin && typeof this.fin.getBillsSummary === 'function')
-            ? this.fin.getBillsSummary()
-            : null;
-
-        if (billsSummary) {
-            this._updateBillsBadge(windowId, billsSummary.overdueCount);
-            html += this._renderDashboardBillsBanner(billsSummary);
-        }
-
-        // Top row cards
-        html += '<div class="eb-summary-cards eb-grid-3">';
-        html += '<div class="eb-card eb-card-balance">'
-            + '<div class="eb-card-label">Total Balance</div>'
-            + '<div class="eb-card-value ' + (totalBalance >= 0 ? 'eb-positive' : 'eb-negative') + '">'
-            + '§ ' + this.snk(totalBalance) + '</div>'
-            + '<div class="eb-card-sub">across all accounts</div></div>';
-
-        html += '<div class="eb-card eb-card-score">'
-            + '<div class="eb-card-label">Credit Score</div>'
-            + '<div class="eb-card-value" style="color: ' + scoreBracket.color + '">' + score + '</div>'
-            + '<div class="eb-card-sub">' + scoreBracket.rating + '</div></div>';
-
-        html += '<div class="eb-card eb-card-obligations">'
-            + '<div class="eb-card-label">Monthly Obligations</div>'
-            + '<div class="eb-card-value eb-negative">§ ' + this.snk(monthlyObl) + '</div>'
-            + '<div class="eb-card-sub">loans, cards, recurring</div></div>';
-        html += '</div>';
-
-        // Second row cards
-        html += '<div class="eb-summary-cards eb-grid-4">';
-        html += '<div class="eb-card"><div class="eb-card-label">Checking</div>'
-            + '<div class="eb-card-value-sm">§ ' + this.snk(balances.checking) + '</div></div>';
-        html += '<div class="eb-card"><div class="eb-card-label">Savings</div>'
-            + '<div class="eb-card-value-sm">§ ' + this.snk(balances.savings) + '</div></div>';
-        html += this._renderDashboardBillsCard(billsSummary);
-        html += '<div class="eb-card"><div class="eb-card-label">Employment</div>'
-            + '<div class="eb-card-value-sm">' + (employed ? (empData ? empData.position : 'Employed') : 'Unemployed') + '</div>'
-            + '<div class="eb-card-sub">' + (employed && empData ? '§ ' + this.snk(empData.annualSalary) + '/yr' : 'No income') + '</div></div>';
-        html += '</div>';
-
-        // Debt banner
-        if (totalCCDebt > 0 || totalLoanDebt > 0) {
-            html += '<div class="eb-debt-banner"><div class="eb-section-title">Outstanding Debt</div><div class="eb-debt-row">';
-            if (totalCCDebt > 0) html += '<div class="eb-debt-item"><span>Credit Card Debt</span><span class="eb-negative">§ ' + this.snk(totalCCDebt) + '</span></div>';
-            if (totalLoanDebt > 0) html += '<div class="eb-debt-item"><span>Loan Balances</span><span class="eb-negative">§ ' + this.snk(totalLoanDebt) + '</span></div>';
-            html += '</div></div>';
-        }
-
-        // Quick actions
-        html += '<div class="eb-quick-actions">'
-            + '<button class="eb-quick-btn" data-action="quick-income">' + ElxaIcons.renderAction('plus') + ' Record Income</button>'
-            + '<button class="eb-quick-btn" data-action="quick-expense">' + ElxaIcons.renderAction('minus') + ' Record Expense</button>'
-            + '<button class="eb-quick-btn" data-action="quick-invoice">' + ElxaIcons.renderAction('file-document') + ' New Invoice</button>'
-            + '</div>';
-
-        // Recent transactions
-        html += '<div class="eb-recent-section">'
-            + '<div class="eb-section-title">Recent Transactions</div>'
-            + this._renderRecentTransactions()
-            + '</div>';
-
-        el.innerHTML = html;
+        const pane = document.getElementById('eb-dashboard-' + windowId);
+        if (!pane) return;
+        const balances = this.fin?.getAccountBalancesSync() || {checking:0, savings:0, trust:0};
+        const score = this.fin?._data?.creditScore?.score ?? 500;
+        const obligations = this.fin?.getMonthlyObligationsSync?.()?.totalMonthlyObligations || 0;
+        const employed = this.emp?.isEmployed();
+        const job = employed && this.emp.getEmploymentData();
+        const bills = this.fin?.getBillsSummary?.();
+        const cardDebt = this._getActiveCards().reduce((s,c) => s + c.balance, 0);
+        const loanDebt = this._getActiveLoans().reduce((s,l) => s + l.remainingBalance, 0);
+        this._updateBillsBadge(windowId, bills?.overdueCount || 0);
+        const values = this.registerSummary('book', [
+            ['Across all accounts', this.registerAmount(balances.checking + balances.savings + balances.trust)],
+            ['Credit score', `${score} <small>${this.escapeText(this._scoreBracket(score).rating)}</small>`],
+            ['Monthly obligations', this.registerAmount(obligations)]
+        ]);
+        let billText = 'Unavailable';
+        if (bills) billText = bills.overdueCount ? `${this.registerAmount(bills.totalOverdue)} · ${bills.overdueCount} overdue`
+            : bills.dueCount ? `${this.registerAmount(bills.totalDue)} · ${bills.dueCount} due` : 'All paid';
+        const accounts = this.statementPanel('Bank balances', [
+            ['Checking', this.registerAmount(balances.checking)], ['Savings', this.registerAmount(balances.savings)], ['Trust', this.registerAmount(balances.trust)]
+        ]);
+        const commitments = this.statementPanel('Income & obligations', [
+            ['Employment', job ? `${this.escapeText(job.position)} · ${this.registerAmount(job.annualSalary)}/yr` : employed ? 'Employed' : 'Unemployed'],
+            ['Bills', `<button class="eb-text-btn" data-view="bills">${billText} ›</button>`],
+            ['Credit card debt', this.registerAmount(cardDebt)], ['Loan balances', this.registerAmount(loanDebt)]
+        ]);
+        const actions = `<div class="eb-header-actions"><button class="eb-btn-sm eb-btn-green" data-action="quick-income">Record Income</button>
+            <button class="eb-btn-sm eb-btn-gray" data-action="quick-expense">Record Expense</button><button class="eb-btn-sm eb-btn-gray" data-action="quick-invoice">New Invoice</button></div>`;
+        pane.innerHTML = this.registerHeading('Financial Snapshot', actions) + values
+            + (bills ? this._renderDashboardBillsBanner(bills) : '')
+            + `<div class="eb-statement-pair">${accounts}${commitments}</div>` + this.bankActivity('Recent bank transactions', 8);
     }
 
-    _renderRecentTransactions() {
-        var txns = this._getRecentTxns(8);
-        if (txns.length === 0) {
-            return '<div class="eb-empty">No transactions yet</div>';
-        }
-        var self = this;
-        var rows = txns.map(function(t) {
-            var isPos = t.amount >= 0;
-            return '<div class="eb-row ' + (isPos ? 'eb-row-income' : 'eb-row-expense') + '">'
-                + '<div class="eb-col-date">' + self.shortDate(t.date) + '</div>'
-                + '<div class="eb-col-desc">' + (t.description || t.type || '\u2014') + '</div>'
-                + '<div class="eb-col-cat"><span class="eb-cat-badge">' + (t.account || '') + '</span></div>'
-                + '<div class="eb-col-amount ' + (isPos ? 'eb-positive' : 'eb-negative') + '">'
-                + (isPos ? '+' : '') + '§ ' + self.snk(Math.abs(t.amount))
-                + '</div></div>';
-        });
-        return '<div class="eb-recent-list">' + rows.join('') + '</div>';
-    }
-
-    // =====================================================================
-    //  VIEW: ACCOUNTS
-    // =====================================================================
     renderAccounts(windowId) {
-        var el = document.getElementById('eb-accounts-' + windowId);
-        if (!el) return;
-
-        var balances = this.fin ? this.fin.getAccountBalancesSync() : { checking: 0, savings: 0, trust: 0 };
-        var txns = this._getRecentTxns(30);
-        var self = this;
-
-        var html = '<div class="eb-page-header"><h2>Accounts</h2></div>';
-
-        // Account cards
-        html += '<div class="eb-summary-cards eb-grid-3">';
-        html += '<div class="eb-card eb-card-balance"><div class="eb-card-label">Checking</div>'
-            + '<div class="eb-card-value ' + (balances.checking >= 0 ? 'eb-positive' : 'eb-negative') + '">'
-            + '§ ' + this.snk(balances.checking) + '</div>'
-            + '<div class="eb-card-sub">Primary account</div></div>';
-        html += '<div class="eb-card eb-card-income"><div class="eb-card-label">Savings</div>'
-            + '<div class="eb-card-value eb-positive">§ ' + this.snk(balances.savings) + '</div>'
-            + '<div class="eb-card-sub">2% APR interest</div></div>';
-        html += '<div class="eb-card eb-card-invoices"><div class="eb-card-label">Trust</div>'
-            + '<div class="eb-card-value">§ ' + this.snk(balances.trust) + '</div>'
-            + '<div class="eb-card-sub">Protected funds</div></div>';
-        html += '</div>';
-
-        // Transaction history
-        html += '<div class="eb-section-title">Transaction History</div>';
-        if (txns.length === 0) {
-            html += '<div class="eb-empty">No transactions recorded yet</div>';
-        } else {
-            html += '<div class="eb-table">'
-                + '<div class="eb-table-header">'
-                + '<div class="eb-col-date">Date</div>'
-                + '<div class="eb-col-desc">Description</div>'
-                + '<div class="eb-col-cat">Account</div>'
-                + '<div class="eb-col-amount">Amount</div>'
-                + '</div><div class="eb-table-body">';
-            txns.forEach(function(t) {
-                var isPos = t.amount >= 0;
-                html += '<div class="eb-row ' + (isPos ? 'eb-row-income' : 'eb-row-expense') + '">'
-                    + '<div class="eb-col-date">' + self.shortDate(t.date) + '</div>'
-                    + '<div class="eb-col-desc">' + (t.description || '\u2014') + '</div>'
-                    + '<div class="eb-col-cat"><span class="eb-cat-badge">' + (t.account || '') + '</span></div>'
-                    + '<div class="eb-col-amount ' + (isPos ? 'eb-positive' : 'eb-negative') + '">'
-                    + (isPos ? '+' : '') + '§ ' + self.snk(Math.abs(t.amount))
-                    + '</div></div>';
-            });
-            html += '</div></div>';
-        }
-
-        el.innerHTML = html;
+        const pane = document.getElementById('eb-accounts-' + windowId);
+        if (!pane) return;
+        const balances = this.fin?.getAccountBalancesSync() || {checking:0, savings:0, trust:0};
+        const summary = this.registerSummary('register', [
+            ['Checking · primary', this.registerAmount(balances.checking)],
+            ['Savings · 2% APR', this.registerAmount(balances.savings)],
+            ['Trust · protected', this.registerAmount(balances.trust)]
+        ]);
+        pane.innerHTML = this.registerHeading('Accounts') + summary + this.bankActivity('Bank transaction register', 30);
     }
 
-    // =====================================================================
-    //  VIEW: CREDIT CARDS
-    // =====================================================================
     renderCards(windowId) {
-        var el = document.getElementById('eb-cards-' + windowId);
-        if (!el) return;
-
-        var cards = this._getActiveCards();
-        var scoreData = (this.fin && this.fin._data) ? this.fin._data.creditScore : null;
-        var score = scoreData ? scoreData.score : 500;
-        var bracket = this._scoreBracket(score);
-        var self = this;
-
-        var html = '<div class="eb-page-header"><h2>Credit Cards</h2></div>';
-
-        // Score banner
-        html += '<div class="eb-score-banner">'
-            + '<div class="eb-score-number" style="color: ' + bracket.color + '">' + score + '</div>'
-            + '<div class="eb-score-details">'
-            + '<div class="eb-score-rating">' + bracket.rating + '</div>'
-            + '<div class="eb-score-label">Credit Score</div></div>'
-            + '<div class="eb-score-bar-track">'
-            + '<div class="eb-score-bar-fill" style="width: ' + (((score - 300) / 550) * 100) + '%; background: ' + bracket.color + '"></div>'
-            + '</div></div>';
-
-        if (cards.length === 0) {
-            html += '<div class="eb-empty">No active credit cards. Visit First Snakesian Bank to apply!</div>';
-        } else {
-            html += '<div class="eb-cards-grid">';
-            cards.forEach(function(c) {
-                html += self._renderCreditCard(c);
-            });
-            html += '</div>';
-        }
-
-        el.innerHTML = html;
-    }
-
-    _renderCreditCard(card) {
-        var utilPct = card.creditLimit > 0 ? ((card.balance / card.creditLimit) * 100).toFixed(0) : 0;
-        var utilColor = utilPct > 75 ? '#ef4444' : utilPct > 50 ? '#f59e0b' : '#10b981';
-        var tierColors = {
-            starter: '#64748b', silver: '#94a3b8', gold: '#f59e0b',
-            platinum: '#6366f1', black: '#1e293b'
-        };
-        var borderColor = tierColors[card.tier] || '#3b82f6';
-
-        var html = '<div class="eb-cc-card" style="border-top: 3px solid ' + borderColor + '">';
-        html += '<div class="eb-cc-header">'
-            + '<div class="eb-cc-name">' + (card.name || card.tier) + '</div>'
-            + '<div class="eb-cc-last4">\u2022\u2022\u2022\u2022 ' + (card.last4 || '????') + '</div></div>';
-        html += '<div class="eb-cc-balance">'
-            + '<div class="eb-cc-balance-label">Balance</div>'
-            + '<div class="eb-cc-balance-value">§ ' + this.snk(card.balance) + '</div></div>';
-        html += '<div class="eb-cc-details">'
-            + '<div class="eb-cc-detail"><span>Limit</span><span>§ ' + this.snk(card.creditLimit) + '</span></div>'
-            + '<div class="eb-cc-detail"><span>Available</span><span>§ ' + this.snk(card.creditLimit - card.balance) + '</span></div>'
-            + '<div class="eb-cc-detail"><span>APR</span><span>' + card.apr + '%</span></div>'
-            + '<div class="eb-cc-detail"><span>Utilization</span><span style="color: ' + utilColor + '">' + utilPct + '%</span></div></div>';
-        html += '<div class="eb-cc-util-track"><div class="eb-cc-util-fill" style="width: ' + Math.min(utilPct, 100) + '%; background: ' + utilColor + '"></div></div>';
-
-        if (card.balance > 0) {
-            html += '<div class="eb-cc-actions"><button class="eb-btn-sm eb-btn-green" data-action="cc-payment" data-id="' + card.id + '">'
-                + ElxaIcons.renderAction('cash') + ' Make Payment</button></div>';
-        } else {
-            html += '<div class="eb-cc-paid-badge">Paid in Full</div>';
-        }
-        html += '</div>';
-        return html;
+        const pane = document.getElementById('eb-cards-' + windowId);
+        if (!pane) return;
+        const cards = this._getActiveCards();
+        const balance = cards.reduce((sum,c) => sum + c.balance, 0);
+        const limit = cards.reduce((sum,c) => sum + c.creditLimit, 0);
+        const score = this.fin?._data?.creditScore?.score ?? 500;
+        const rows = cards.map(c => {
+            const utilization = c.creditLimit > 0 ? Math.round(100 * c.balance / c.creditLimit) : 0;
+            return `<tr><td><strong>${this.escapeText(c.name || c.tier)}</strong><small>•••• ${this.escapeText(c.last4 || '????')}</small></td>
+                <td class="eb-money">${this.registerAmount(c.balance)}<small>${utilization}% of limit</small></td>
+                <td class="eb-money">${this.registerAmount(c.creditLimit)}<small>${this.registerAmount(c.creditLimit - c.balance)} available</small></td>
+                <td>${c.apr}%</td><td>${c.balance > 0 ? `<button class="eb-btn-sm eb-btn-green" data-action="cc-payment" data-id="${this.escapeAttribute(c.id)}">Make Payment</button>` : '<span class="eb-ink-stamp">Paid in full</span>'}</td></tr>`;
+        });
+        pane.innerHTML = this.registerHeading('Credit Cards') + this.registerSummary('cheque', [
+            ['Card balances', this.registerAmount(balance)], ['Available credit', this.registerAmount(limit-balance)],
+            ['Credit score', `${score} <small>${this.escapeText(this._scoreBracket(score).rating)}</small>`]
+        ]) + this.ledgerPanel('Credit card register', ['Card', 'Balance', 'Limit', 'APR', 'Payment'], rows, 'No active credit cards. Visit First Snakesian Bank to apply.', ['Balance','Limit']);
     }
 
     async showCCPaymentDialog(cardId, windowId) {
@@ -594,56 +476,19 @@ class ElxaBooksProgram {
     //  VIEW: LOANS
     // =====================================================================
     renderLoans(windowId) {
-        var el = document.getElementById('eb-loans-' + windowId);
-        if (!el) return;
-
-        var loans = this._getActiveLoans();
-        var self = this;
-
-        var html = '<div class="eb-page-header"><h2>Loans</h2></div>';
-
-        if (loans.length === 0) {
-            html += '<div class="eb-empty">No active loans. Visit First Snakesian Bank to apply!</div>';
-        } else {
-            html += '<div class="eb-loans-list">';
-            loans.forEach(function(l) {
-                html += self._renderLoanCard(l);
-            });
-            html += '</div>';
-        }
-
-        el.innerHTML = html;
-    }
-
-    _renderLoanCard(loan) {
-        var progressPct = loan.termMonths > 0 ? ((loan.paidMonths / loan.termMonths) * 100).toFixed(0) : 0;
-        var typeLabels = { personal: 'Personal Loan', auto: 'Auto Loan', mortgage: 'Mortgage' };
-        var typeIcons = { personal: 'cash-multiple', auto: 'car', mortgage: 'home' };
-
-        var html = '<div class="eb-loan-card">';
-        html += '<div class="eb-loan-header"><div class="eb-loan-type">'
-            + ElxaIcons.renderAction(typeIcons[loan.type] || 'cash')
-            + ' ' + (typeLabels[loan.type] || loan.type) + '</div>'
-            + '<span class="eb-status-badge eb-status-sent">' + loan.status + '</span></div>';
-
-        html += '<div class="eb-loan-details">'
-            + '<div class="eb-loan-detail"><span>Original Amount</span><span>§ ' + this.snk(loan.amount) + '</span></div>'
-            + '<div class="eb-loan-detail"><span>Remaining</span><span class="eb-negative">§ ' + this.snk(loan.remainingBalance) + '</span></div>'
-            + '<div class="eb-loan-detail"><span>Monthly Payment</span><span>§ ' + this.snk(loan.monthlyPayment) + '</span></div>'
-            + '<div class="eb-loan-detail"><span>Interest Rate</span><span>' + loan.interestRate + '%</span></div>'
-            + '<div class="eb-loan-detail"><span>Progress</span><span>' + loan.paidMonths + '/' + loan.termMonths + ' months</span></div>'
-            + '<div class="eb-loan-detail"><span>Missed Payments</span><span class="' + (loan.missedPayments > 0 ? 'eb-negative' : '') + '">' + loan.missedPayments + '</span></div>'
-            + '</div>';
-
-        html += '<div class="eb-loan-progress-track"><div class="eb-loan-progress-fill" style="width: ' + progressPct + '%"></div></div>';
-        html += '<div class="eb-loan-progress-label">' + progressPct + '% paid off</div>';
-
-        if (loan.remainingBalance > 0) {
-            html += '<div class="eb-loan-actions"><button class="eb-btn-sm eb-btn-green" data-action="loan-payment" data-id="' + loan.id + '">'
-                + ElxaIcons.renderAction('cash') + ' Extra Payment</button></div>';
-        }
-        html += '</div>';
-        return html;
+        const pane = document.getElementById('eb-loans-' + windowId);
+        if (!pane) return;
+        const loans = this._getActiveLoans();
+        const types = {personal:'Personal loan', auto:'Auto loan', mortgage:'Mortgage'};
+        const rows = loans.map(l => `<tr><td><strong>${this.escapeText(types[l.type] || l.type)}</strong><small>${this.escapeText(l.status)} · ${l.interestRate}% interest</small></td>
+            <td class="eb-money">${this.registerAmount(l.remainingBalance)}<small>Original ${this.registerAmount(l.amount)}</small></td>
+            <td class="eb-money">${this.registerAmount(l.monthlyPayment)}</td>
+            <td>${l.paidMonths} / ${l.termMonths} months<small class="${l.missedPayments ? 'eb-past-due' : ''}">${l.missedPayments || 0} missed</small></td>
+            <td>${l.remainingBalance > 0 ? `<button class="eb-btn-sm eb-btn-green" data-action="loan-payment" data-id="${this.escapeAttribute(l.id)}">Extra Payment</button>` : '<span class="eb-ink-stamp">Paid</span>'}</td></tr>`);
+        pane.innerHTML = this.registerHeading('Loans') + this.registerSummary('invoice', [
+            ['Outstanding principal', this.registerAmount(loans.reduce((s,l) => s+l.remainingBalance, 0))],
+            ['Monthly payments', this.registerAmount(loans.reduce((s,l) => s+l.monthlyPayment, 0))], ['Active loans', loans.length]
+        ]) + this.ledgerPanel('Loan register', ['Loan', 'Remaining', 'Monthly payment', 'Term progress', 'Payment'], rows, 'No active loans. Visit First Snakesian Bank to apply.', ['Remaining','Monthly payment']);
     }
 
     async showLoanPaymentDialog(loanId, windowId) {
@@ -675,161 +520,95 @@ class ElxaBooksProgram {
     }
 
     // =====================================================================
-    //  VIEW: BILLS  (read-only for now — Pay/autopay wired in later steps)
+    //  VIEW: BILLS
     // =====================================================================
+    registerHeading(title, action = '') {
+        return `<div class="eb-office-heading"><div><div class="eb-kicker">ElxaCorp Accounting</div><h2>${title}</h2></div>${action}</div>`;
+    }
+
+    registerSummary(icon, figures) {
+        const amounts = figures.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        return `<div class="eb-register-summary">${this.officeIcon(icon)}<dl>${amounts}</dl></div>`;
+    }
+
+    registerAmount(amount) {
+        return '§ ' + this.snk(amount ?? 0);
+    }
+
+    registerPanel(title, content) {
+        return `<section class="eb-panel eb-register-panel"><h3 class="eb-panel-title">${title}</h3>${content}</section>`;
+    }
+
+    openBillsButton() {
+        return '<button class="eb-btn-sm eb-btn-gray" data-view="bills">Open Bills</button>';
+    }
+
     renderBills(windowId) {
-        var el = document.getElementById('eb-bills-' + windowId);
+        const el = document.getElementById('eb-bills-' + windowId);
         if (!el) return;
-        var self = this;
-
-        if (!this.fin || typeof this.fin.getBills !== 'function') {
-            el.innerHTML = '<div class="eb-page-header"><h2>Bills</h2></div>'
-                + '<div class="eb-empty">Bills are unavailable right now.</div>';
+        if (!this.fin?.getBills) {
+            el.innerHTML = this.registerHeading('Bills') + this.registerPanel('Bills payable', '<div class="eb-office-empty">Bills are unavailable right now.</div>');
             return;
         }
-
-        var bills = this.fin.getBills();
-        var summary = this.fin.getBillsSummary();
-
-        var overdue = bills.filter(function(b) { return b.paymentStatus === 'overdue'; });
-        var due = bills.filter(function(b) { return b.paymentStatus === 'due'; });
-        var paid = bills.filter(function(b) { return b.paymentStatus === 'paid'; });
-
-        var html = '<div class="eb-page-header"><h2>Bills</h2>';
-        var unpaidCount = overdue.length + due.length;
-        if (unpaidCount > 0) {
-            html += '<div class="eb-header-actions">'
-                + '<button class="eb-btn-sm eb-btn-green" data-action="pay-all-due">'
-                + ElxaIcons.renderAction('cash') + ' Pay All Due</button></div>';
+        const bills = this.fin.getBills();
+        const summary = this.fin.getBillsSummary();
+        const button = summary.dueCount + summary.overdueCount > 0
+            ? '<button class="eb-btn-sm eb-btn-green" data-action="pay-all-due">Pay All Due</button>' : '';
+        const figures = this.registerSummary('cheque', [
+            ['Total outstanding', this.registerAmount(summary.totalOwed)],
+            ['Past due', this.registerAmount(summary.totalOverdue)],
+            ['Checking balance', this.registerAmount(summary.checkingBalance)]
+        ]);
+        const groups = [['overdue', 'Past due'], ['due', 'Due this month'], ['paid', 'Paid this month']];
+        const ledger = groups.map(([status,label]) => {
+            const entries = bills.filter(b => b.paymentStatus === status);
+            if (!entries.length) return '';
+            return `<tbody><tr class="eb-ledger-group ${status === 'overdue' ? 'eb-past-due' : ''}"><th colspan="4" scope="rowgroup">${label} <span>(${entries.length})</span></th></tr>
+                ${entries.map(b => this.renderBillRow(b)).join('')}</tbody>`;
+        }).join('');
+        let notice = '';
+        if (summary.totalOwed > 0) {
+            notice = summary.shortfall > 0
+                ? `<p class="eb-register-note eb-past-due">Checking is ${this.registerAmount(summary.shortfall)} short of the outstanding total.</p>`
+                : '<p class="eb-register-note">Checking covers the outstanding total.</p>';
         }
-        html += '</div>';
-
-        if (bills.length === 0) {
-            html += '<div class="eb-empty">'
-                + '<div style="font-size: 28px; margin-bottom: 8px">' + ElxaIcons.renderAction('file-document') + '</div>'
-                + 'No bills yet!<br>'
-                + '<span style="font-size: 11px; color: #94a3b8">Rent, loans, and subscriptions will show up here once you have them.</span>'
-                + '</div>';
-            el.innerHTML = html;
-            this._updateBillsBadge(windowId, 0);
-            return;
-        }
-
-        html += this._renderShortfallBanner(summary);
-        if (overdue.length > 0) {
-            html += '<div class="eb-section-title eb-bills-overdue-title">Past Due</div>';
-            html += '<div class="eb-bill-list">';
-            overdue.forEach(function(b) { html += self._renderBillCard(b); });
-            html += '</div>';
-        }
-
-        html += '<div class="eb-section-title" style="margin-top: 16px">Due This Month</div>';
-        if (due.length === 0) {
-            html += '<div class="eb-empty" style="padding: 12px">Nothing due right now.</div>';
-        } else {
-            html += '<div class="eb-bill-list">';
-            due.forEach(function(b) { html += self._renderBillCard(b); });
-            html += '</div>';
-        }
-
-        if (paid.length > 0) {
-            html += '<div class="eb-section-title" style="margin-top: 16px">Paid This Month</div>';
-            html += '<div class="eb-bill-list eb-bill-paid-list">';
-            paid.forEach(function(b) { html += self._renderBillCard(b); });
-            html += '</div>';
-        }
-
-        el.innerHTML = html;
+        const register = bills.length
+            ? `<div class="eb-register-scroll"><table class="eb-ledger eb-finance-ledger"><thead><tr>
+                <th>Bill / payment account</th><th class="eb-money">Amount due</th><th>Autopay</th><th>Payment</th></tr></thead>${ledger}</table></div>`
+            : '<div class="eb-office-empty">No bills yet. Rent, subscriptions, debt payments, and property taxes appear here when you have them.</div>';
+        el.innerHTML = this.registerHeading('Bills', button) + figures + this.registerPanel('Bills payable', notice + register);
         this._updateBillsBadge(windowId, summary.overdueCount);
     }
 
-    /** Shortfall / all-clear banner at the top of the Bills view. */
-    _renderShortfallBanner(summary) {
-        if (summary.totalOwed <= 0) return '';
-
-        if (summary.shortfall > 0) {
-            return '<div class="eb-bill-banner eb-bill-banner-danger">'
-                + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('alert')
-                + ' You\'re § ' + this.snk(summary.shortfall) + ' short this month</div>'
-                + '<div class="eb-bill-banner-sub">Bills total § ' + this.snk(summary.totalOwed)
-                + ', but checking only has § ' + this.snk(summary.checkingBalance) + '.</div>'
-                + '</div>';
+    renderBillRow(b) {
+        const paid = b.paymentStatus === 'paid';
+        const account = this.escapeText(b.sourceAccount);
+        const label = this.escapeText(b.label);
+        const attrs = `data-id="${this.escapeAttribute(b.id)}" data-billtype="${this.escapeAttribute(b.type)}"`;
+        const notes = [];
+        if (b.paymentStatus === 'overdue' && b.dueSince) notes.push('Unpaid since ' + this.escapeText(b.dueSince));
+        if (b.missedPayments && b.consequence) {
+            const consequence = this.escapeText(b.consequence);
+            notes.push(`Missed ${b.missedPayments}× · ${b.missesToConsequence > 0 ? b.missesToConsequence + ' more until ' + consequence : consequence + ' may happen soon'}`);
         }
-
-        return '<div class="eb-bill-banner eb-bill-banner-ok">'
-            + '<div class="eb-bill-banner-title">' + ElxaIcons.renderAction('check')
-            + ' You can cover everything this month</div>'
-            + '<div class="eb-bill-banner-sub">Bills total § ' + this.snk(summary.totalOwed)
-            + ' \u2014 checking has § ' + this.snk(summary.checkingBalance) + '.</div>'
-            + '</div>';
+        const breakdown = [];
+        if (paid || b.arrears || b.lateFee || b.creditBalance) breakdown.push('Regular amount ' + this.registerAmount(b.amount));
+        if (b.arrears > 0) breakdown.push('Arrears +' + this.registerAmount(b.arrears));
+        if (b.lateFee > 0) breakdown.push('Late fee +' + this.registerAmount(b.lateFee));
+        if (b.creditBalance > 0) breakdown.push('Credit −' + this.registerAmount(b.creditBalance));
+        const partial = b.canPay && !b.canPayInFull;
+        const payment = paid ? '<span class="eb-ink-stamp">Paid</span>'
+            : `<button class="eb-btn-sm eb-btn-green" data-action="pay-bill" ${attrs} ${b.canPay ? '' : 'disabled'}>${partial ? 'Pay 1 Month' : 'Pay Now'}</button>
+               ${!b.canPay ? `<small>Not enough in ${account}</small>` : partial ? `<small>${this.registerAmount(b.minimumPayment)} minimum</small>` : ''}`;
+        return `<tr><td><strong>${label}</strong><small>${this._billTypeLabel(b)} · ${account}</small>
+                ${notes.map(note => `<small class="eb-past-due">${note}</small>`).join('')}</td>
+            <td class="eb-money"><strong>${this.registerAmount(paid ? 0 : b.totalIfPaidNow)}</strong>${breakdown.map(line => `<small>${line}</small>`).join('')}</td>
+            <td><button class="eb-ledger-toggle" data-action="toggle-autopay" ${attrs} data-enabled="${b.autopay ? 1 : 0}" aria-pressed="${Boolean(b.autopay)}" aria-label="Autopay for ${this.escapeAttribute(b.label)}"><span aria-hidden="true">${b.autopay ? '✓' : '–'}</span> ${b.autopay ? 'On' : 'Off'}</button></td>
+            <td>${payment}</td></tr>`;
     }
 
-    /** One bill row. */
-    _renderBillCard(b) {
-        var statusClass = 'eb-bill-' + b.paymentStatus;
-        var html = '<div class="eb-bill-card ' + statusClass + '">';
-
-        html += '<div class="eb-bill-info">'
-            + '<div class="eb-bill-name">' + b.label + '</div>'
-            + '<div class="eb-bill-meta">' + this._billTypeLabel(b)
-            + ' \u00B7 from ' + b.sourceAccount + '</div>';
-
-        if (b.paymentStatus === 'overdue' && b.dueSince) {
-            html += '<div class="eb-bill-overdue-note">Unpaid since ' + b.dueSince + '</div>';
-        }
-
-        if (b.missedPayments > 0 && b.consequence) {
-            var left = b.missesToConsequence;
-            html += '<div class="eb-bill-danger">'
-                + 'Missed ' + b.missedPayments + '\u00D7 \u2014 '
-                + (left > 0
-                    ? left + ' more until ' + b.consequence
-                    : b.consequence + ' may happen soon')
-                + '</div>';
-        }
-        html += '</div>';
-
-        html += '<div class="eb-bill-right">';
-        html += '<div class="eb-bill-amount">§ ' + this.snk(b.amount) + '</div>';
-        if (b.arrears > 0) {
-            html += '<div class="eb-bill-fee">+ § ' + this.snk(b.arrears)
-                + ' behind (' + b.missedPayments + ' mo)</div>';
-        }
-        if (b.lateFee > 0) {
-            html += '<div class="eb-bill-fee">+ § ' + this.snk(b.lateFee) + ' late fee</div>';
-        }
-        if (b.creditBalance > 0) {
-            html += '<div class="eb-bill-fee">\u2212 § ' + this.snk(b.creditBalance)
-                + ' credit</div>';
-        }
-        html += '<button class="eb-autopay-toggle' + (b.autopay ? ' eb-autopay-on' : '') + '"'
-            + ' data-action="toggle-autopay"'
-            + ' data-id="' + b.id + '" data-billtype="' + b.type + '"'
-            + ' data-enabled="' + (b.autopay ? '1' : '0') + '"'
-            + ' title="' + (b.autopay ? 'Turn autopay off' : 'Turn autopay on') + '">'
-            + '<span class="eb-autopay-track"><span class="eb-autopay-knob"></span></span>'
-            + '<span class="eb-autopay-label">'
-            + (b.autopay ? 'Pays automatically' : 'You pay this yourself')
-            + '</span></button>';
-
-        if (b.paymentStatus !== 'paid') {
-            var payClass = (b.paymentStatus === 'overdue') ? 'eb-btn-red' : 'eb-btn-green';
-            if (!b.canPay) payClass = 'eb-btn-gray';
-            var payLabel = (b.canPay && !b.canPayInFull) ? 'Pay 1 Month' : 'Pay Now';
-            html += '<button class="eb-btn-sm ' + payClass + ' eb-bill-pay-btn" data-action="pay-bill"'
-                + ' data-id="' + b.id + '" data-billtype="' + b.type + '"'
-                + (b.canPay ? '' : ' disabled')
-                + '>' + ElxaIcons.renderAction('cash') + ' ' + payLabel + '</button>';
-            if (!b.canPay) {
-                html += '<div class="eb-bill-cantpay">Not enough in ' + b.sourceAccount + '</div>';
-            } else if (!b.canPayInFull) {
-                html += '<div class="eb-bill-cantpay">Can\'t clear it all \u2014 chip away at it</div>';
-            }
-        }
-        html += '</div>';
-
-        html += '</div>';
-        return html;
+    escapeAttribute(value) {
+        return this.escapeText(value).replace(/"/g, '&quot;');
     }
 
     /** Friendly label for a bill's type. */
@@ -848,9 +627,9 @@ class ElxaBooksProgram {
         if (!badge) return;
         if (overdueCount > 0) {
             badge.textContent = overdueCount;
-            badge.style.display = '';
+            badge.hidden = false;
         } else {
-            badge.style.display = 'none';
+            badge.hidden = true;
         }
     }
 
@@ -885,36 +664,7 @@ class ElxaBooksProgram {
         return '';
     }
 
-    /**
-     * "Bills Due" summary card for the dashboard's second row.
-     * Overdue takes visual priority over merely-due.
-     */
-    _renderDashboardBillsCard(summary) {
-        if (!summary) {
-            return '<div class="eb-card"><div class="eb-card-label">Bills</div>'
-                + '<div class="eb-card-value-sm">\u2014</div></div>';
-        }
 
-        var value, sub, cls;
-
-        if (summary.overdueCount > 0) {
-            cls = ' eb-negative';
-            value = '§ ' + this.snk(summary.totalOverdue);
-            sub = summary.overdueCount + ' overdue';
-        } else if (summary.dueCount > 0) {
-            cls = '';
-            value = '§ ' + this.snk(summary.totalDue);
-            sub = summary.dueCount + ' due this month';
-        } else {
-            cls = ' eb-positive';
-            value = 'All paid';
-            sub = 'nothing outstanding';
-        }
-
-        return '<div class="eb-card"><div class="eb-card-label">Bills</div>'
-            + '<div class="eb-card-value-sm' + cls + '">' + value + '</div>'
-            + '<div class="eb-card-sub">' + sub + '</div></div>';
-    }
 
     // =====================================================================
     //  BILLS: PAYMENT ACTIONS
@@ -1177,60 +927,30 @@ class ElxaBooksProgram {
     }
 
     // =====================================================================
-    //  VIEW: SUBSCRIPTIONS (Shell — ready for money sinks)
+    //  VIEW: SUBSCRIPTIONS
     // =====================================================================
     renderSubscriptions(windowId) {
-        var el = document.getElementById('eb-subscriptions-' + windowId);
+        const el = document.getElementById('eb-subscriptions-' + windowId);
         if (!el) return;
-
-        var subs = this.inv ? this.inv.getItems('subscriptions') : [];
-        var activeSubs = subs.filter(function(s) { return s.status === 'active'; });
-        var cancelledSubs = subs.filter(function(s) { return s.status === 'cancelled'; });
-        var totalMonthly = activeSubs.reduce(function(s, sub) { return s + (sub.monthlyRate || 0); }, 0);
-        var self = this;
-
-        var html = '<div class="eb-page-header"><h2>Subscriptions</h2></div>';
-
-        if (activeSubs.length === 0 && cancelledSubs.length === 0) {
-            html += '<div class="eb-empty">'
-                + '<div style="font-size: 28px; margin-bottom: 8px">' + ElxaIcons.renderAction('autorenew') + '</div>'
-                + 'No subscriptions yet!<br>'
-                + '<span style="font-size: 11px; color: #94a3b8">When you subscribe to services in Snakesia, they\'ll show up here for management.</span>'
-                + '</div>';
-        } else {
-            if (activeSubs.length > 0) {
-                html += '<div class="eb-sub-total-banner">'
-                    + '<span>Active Subscriptions: ' + activeSubs.length + '</span>'
-                    + '<span>Monthly Total: <strong class="eb-negative">§ ' + self.snk(totalMonthly) + '</strong></span></div>';
-                html += '<div class="eb-sub-list">';
-                activeSubs.forEach(function(sub) {
-                    html += '<div class="eb-sub-card">'
-                        + '<div class="eb-sub-info">'
-                        + '<div class="eb-sub-name">' + sub.name + '</div>'
-                        + '<div class="eb-sub-provider">' + (sub.provider || 'Unknown') + '</div>'
-                        + (sub.perks ? '<div class="eb-sub-perks">' + sub.perks + '</div>' : '')
-                        + '</div>'
-                        + '<div class="eb-sub-cost">§ ' + self.snk(sub.monthlyRate) + '/mo</div>'
-                        + '<button class="eb-btn-sm eb-btn-red" data-action="cancel-sub" data-id="' + sub.id + '">Cancel</button>'
-                        + '</div>';
-                });
-                html += '</div>';
-            }
-            if (cancelledSubs.length > 0) {
-                html += '<div class="eb-section-title" style="margin-top: 16px">Cancelled</div>';
-                html += '<div class="eb-sub-list eb-sub-cancelled">';
-                cancelledSubs.forEach(function(sub) {
-                    html += '<div class="eb-sub-card eb-sub-inactive">'
-                        + '<div class="eb-sub-info">'
-                        + '<div class="eb-sub-name">' + sub.name + '</div>'
-                        + '<div class="eb-sub-provider">' + (sub.provider || '') + '</div></div>'
-                        + '<span class="eb-status-badge eb-status-draft">Cancelled</span></div>';
-                });
-                html += '</div>';
-            }
-        }
-
-        el.innerHTML = html;
+        const subs = this.inv?.getItems('subscriptions') || [];
+        const active = subs.filter(s => s.status === 'active');
+        const cancelled = subs.filter(s => s.status === 'cancelled');
+        const monthly = active.reduce((total,s) => total + (s.monthlyRate || 0), 0);
+        const figures = this.registerSummary('register', [
+            ['Monthly commitment', this.registerAmount(monthly)], ['Active services', active.length], ['Cancelled services', cancelled.length]
+        ]);
+        const rows = [...active, ...cancelled].map(sub => {
+            const current = sub.status === 'active';
+            const perks = Array.isArray(sub.perks) ? sub.perks.join(' · ') : sub.perks;
+            return `<tr><td><strong>${this.escapeText(sub.name)}</strong>${perks ? `<small>${this.escapeText(perks)}</small>` : ''}</td>
+                <td>${this.escapeText(sub.provider || '—')}</td><td class="eb-money">${this.registerAmount(sub.monthlyRate)}</td>
+                <td><span class="eb-ink-stamp ${current ? '' : 'eb-closed'}">${current ? 'Active' : 'Cancelled'}</span></td>
+                <td>${current ? `<button class="eb-btn-sm eb-btn-gray" data-action="cancel-sub" data-id="${this.escapeAttribute(sub.id)}" aria-label="Cancel ${this.escapeAttribute(sub.name)} subscription">Cancel</button>` : '—'}</td></tr>`;
+        }).join('');
+        const register = rows ? `<div class="eb-register-scroll"><table class="eb-ledger eb-finance-ledger"><thead><tr>
+            <th>Service</th><th>Provider</th><th class="eb-money">Monthly rate</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`
+            : '<div class="eb-office-empty">Your subscriptions will appear here when you sign up for a service in Snakesia.</div>';
+        el.innerHTML = this.registerHeading('Subscriptions', this.openBillsButton()) + figures + this.registerPanel('Subscription register', register);
     }
 
     async cancelSubscription(subId, windowId) {
@@ -1247,14 +967,8 @@ class ElxaBooksProgram {
         });
         if (!confirmed) return;
 
-        this.inv.updateItem('subscriptions', subId, { status: 'cancelled' });
-
-        if (sub.recurringPaymentId && this.fin) {
-            try { this.fin.cancelRecurringPayment(sub.recurringPaymentId); }
-            catch (e) { /* already cancelled */ }
-        }
-
-        ElxaUI.showMessage(sub.name + ' subscription cancelled', 'info');
+        const cancelled = await this.inv.cancelSubscription(subId);
+        if (cancelled) ElxaUI.showMessage(sub.name + ' subscription cancelled', 'info');
         this.renderSubscriptions(windowId);
     }
 
@@ -1262,149 +976,56 @@ class ElxaBooksProgram {
     //  VIEW: TAXES
     // =====================================================================
     renderTaxes(windowId) {
-        var el = document.getElementById('eb-taxes-' + windowId);
+        const el = document.getElementById('eb-taxes-' + windowId);
         if (!el) return;
-
-        var properties = this.inv ? this.inv.getProperties() : [];
-        var ownedProps = properties.filter(function(p) { return p.ownership === 'owned' || p.ownership === 'mortgaged'; });
-        var totalAnnualTax = ownedProps.reduce(function(s, p) { return s + (p.annualTax || 0); }, 0);
-        var self = this;
-
-        var html = '<div class="eb-page-header"><h2>Taxes</h2></div>';
-
-        if (ownedProps.length === 0) {
-            html += '<div class="eb-empty">No property tax obligations. You don\'t own any property yet!</div>';
-        } else {
-            html += '<div class="eb-tax-summary"><div class="eb-card">'
-                + '<div class="eb-card-label">Total Annual Property Tax</div>'
-                + '<div class="eb-card-value eb-negative">§ ' + self.snk(totalAnnualTax) + '</div>'
-                + '<div class="eb-card-sub">§ ' + self.snk(totalAnnualTax / 12) + '/month</div></div></div>';
-
-            html += '<div class="eb-section-title">Property Tax Obligations</div>';
-            html += '<div class="eb-tax-list">';
-            ownedProps.forEach(function(p) {
-                html += '<div class="eb-tax-card">';
-                html += '<div class="eb-tax-header"><div class="eb-tax-name">'
-                    + ElxaIcons.renderAction('home') + ' ' + p.name + '</div>';
-                if (p.taxesMissed > 0) {
-                    html += '<span class="eb-status-badge eb-status-overdue">' + p.taxesMissed + ' missed</span>';
-                } else {
-                    html += '<span class="eb-status-badge eb-status-paid">Current</span>';
-                }
-                html += '</div>';
-
-                html += '<div class="eb-tax-details">'
-                    + '<div class="eb-tax-detail"><span>Property Value</span><span>§ ' + self.snk(p.currentValue || p.purchasePrice) + '</span></div>'
-                    + '<div class="eb-tax-detail"><span>Tax Rate</span><span>' + ((p.taxRate || 0) * 100).toFixed(1) + '%</span></div>'
-                    + '<div class="eb-tax-detail"><span>Annual Tax</span><span>§ ' + self.snk(p.annualTax || 0) + '</span></div>'
-                    + '<div class="eb-tax-detail"><span>Monthly Tax</span><span>§ ' + self.snk(p.monthlyTax || 0) + '</span></div>'
-                    + '<div class="eb-tax-detail"><span>Total Paid</span><span class="eb-positive">§ ' + self.snk(p.totalTaxPaid || 0) + '</span></div></div>';
-
-                if (p.taxesMissed >= 2) {
-                    html += '<div class="eb-tax-warning">Warning: 3 consecutive missed payments will result in a tax lien!</div>';
-                }
-                html += '</div>';
-            });
-            html += '</div>';
+        const properties = (this.inv?.getProperties() || []).filter(p => p.ownership === 'owned' || p.ownership === 'mortgaged');
+        const annual = properties.reduce((sum,p) => sum + (p.annualTax || 0), 0);
+        const monthly = properties.reduce((sum,p) => sum + (p.monthlyTax ?? (p.annualTax || 0) / 12), 0);
+        const figures = this.registerSummary('invoice', [
+            ['Annual property tax', this.registerAmount(annual)], ['Monthly assessment', this.registerAmount(monthly)], ['Properties', properties.length]
+        ]);
+        const selected = properties.find(p => String(p.id) === el.dataset.property) || properties[0];
+        const rows = properties.map(p => {
+            const status = p.taxesMissed ? `${p.taxesMissed} missed` : p.taxPaymentStatus === 'due' ? 'Due' : 'Current';
+            return `<tr class="${p === selected ? 'eb-selected' : ''}"><td><button class="eb-text-btn eb-property-link" data-action="select-property" data-id="${this.escapeAttribute(p.id)}" aria-pressed="${p === selected}">${this.escapeText(p.name)}</button></td>
+                <td class="eb-money">${this.registerAmount(p.annualTax)}</td><td class="${p.taxesMissed ? 'eb-past-due' : ''}">${status}</td></tr>`;
+        }).join('');
+        let content = this.registerPanel('Property tax register', '<div class="eb-office-empty">No property tax obligations. Owned and mortgaged properties appear here.</div>');
+        if (selected) {
+            const register = `<div class="eb-register-scroll"><table class="eb-ledger eb-finance-ledger"><thead><tr><th>Property</th><th class="eb-money">Annual tax</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+            const fields = [
+                ['Property value', this.registerAmount(selected.currentValue ?? selected.purchasePrice)],
+                ['Tax rate', ((selected.taxRate || 0) * 100).toFixed(1) + '%'],
+                ['Annual tax', this.registerAmount(selected.annualTax)],
+                ['Monthly tax', this.registerAmount(selected.monthlyTax ?? (selected.annualTax || 0) / 12)],
+                ['Total paid', this.registerAmount(selected.totalTaxPaid)]
+            ];
+            const warning = selected.taxesMissed >= 2 ? '<p class="eb-register-note eb-past-due">Three consecutive missed payments trigger a tax lien.</p>' : '';
+            const assessment = `<article class="eb-assessment"><div class="eb-paper-brand">Property assessment</div><h3>${this.escapeText(selected.name)}</h3>
+                <dl>${fields.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>${warning}</article>`;
+            content = `<div class="eb-invoice-grid">${this.registerPanel('Property tax register', register)}${assessment}</div>`;
         }
-
-        el.innerHTML = html;
+        el.innerHTML = this.registerHeading('Taxes', this.openBillsButton()) + figures + content;
     }
 
     // =====================================================================
     //  VIEW: BOOKKEEPING (Manual Transactions + Invoices)
     // =====================================================================
     renderBookkeeping(windowId) {
-        var el = document.getElementById('eb-bookkeeping-' + windowId);
-        if (!el) return;
-
-        if (!this._bkTab) this._bkTab = 'transactions';
-
-        var html = '<div class="eb-page-header"><h2>Bookkeeping</h2><div class="eb-header-actions">';
-        if (this._bkTab === 'transactions') {
-            html += '<button class="eb-btn-sm eb-btn-green" data-action="add-income">' + ElxaIcons.renderAction('plus') + ' Income</button>'
-                + '<button class="eb-btn-sm eb-btn-red" data-action="add-expense">' + ElxaIcons.renderAction('minus') + ' Expense</button>';
-        } else {
-            html += '<button class="eb-btn-sm eb-btn-blue" data-action="new-invoice">' + ElxaIcons.renderAction('plus') + ' New Invoice</button>';
-        }
-        html += '</div></div>';
-
-        html += '<div class="eb-bk-tabs">'
-            + '<button class="eb-bk-tab ' + (this._bkTab === 'transactions' ? 'active' : '') + '" data-action="bk-tab" data-tab="transactions">Transactions</button>'
-            + '<button class="eb-bk-tab ' + (this._bkTab === 'invoices' ? 'active' : '') + '" data-action="bk-tab" data-tab="invoices">Invoices</button>'
-            + '</div>';
-
-        html += '<div class="eb-bk-content" id="eb-bk-content-' + windowId + '"></div>';
-
-        el.innerHTML = html;
-
-        if (this._bkTab === 'transactions') {
-            this._renderBkTransactions(windowId);
-        } else {
-            this._renderBkInvoices(windowId);
-        }
-    }
-
-    switchBookkeepingTab(tab, windowId) {
-        this._bkTab = tab;
-        this.renderBookkeeping(windowId);
-    }
-
-    _renderBkTransactions(windowId) {
-        var contentEl = document.getElementById('eb-bk-content-' + windowId);
-        if (!contentEl) return;
-
-        var sorted = this.data.transactions.slice().reverse();
-        var balance = this.calculateBalance();
-        var self = this;
-
-        var html = '<div class="eb-bk-balance-bar">'
-            + '<span>Book Balance: <strong class="' + (balance >= 0 ? 'eb-positive' : 'eb-negative') + '">§ ' + balance.toFixed(2) + '</strong></span>'
-            + '<button class="eb-btn-sm eb-btn-gray" data-action="set-balance">' + ElxaIcons.renderAction('settings') + ' Set Starting Balance</button></div>';
-
-        if (sorted.length === 0) {
-            html += '<div class="eb-empty">No manual transactions yet. Record income or expenses for your business!</div>';
-        } else {
-            html += '<div class="eb-table"><div class="eb-table-header-5">'
-                + '<div class="eb-col-date">Date</div>'
-                + '<div class="eb-col-desc">Description</div>'
-                + '<div class="eb-col-cat">Category</div>'
-                + '<div class="eb-col-amount">Amount</div>'
-                + '<div class="eb-col-action"></div></div><div class="eb-table-body">';
-            sorted.forEach(function(t) {
-                var isIncome = t.type === 'income';
-                html += '<div class="eb-row ' + (isIncome ? 'eb-row-income' : 'eb-row-expense') + '">'
-                    + '<div class="eb-col-date">' + self.formatDate(t.date) + '</div>'
-                    + '<div class="eb-col-desc">' + t.description + '</div>'
-                    + '<div class="eb-col-cat"><span class="eb-cat-badge">' + (t.category || '') + '</span></div>'
-                    + '<div class="eb-col-amount ' + (isIncome ? 'eb-positive' : 'eb-negative') + '">'
-                    + (isIncome ? '+' : '-') + Math.abs(t.amount).toFixed(2) + '</div>'
-                    + '<div class="eb-col-action"><button class="eb-icon-btn" data-action="delete-txn" data-id="' + t.id + '" title="Delete">'
-                    + ElxaIcons.renderAction('delete') + '</button></div></div>';
-            });
-            html += '</div></div>';
-        }
-
-        contentEl.innerHTML = html;
-    }
-
-    _renderBkInvoices(windowId) {
-        var contentEl = document.getElementById('eb-bk-content-' + windowId);
-        if (!contentEl) return;
-
-        var sorted = this.data.invoices.slice().reverse();
-        var self = this;
-
-        if (sorted.length === 0) {
-            contentEl.innerHTML = '<div class="eb-empty">No invoices yet. Create one to bill someone for your hard work!</div>';
-        } else {
-            var html = '<div class="eb-invoice-list">';
-            sorted.forEach(function(inv) {
-                html += self._renderInvoiceCard(inv);
-            });
-            html += '</div>';
-            contentEl.innerHTML = html;
-        }
+        const pane = document.getElementById('eb-bookkeeping-' + windowId);
+        if (!pane) return;
+        const actions = `<div class="eb-header-actions"><button class="eb-btn-sm eb-btn-green" data-action="add-income">+ Income</button>
+            <button class="eb-btn-sm eb-btn-gray" data-action="add-expense">− Expense</button><button class="eb-btn-sm eb-btn-gray" data-view="invoices">Invoice Center</button></div>`;
+        const sums = this.getAllTimeTotals();
+        const rows = this.data.transactions.slice().reverse().map(t => `<tr><td>${this.formatDate(t.date)}</td>
+            <td>${this.escapeText(t.description)}</td><td>${this.escapeText(t.category)}</td>
+            <td class="eb-money ${t.type === 'income' ? 'eb-positive' : 'eb-negative'}">${t.type === 'income' ? '+' : '−'}§ ${Math.abs(t.amount).toFixed(2)}</td>
+            <td><button class="eb-text-btn" data-action="delete-txn" data-id="${Number(t.id)}" aria-label="Delete ${this.escapeAttribute(t.description)}">Delete</button></td></tr>`);
+        pane.innerHTML = this.registerHeading('Bookkeeping', actions) + this.registerSummary('register', [
+            ['Book balance', '§ ' + this.calculateBalance().toFixed(2)], ['Total income', '§ ' + sums.income.toFixed(2)],
+            ['Total expenses', '§ ' + sums.expense.toFixed(2)]
+        ]) + this.ledgerPanel('Company transaction register', ['Date','Description','Category','Amount','Action'], rows, 'Record income or expenses to start your company register.', ['Amount'])
+            + '<div class="eb-register-foot"><button class="eb-btn-sm eb-btn-gray" data-action="set-balance">Set Starting Balance</button></div>';
     }
 
     _renderInvoiceCard(inv) {
@@ -1412,22 +1033,22 @@ class ElxaBooksProgram {
         var statusLabel = { draft: 'Draft', sent: 'Sent', paid: 'Paid' }[inv.status];
         var invNum = 'INV-' + String(inv.id).padStart(4, '0');
 
-        var html = '<div class="eb-invoice-card">';
+        var html = '<article class="eb-invoice-card"><div class="eb-paper-brand">ElxaCorp</div><h3>Invoice</h3>';
         html += '<div class="eb-invoice-header">'
             + '<div class="eb-invoice-number">' + invNum + '</div>'
             + '<span class="eb-status-badge ' + statusClass + '">' + statusLabel + '</span></div>';
         html += '<div class="eb-invoice-details-row">'
-            + '<div><strong>Bill To:</strong> ' + inv.to + '</div>'
-            + '<div><strong>Date:</strong> ' + this.formatDate(inv.createdDate) + '</div>'
-            + '<div><strong>Total:</strong> § ' + inv.total.toFixed(2) + '</div></div>';
+            + '<div><strong>Bill To:</strong> ' + this.escapeText(inv.to) + '</div>'
+            + '<div><strong>Date:</strong> ' + this.formatDate(inv.createdDate) + '</div></div>';
 
         html += '<div class="eb-invoice-items">';
-        inv.items.forEach(function(item) {
-            html += '<div class="eb-invoice-item-row"><span>' + item.description + '</span>'
+        inv.items.forEach(item => {
+            html += '<div class="eb-invoice-item-row"><span>' + this.escapeText(item.description) + '</span>'
                 + '<span>§ ' + item.amount.toFixed(2) + '</span></div>';
         });
         html += '</div>';
 
+        html += '<div class="eb-invoice-total">Invoice total <strong>§ ' + inv.total.toFixed(2) + '</strong></div>';
         html += '<div class="eb-invoice-actions">';
         if (inv.status === 'draft') {
             html += '<button class="eb-btn-sm eb-btn-blue" data-action="send-invoice" data-id="' + inv.id + '">'
@@ -1435,16 +1056,16 @@ class ElxaBooksProgram {
         }
         if (inv.status === 'sent') {
             html += '<button class="eb-btn-sm eb-btn-green" data-action="pay-invoice" data-id="' + inv.id + '">'
-                + ElxaIcons.renderAction('check') + ' Mark Paid</button>';
+                + ElxaIcons.renderAction('check') + ' Record Payment</button>';
         }
         if (inv.status !== 'paid') {
-            html += '<button class="eb-btn-sm eb-btn-gray" data-action="delete-invoice" data-id="' + inv.id + '">'
+            html += '<button class="eb-btn-sm eb-btn-gray" aria-label="Delete invoice" title="Delete invoice" data-action="delete-invoice" data-id="' + inv.id + '">'
                 + ElxaIcons.renderAction('delete') + '</button>';
         }
         if (inv.status === 'paid') {
             html += '<span class="eb-paid-note">' + ElxaIcons.renderAction('check-circle') + ' Paid ' + (inv.paidDate ? this.formatDate(inv.paidDate) : '') + '</span>';
         }
-        html += '</div></div>';
+        html += '</div></article>';
         return html;
     }
 
@@ -1452,90 +1073,41 @@ class ElxaBooksProgram {
     //  VIEW: REPORTS
     // =====================================================================
     renderReports(windowId) {
-        var el = document.getElementById('eb-reports-' + windowId);
-        if (!el) return;
-
-        var balances = this.fin ? this.fin.getAccountBalancesSync() : { checking: 0, savings: 0, trust: 0 };
-        var totalBalance = balances.checking + balances.savings + balances.trust;
-        var cards = this._getActiveCards();
-        var totalCCDebt = cards.reduce(function(s, c) { return s + c.balance; }, 0);
-        var loans = this._getActiveLoans();
-        var totalLoanDebt = loans.reduce(function(s, l) { return s + l.remainingBalance; }, 0);
-        var netWorth = totalBalance - totalCCDebt - totalLoanDebt;
-
-        var bkTotals = this.getAllTimeTotals();
-        var byCategory = this.getCategoryBreakdown();
-
-        var recurring = (this.fin && typeof this.fin.getActiveRecurringPayments === 'function') ? this.fin.getActiveRecurringPayments() : [];
-        var totalRecurring = recurring.reduce(function(s, r) { return s + r.amount; }, 0);
-        var self = this;
-
-        var html = '<div class="eb-page-header"><h2>Reports</h2></div>';
-
-        // Net worth
-        html += '<div class="eb-report-section"><div class="eb-section-title">Net Worth</div>';
-        html += '<div class="eb-pnl-grid">';
-        html += '<div class="eb-pnl-item eb-pnl-income"><div class="eb-pnl-label">Total Assets</div>'
-            + '<div class="eb-pnl-value eb-positive">§ ' + self.snk(totalBalance) + '</div></div>';
-        html += '<div class="eb-pnl-item eb-pnl-expense"><div class="eb-pnl-label">Total Debt</div>'
-            + '<div class="eb-pnl-value eb-negative">§ ' + self.snk(totalCCDebt + totalLoanDebt) + '</div></div>';
-        html += '<div class="eb-pnl-item eb-pnl-net"><div class="eb-pnl-label">Net Worth</div>'
-            + '<div class="eb-pnl-value ' + (netWorth >= 0 ? 'eb-positive' : 'eb-negative') + '">§ ' + self.snk(netWorth) + '</div></div>';
-        html += '</div></div>';
-
-        // Recurring payments
-        if (recurring.length > 0) {
-            html += '<div class="eb-report-section"><div class="eb-section-title">Monthly Recurring Payments (§ ' + self.snk(totalRecurring) + '/mo)</div>';
-            html += '<div class="eb-recurring-list">';
-            recurring.forEach(function(r) {
-                html += '<div class="eb-recurring-row"><span>' + r.description + '</span>'
-                    + '<span>§ ' + self.snk(r.amount) + '/mo</span></div>';
+        const pane = document.getElementById('eb-reports-' + windowId);
+        if (!pane) return;
+        const balances = this.fin?.getAccountBalancesSync() || {checking:0, savings:0, trust:0};
+        const funds = balances.checking + balances.savings + balances.trust;
+        const credit = this._getActiveCards().reduce((s,c) => s + c.balance, 0);
+        const loans = this._getActiveLoans().reduce((s,l) => s + l.remainingBalance, 0);
+        const books = this.getAllTimeTotals(), categories = this.getCategoryBreakdown();
+        const bookAmount = n => '§ ' + n.toFixed(2);
+        const recurring = this.fin?.getActiveRecurringPayments?.() || [];
+        const monthly = recurring.reduce((s,r) => s + r.amount, 0);
+        const profit = this.statementPanel('Profit & loss · company books', [
+            ['Total income', bookAmount(books.income)], ['Total expenses', bookAmount(books.expense)], ['Net profit', bookAmount(books.net)]
+        ]);
+        const debts = this.statementPanel('Debt statement', [
+            ['Credit card balances', this.registerAmount(credit)], ['Loan balances', this.registerAmount(loans)], ['Total debt', this.registerAmount(credit + loans)]
+        ]);
+        const categoryReport = (title, values, total) => {
+            const rows = Object.entries(values).sort((a,b) => b[1] - a[1]).map(([name,value]) => {
+                const share = total > 0 ? Math.round(value / total * 100) : 0;
+                return `<tr><td>${this.escapeText(name)}</td><td><meter min="0" max="100" value="${share}" aria-label="Share of ${this.escapeAttribute(name)}"></meter> ${share}%</td><td class="eb-money">${bookAmount(value)}</td></tr>`;
             });
-            html += '</div></div>';
-        }
-
-        // Business bookkeeping
-        html += '<div class="eb-report-section"><div class="eb-section-title">Business Bookkeeping (Manual)</div>';
-        html += '<div class="eb-pnl-grid">';
-        html += '<div class="eb-pnl-item eb-pnl-income"><div class="eb-pnl-label">Total Income</div>'
-            + '<div class="eb-pnl-value eb-positive">§ ' + bkTotals.income.toFixed(2) + '</div></div>';
-        html += '<div class="eb-pnl-item eb-pnl-expense"><div class="eb-pnl-label">Total Expenses</div>'
-            + '<div class="eb-pnl-value eb-negative">§ ' + bkTotals.expense.toFixed(2) + '</div></div>';
-        html += '<div class="eb-pnl-item eb-pnl-net"><div class="eb-pnl-label">Net Profit</div>'
-            + '<div class="eb-pnl-value ' + (bkTotals.net >= 0 ? 'eb-positive' : 'eb-negative') + '">§ ' + bkTotals.net.toFixed(2) + '</div></div>';
-        html += '</div></div>';
-
-        html += this._renderCategoryReport('Income by Category', byCategory.income, bkTotals.income);
-        html += this._renderCategoryReport('Expenses by Category', byCategory.expense, bkTotals.expense);
-
-        el.innerHTML = html;
-    }
-
-    _renderCategoryReport(title, categoryData, total) {
-        var entries = Object.entries(categoryData).sort(function(a, b) { return b[1] - a[1]; });
-        if (entries.length === 0) {
-            return '<div class="eb-report-section"><div class="eb-section-title">' + title + '</div><div class="eb-empty">No data yet</div></div>';
-        }
-        var maxVal = Math.max.apply(null, entries.map(function(e) { return e[1]; }));
-        var html = '<div class="eb-report-section"><div class="eb-section-title">' + title + '</div><div class="eb-category-bars">';
-        entries.forEach(function(entry) {
-            var cat = entry[0], val = entry[1];
-            var pct = maxVal > 0 ? (val / maxVal) * 100 : 0;
-            var share = total > 0 ? ((val / total) * 100).toFixed(0) : 0;
-            html += '<div class="eb-bar-row">'
-                + '<div class="eb-bar-label">' + cat + '</div>'
-                + '<div class="eb-bar-track"><div class="eb-bar-fill" style="width: ' + pct + '%"></div></div>'
-                + '<div class="eb-bar-value">§ ' + val.toFixed(2) + ' (' + share + '%)</div></div>';
-        });
-        html += '</div></div>';
-        return html;
+            return this.ledgerPanel(title, ['Category','Share','Amount'], rows, 'No entries recorded.', ['Amount']);
+        };
+        const payments = recurring.map(r => `<tr><td>${this.escapeText(r.description)}</td><td class="eb-money">${this.registerAmount(r.amount)}</td></tr>`);
+        pane.innerHTML = this.registerHeading('Reports', '<span class="eb-report-period">All time</span>') + this.registerSummary('book', [
+            ['Bank assets', this.registerAmount(funds)], ['Total debt', this.registerAmount(credit + loans)], ['Net worth', this.registerAmount(funds - credit - loans)]
+        ]) + `<div class="eb-statement-pair eb-report-statements">${profit}${debts}</div>
+            <div class="eb-statement-pair">${categoryReport('Income by category',categories.income,books.income)}${categoryReport('Expenses by category',categories.expense,books.expense)}</div>`
+            + this.ledgerPanel(`Recurring payments · ${this.registerAmount(monthly)} per month`, ['Description','Monthly amount'], payments, 'No active recurring payments.', ['Monthly amount']);
     }
 
     // =====================================================================
     //  BOOKKEEPING FORMS (Transaction + Invoice)
     // =====================================================================
     showTransactionForm(type, windowId) {
-        this._bkTab = 'transactions';
         var el = document.getElementById('eb-bookkeeping-' + windowId);
         if (!el) return;
 
@@ -1543,8 +1115,8 @@ class ElxaBooksProgram {
         var categories = isIncome ? this.incomeCategories : this.expenseCategories;
         var today = new Date().toISOString().split('T')[0];
 
-        var html = '<div class="eb-page-header"><h2>' + (isIncome ? 'Record Income' : 'Record Expense') + '</h2></div>';
-        html += '<div class="eb-form-card">';
+        var html = this.registerHeading(isIncome ? 'Record Income' : 'Record Expense');
+        html += '<div class="eb-form-card"><div class="eb-paper-brand">Company transaction voucher</div>';
         html += '<div class="eb-form-row"><label class="eb-label">Amount (in snakes §)</label>'
             + '<input type="number" class="eb-input" id="eb-txn-amount-' + windowId + '" placeholder="0.00" step="0.01" min="0"></div>';
         html += '<div class="eb-form-row"><label class="eb-label">Description</label>'
@@ -1634,15 +1206,14 @@ class ElxaBooksProgram {
     }
 
     showInvoiceForm(windowId) {
-        this._bkTab = 'invoices';
-        var el = document.getElementById('eb-bookkeeping-' + windowId);
+        var el = document.getElementById('eb-invoices-' + windowId);
         if (!el) return;
 
-        var html = '<div class="eb-page-header"><h2>Create Invoice</h2></div>';
+        var html = this.registerHeading('Create Invoice');
         html += '<div class="eb-form-card eb-invoice-form">';
         html += '<div class="eb-invoice-form-header">'
             + '<div class="eb-invoice-from">'
-            + '<div class="eb-invoice-logo">' + ElxaIcons.render('elxabooks', 'ui') + '</div>'
+            + '<div class="eb-invoice-logo">' + this.officeIcon('invoice') + '</div>'
             + '<div><strong>ElxaCorp</strong><br><span class="eb-subtle">Snakesia\'s Finest Company</span></div></div>'
             + '<div class="eb-invoice-form-number">INVOICE</div></div>';
 
@@ -1732,13 +1303,16 @@ class ElxaBooksProgram {
         });
 
         this.saveData();
-        this.renderBookkeeping(windowId);
+        const pane = document.getElementById('eb-invoices-' + windowId);
+        pane.dataset.filter = 'all';
+        pane.dataset.selected = String(this.data.nextInvoiceId - 1);
+        this.renderInvoices(windowId);
         ElxaUI.showMessage('Invoice for § ' + total.toFixed(2) + ' created!', 'success');
     }
 
     sendInvoice(id, windowId) {
         var inv = this.data.invoices.find(function(i) { return i.id === id; });
-        if (!inv) return;
+        if (!inv || inv.status !== 'draft') return;
         inv.status = 'sent';
         this.saveData();
         this.renderCurrentView(windowId);
@@ -1747,7 +1321,7 @@ class ElxaBooksProgram {
 
     async markInvoicePaid(id, windowId) {
         var inv = this.data.invoices.find(function(i) { return i.id === id; });
-        if (!inv) return;
+        if (!inv || inv.status !== 'sent') return;
 
         var confirmed = await ElxaUI.showConfirmDialog({
             title: 'Confirm Payment',
@@ -1755,7 +1329,7 @@ class ElxaBooksProgram {
             confirmText: 'Mark Paid',
             cancelText: 'Cancel'
         });
-        if (!confirmed) return;
+        if (!confirmed || inv.status !== 'sent' || !this.data.invoices.includes(inv)) return;
 
         inv.status = 'paid';
         inv.paidDate = new Date().toISOString().split('T')[0];

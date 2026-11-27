@@ -19,7 +19,9 @@ window.ElxaMockPayment = class ElxaMockPayment {
             const link = document.createElement('link');
             link.id = 'elxa-payment-styles';
             link.rel = 'stylesheet';
-            link.href = './css/system/payment-system.css';
+            link.href = document.currentScript?.src
+                ? new URL('../../css/system/payment-system.css?v=checkout-2', document.currentScript.src).href
+                : './css/system/payment-system.css?v=checkout-2';
             document.head.appendChild(link);
         }
     }
@@ -28,12 +30,17 @@ window.ElxaMockPayment = class ElxaMockPayment {
     // Enhanced with account type support
     purchase(productInfo) {
         this.currentOrder = {
+            onPaid: productInfo.onPaid,
+            onCheckoutReady: productInfo.onCheckoutReady,
+            onReceiptReady: productInfo.onReceiptReady,
             productName: productInfo.name || 'Unknown Product',
             price: productInfo.price || '$0.00',
             description: productInfo.description || '',
             orderNumber: this.generateOrderNumber(),
             timestamp: new Date().toLocaleString(),
-            priceValue: this.extractPriceValue(productInfo.price || '$0.00'),
+            priceValue: Number.isFinite(productInfo.priceValue) && productInfo.priceValue >= 0
+                ? productInfo.priceValue : this.extractPriceValue(productInfo.price || '$0.00'),
+            formatBalance: productInfo.formatBalance || (value => '$' + value.toFixed(2)),
             // Store installer data if provided (data-driven game downloads)
             installerData: productInfo.installerData || null,
             // NEW: Detect if this is a privilege purchase
@@ -76,14 +83,9 @@ window.ElxaMockPayment = class ElxaMockPayment {
         // Add the modal backdrop
         document.body.classList.add('elxa-payment-modal-open');
         
-        // Focus on the first input
-        setTimeout(() => {
-            const firstInput = dialog.querySelector('input[type="text"]');
-            if (firstInput) firstInput.focus();
-        }, 100);
-        
-        // Setup form validation
+        this.returnFocus = document.activeElement;
         this.setupFormValidation(dialog);
+        dialog.querySelector('input[name="paymentMethod"]:checked').focus();
     }
 
     // Create the payment dialog HTML
@@ -91,138 +93,86 @@ window.ElxaMockPayment = class ElxaMockPayment {
         // Check if finance service is ready (means user is logged into ElxaOS)
         const financeReady = typeof elxaOS !== 'undefined' && elxaOS.financeService && elxaOS.financeService.isReady();
         const creditCards = financeReady ? elxaOS.financeService.getCreditCardsSync().filter(c => c.status === 'active') : [];
-        const hasCreditCards = creditCards.length > 0;
-        
-        let bankNotice = '';
-        let paymentMethodSection = '';
-
-        // --- Build payment method options ---
         let methodOptions = '';
-        let defaultMethod = 'card'; // fake card is always the fallback default
+        let defaultMethod = 'card';
 
-        // Option 1: Bank account (debit) — uses finance service directly
         if (financeReady) {
-            const targetAccount = this.currentOrder.preferredAccount;
+            const account = this.currentOrder.preferredAccount;
             const balances = elxaOS.financeService.getAccountBalancesSync();
-            const fundsCheck = elxaOS.financeService.checkFundsSync(this.currentOrder.priceValue, targetAccount);
-            
-            let accountDisplayName = 'Checking Account';
-            let accountIcon = '🏛️';
-            if (targetAccount === 'trust') { accountDisplayName = 'Trust Account'; accountIcon = '👑'; }
-            else if (targetAccount === 'savings') { accountDisplayName = 'Savings Account'; accountIcon = '🏦'; }
-
-            bankNotice = `
-                <div class="elxa-payment-bank-notice ${fundsCheck.hasEnough ? 'sufficient' : 'insufficient'}">
-                    <div class="elxa-payment-bank-title">${accountIcon} First Snakesian Bank - ${accountDisplayName}</div>
-                    <div class="elxa-payment-bank-balance">
-                        Available: $${balances[targetAccount].toFixed(2)} 
-                        ${fundsCheck.hasEnough ? '✅' : '❌'}
-                    </div>
-                    ${!fundsCheck.hasEnough ? 
-                        `<div class="elxa-payment-insufficient">Insufficient funds! ${targetAccount === 'trust' ? 'Ask a parent to add money to your Trust Account.' : 'Please add money to your account first.'}</div>` : 
-                        `<div class="elxa-payment-sufficient">✅ Sufficient funds available</div>`
-                    }
-                    ${targetAccount === 'trust' ? 
-                        `<div class="elxa-payment-trust-notice">💡 This purchase uses your parent-managed Trust Account for special privileges.</div>` : 
-                        ''
-                    }
-                </div>
-            `;
-
-            if (fundsCheck.hasEnough) defaultMethod = 'bank';
-
+            const { hasEnough } = elxaOS.financeService.checkFundsSync(this.currentOrder.priceValue, account);
+            const accountName = { checking: 'Checking', savings: 'Savings', trust: 'Trust' }[account] || account;
+            const fundsMessage = account === 'trust'
+                ? 'Insufficient funds. Ask a parent to add money to your trust account.'
+                : 'Insufficient funds. Add money to this account to pay by bank.';
+            if (hasEnough) defaultMethod = 'bank';
             methodOptions += `
                 <label class="elxa-payment-method-option">
-                    <input type="radio" name="paymentMethod" value="bank" ${fundsCheck.hasEnough ? 'checked' : 'disabled'}>
-                    <span>${accountIcon} Bank Account (Debit)</span>
-                    <small>Pay from ${accountDisplayName} — $${balances[targetAccount].toFixed(2)} available</small>
-                </label>
-            `;
+                    <span class="elxa-payment-method-copy">
+                        <strong>Bank account</strong>
+                        <small>First Snakesian Bank · ${accountName}</small>
+                        <small class="elxa-payment-balance">${this.currentOrder.formatBalance(balances[account])} available</small>
+                        ${account === 'trust' && hasEnough ? '<small>Parent-managed account for privileges</small>' : ''}
+                        ${hasEnough ? '' : `<small class="elxa-payment-insufficient">${fundsMessage}</small>`}
+                    </span>
+                    <input type="radio" name="paymentMethod" value="bank" ${hasEnough ? 'checked' : 'disabled'}>
+                </label>`;
         }
 
-        // Option 2: Credit card (from finance service)
-        if (hasCreditCards) {
-            let cardDropdown = '<select id="creditCardSelect" class="elxa-payment-cc-select">';
-            creditCards.forEach(card => {
-                const avail = (card.creditLimit - card.balance).toFixed(2);
-                cardDropdown += `<option value="${card.id}">${card.name} (****${card.last4}) — $${avail} available</option>`;
-            });
-            cardDropdown += '</select>';
-
-            const ccChecked = (defaultMethod !== 'bank') ? 'checked' : '';
-            if (ccChecked) defaultMethod = 'creditcard';
-
+        if (creditCards.length) {
+            if (defaultMethod !== 'bank') defaultMethod = 'creditcard';
             methodOptions += `
                 <label class="elxa-payment-method-option">
-                    <input type="radio" name="paymentMethod" value="creditcard" ${ccChecked}>
-                    <span>💳 My Credit Card</span>
-                    <small>Charge to one of your credit cards</small>
+                    <span class="elxa-payment-method-copy"><strong>Saved credit card</strong>
+                        <small>Use a card from First Snakesian Bank</small></span>
+                    <input type="radio" name="paymentMethod" value="creditcard" ${defaultMethod === 'creditcard' ? 'checked' : ''}>
                 </label>
-                <div class="elxa-payment-cc-picker" id="creditCardPicker" style="${ccChecked ? '' : 'display:none;'}">
-                    ${cardDropdown}
-                </div>
-            `;
+                <div class="elxa-payment-cc-picker" id="creditCardPicker" hidden>
+                    <label for="creditCardSelect">Choose your card</label>
+                    <select id="creditCardSelect" class="elxa-payment-cc-select">
+                        ${creditCards.map(card => `<option value="${card.id}">${card.name} (•••• ${card.last4}) — ${this.currentOrder.formatBalance(card.creditLimit - card.balance)} available</option>`).join('')}
+                    </select>
+                </div>`;
         }
 
-        // Option 3: Enter card info (always available)
-        const fakeChecked = (defaultMethod !== 'bank' && defaultMethod !== 'creditcard') ? 'checked' : '';
         methodOptions += `
             <label class="elxa-payment-method-option">
-                <input type="radio" name="paymentMethod" value="card" ${fakeChecked}>
-                <span>⌨️ Enter Card Info</span>
-                <small>Type in any card details${hasCreditCards || financeReady ? '' : ' (just make something up!)'}</small>
-            </label>
-        `;
-
-        paymentMethodSection = `
-            <div class="elxa-payment-section">
-                <h3>💳 Payment Method</h3>
-                <div class="elxa-payment-method-options">
-                    ${methodOptions}
-                </div>
-            </div>
-        `;
+                <span class="elxa-payment-method-copy"><strong>Enter card details</strong>
+                    <small>Use a made-up card and billing address</small></span>
+                <input type="radio" name="paymentMethod" value="card" ${defaultMethod === 'card' ? 'checked' : ''}>
+            </label>`;
 
         const dialog = document.createElement('div');
         dialog.className = 'elxa-payment-modal';
         dialog.innerHTML = `
             <div class="elxa-payment-backdrop"></div>
-            <div class="elxa-payment-dialog">
+            <div class="elxa-payment-dialog" role="dialog" aria-modal="true" aria-labelledby="elxa-checkout-title">
                 <div class="elxa-payment-header">
-                    <div class="elxa-payment-title">💳 ElxaCorp Secure Payment</div>
-                    <button class="elxa-payment-close" type="button">×</button>
-                </div>
-                
-                <div class="elxa-payment-content">
-                    <div class="elxa-payment-order-summary">
-                        <h3>Order Summary</h3>
-                        <div class="elxa-payment-order-item">
-                            <div class="elxa-payment-product-name">${this.currentOrder.productName}</div>
-                            <div class="elxa-payment-product-price">${this.currentOrder.price}</div>
-                        </div>
-                        <div class="elxa-payment-order-total">
-                            <strong>Total: ${this.currentOrder.price}</strong>
-                        </div>
-                        <div class="elxa-payment-order-number">Order #${this.currentOrder.orderNumber}</div>
+                    <div class="elxa-payment-tab">
+                      <div class="elxa-payment-wordmark" aria-label="Snoogle"><span>S</span><span>n</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span></div>
+                      <h2 id="elxa-checkout-title">Checkout</h2>
                     </div>
-                    
-                    ${bankNotice}
-                    
-                    <form class="elxa-payment-form" id="elxaPaymentForm">
-                        ${paymentMethodSection}
-                        
+                    <button class="elxa-payment-close" type="button" aria-label="Close checkout">×</button>
+                </div>
+                <div class="elxa-payment-content">
+                  <div class="elxa-payment-layout">
+                    <aside class="elxa-payment-order-summary" aria-label="Order summary">
+                        <h3>Order summary</h3>
+                        <div class="elxa-payment-product-name">${this.currentOrder.productName}</div>
+                        <div class="elxa-payment-order-total"><span>Total due</span><strong>${this.currentOrder.price}</strong></div>
+                        <div class="elxa-payment-order-number">Order #${this.currentOrder.orderNumber}</div>
+                    </aside>
+                    <form class="elxa-payment-form" id="elxaPaymentForm" autocomplete="off">
+                        <fieldset class="elxa-payment-methods">
+                            <legend>Payment method</legend>
+                            <div class="elxa-payment-method-options">${methodOptions}</div>
+                        </fieldset>
                         <div class="elxa-payment-section" id="cardPaymentSection">
-                            <h3>💳 Credit Card Information</h3>
+                            <h3>Card details</h3>
                             
                             <div class="elxa-payment-field">
                                 <label for="cardNumber">Card Number</label>
                                 <input type="text" id="cardNumber" name="cardNumber" 
                                        placeholder="1234 5678 9012 3456" maxlength="19" required>
-                                <div class="elxa-payment-card-icons">
-                                    <span title="Visa">💳</span>
-                                    <span title="MasterCard">💳</span>
-                                    <span title="ElxaCard">🎯</span>
-                                </div>
                             </div>
                             
                             <div class="elxa-payment-field-row">
@@ -246,7 +196,7 @@ window.ElxaMockPayment = class ElxaMockPayment {
                         </div>
                         
                         <div class="elxa-payment-section" id="billingSection">
-                            <h3>📮 Billing Address</h3>
+                            <h3>Billing address</h3>
                             
                             <div class="elxa-payment-field">
                                 <label for="email">Email Address</label>
@@ -291,21 +241,18 @@ window.ElxaMockPayment = class ElxaMockPayment {
                             </div>
                         </div>
                         
-                        <div class="elxa-payment-security-notice">
-                            🔒 Your payment information is secure and encrypted using ElxaCorp's advanced security technology.
-                        </div>
-                        
-                        <div class="elxa-payment-buttons">
-                            <button type="button" class="elxa-payment-btn elxa-payment-btn-cancel">Cancel</button>
-                            <button type="submit" class="elxa-payment-btn elxa-payment-btn-primary">
-                                Complete Purchase ${this.currentOrder.price}
-                            </button>
-                        </div>
                     </form>
+                  </div>
+                  <div class="elxa-payment-buttons">
+                      <span class="elxa-payment-provider">Processed by <b>ElxaCorp</b></span>
+                      <button type="button" class="elxa-payment-btn elxa-payment-btn-cancel">Cancel</button>
+                      <button type="submit" form="elxaPaymentForm" class="elxa-payment-btn elxa-payment-btn-primary">Pay ${this.currentOrder.price}</button>
+                  </div>
                 </div>
             </div>
         `;
         
+        this.currentOrder.onCheckoutReady?.(dialog);
         return dialog;
     }
 
@@ -333,45 +280,33 @@ window.ElxaMockPayment = class ElxaMockPayment {
         const paymentMethods = dialog.querySelectorAll('input[name="paymentMethod"]');
         const ccPicker = dialog.querySelector('#creditCardPicker');
         
-        const hideCardForm = () => {
-            cardSection.style.display = 'none';
-            billingSection.style.display = 'none';
-            cardSection.querySelectorAll('input[required]').forEach(input => input.removeAttribute('required'));
-            billingSection.querySelectorAll('input[required], select[required]').forEach(input => input.removeAttribute('required'));
+        const updateMethod = () => {
+            const method = form.elements.paymentMethod.value;
+            if (ccPicker) ccPicker.hidden = method !== 'creditcard';
+            for (const section of [cardSection, billingSection]) {
+                section.hidden = method !== 'card';
+                section.querySelectorAll('input, select').forEach(field => field.disabled = section.hidden);
+            }
         };
-        
-        const showCardForm = () => {
-            cardSection.style.display = 'block';
-            billingSection.style.display = 'block';
-            cardSection.querySelectorAll('input').forEach(input => {
-                if (input.id !== 'address2') input.setAttribute('required', 'required');
-            });
-            billingSection.querySelectorAll('input, select').forEach(input => {
-                if (input.id !== 'address2') input.setAttribute('required', 'required');
-            });
-        };
-        
-        paymentMethods.forEach(method => {
-            method.addEventListener('change', () => {
-                // Show/hide credit card picker
-                if (ccPicker) ccPicker.style.display = (method.value === 'creditcard') ? '' : 'none';
-                
-                if (method.value === 'bank' || method.value === 'creditcard') {
-                    // Bank debit or credit card from finance service — no manual card form needed
-                    hideCardForm();
-                } else {
-                    // "Enter card info" — show the manual card form
-                    showCardForm();
-                }
-            });
+        paymentMethods.forEach(method => method.addEventListener('change', updateMethod));
+        updateMethod();
+
+        // Keep keyboard navigation inside checkout while the modal is open.
+        dialog.addEventListener('keydown', event => {
+            if (event.key !== 'Tab') return;
+            const controls = [...dialog.querySelectorAll('button, input:not(:disabled), select')]
+                .filter(control => control.getClientRects().length && (control.type !== 'radio' || control.checked));
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
         });
-        
-        // Trigger initial setup
-        const selectedMethod = dialog.querySelector('input[name="paymentMethod"]:checked');
-        if (selectedMethod) {
-            selectedMethod.dispatchEvent(new Event('change'));
-        }
-        
+
         // Format card number with spaces
         if (cardNumberInput) {
             cardNumberInput.addEventListener('input', (e) => {
@@ -415,6 +350,7 @@ window.ElxaMockPayment = class ElxaMockPayment {
         
         // Handle close buttons
         dialog.querySelector('.elxa-payment-close').addEventListener('click', () => {
+            if (!this.currentOrder?.paid) document.dispatchEvent(new CustomEvent('elxa-payment-cancelled'));
             this.closePaymentDialog();
         });
         
@@ -433,6 +369,8 @@ window.ElxaMockPayment = class ElxaMockPayment {
     // Process the "payment" (with bank integration and account selection)
     processPayment(form) {
         console.log('💳 Processing payment...');
+        const order = this.currentOrder;
+        if (!order || order.paid) return;
         const formData = new FormData(form);
         const paymentData = Object.fromEntries(formData.entries());
         const paymentMethod = paymentData.paymentMethod || 'card';
@@ -513,12 +451,22 @@ window.ElxaMockPayment = class ElxaMockPayment {
             paymentData.email = `${username}@snakesia.ex`;
         }
         
+        order.paid = true;
+        // Deliver a store purchase as soon as payment clears, even if the receipt is closed.
+        if (order.onPaid) {
+            order.delivery = Promise.resolve().then(() => order.onPaid()).then(() => true).catch(error => {
+                console.error('Store delivery failed:', error);
+                ElxaUI.showMessage('Payment received, but the item could not be saved to inventory.', 'error');
+                return false;
+            });
+        }
         // Show processing state
         this.showProcessingState();
         
         // Simulate payment processing delay
-        setTimeout(() => {
-            this.showSuccessMessage(paymentData);
+        setTimeout(async () => {
+            const delivered = order.onReceiptReady ? await order.delivery : undefined;
+            if (this.currentOrder === order) this.showSuccessMessage(paymentData, delivered);
         }, 2000 + Math.random() * 2000); // 2-4 seconds
     }
 
@@ -544,7 +492,10 @@ window.ElxaMockPayment = class ElxaMockPayment {
         `;
         
         const content = dialog.querySelector('.elxa-payment-content');
-        content.insertBefore(errorDiv, content.firstChild);
+        errorDiv.setAttribute('role', 'alert');
+        const layout = content.querySelector('.elxa-payment-layout');
+        layout.prepend(errorDiv);
+        layout.scrollTop = 0;
     }
 
     // Show processing animation
@@ -553,10 +504,10 @@ window.ElxaMockPayment = class ElxaMockPayment {
         const processingDiv = document.createElement('div');
         processingDiv.className = 'elxa-payment-processing';
         processingDiv.innerHTML = `
-            <div class="elxa-payment-processing-content">
+            <div class="elxa-payment-processing-content" role="status">
                 <div class="elxa-payment-spinner"></div>
-                <h3>Processing Payment...</h3>
-                <p>Please wait while we securely process your transaction.</p>
+                <h3>Processing payment…</h3>
+                <p>Preparing your receipt.</p>
                 <div class="elxa-payment-progress-bar">
                     <div class="elxa-payment-progress-fill"></div>
                 </div>
@@ -566,10 +517,11 @@ window.ElxaMockPayment = class ElxaMockPayment {
         const contentArea = dialog.querySelector('.elxa-payment-content');
         contentArea.innerHTML = '';
         contentArea.appendChild(processingDiv);
+        dialog.querySelector('.elxa-payment-close').focus();
     }
 
     // Show success message with conditional download option
-    showSuccessMessage(paymentData) {
+    showSuccessMessage(paymentData, delivered) {
         const dialog = document.querySelector('.elxa-payment-dialog');
         const processingDiv = dialog.querySelector('.elxa-payment-processing');
         
@@ -580,20 +532,20 @@ window.ElxaMockPayment = class ElxaMockPayment {
         // Create payment method text with account info
         let paymentMethodText = 'Credit/Debit Card';
         if (paymentData.paymentMethod === 'creditcard') {
-            paymentMethodText = `💳 ${paymentData.cardName || 'Credit Card'} (****${paymentData.cardLast4 || '????'})`;
+            paymentMethodText = `${paymentData.cardName || 'Credit Card'} (****${paymentData.cardLast4 || '????'})`;
         } else if (paymentData.paymentMethod === 'bank') {
             const accountUsed = paymentData.accountUsed || this.currentOrder.preferredAccount;
             let accountDisplayName = 'Bank Account';
             
             if (accountUsed === 'trust') {
                 accountDisplayName = 'Trust Account';
-                paymentMethodText = '👑 First Snakesian Bank - Trust Account';
+                paymentMethodText = 'First Snakesian Bank - Trust Account';
             } else if (accountUsed === 'savings') {
                 accountDisplayName = 'Savings Account';
-                paymentMethodText = '🏦 First Snakesian Bank - Savings Account';
+                paymentMethodText = 'First Snakesian Bank - Savings Account';
             } else {
                 accountDisplayName = 'Checking Account';
-                paymentMethodText = '🏛️ First Snakesian Bank - Checking Account';
+                paymentMethodText = 'First Snakesian Bank - Checking Account';
             }
         }
         
@@ -622,6 +574,7 @@ window.ElxaMockPayment = class ElxaMockPayment {
         contentArea.innerHTML = '';
         contentArea.style.display = '';
         contentArea.appendChild(successDiv);
+        this.currentOrder.onReceiptReady?.(successDiv, delivered);
 
         // Dispatch payment-complete event so other systems can react
         document.dispatchEvent(new CustomEvent('elxa-payment-complete', {
@@ -637,8 +590,9 @@ window.ElxaMockPayment = class ElxaMockPayment {
         
         // Auto-close timing depends on purchase type
         const autoCloseTime = this.currentOrder.isCardPurchase ? 5000 : (this.currentOrder.isPrivilegePurchase ? 15000 : 30000);
+        const order = this.currentOrder;
         setTimeout(() => {
-            this.closePaymentDialog();
+            if (this.currentOrder === order) this.closePaymentDialog();
         }, autoCloseTime);
     }
 
@@ -662,12 +616,12 @@ window.ElxaMockPayment = class ElxaMockPayment {
         
         return `
             <div class="elxa-payment-success-content">
-                <div class="elxa-payment-success-icon">✅</div>
-                <h2>Payment Successful!</h2>
+                <div class="elxa-payment-success-icon" aria-hidden="true">✓</div>
+                <h2>Payment complete</h2>
                 <p>Thank you for your purchase, ${paymentData.cardName}!</p>
                 
                 <div class="elxa-payment-receipt">
-                    <h3>📧 Receipt</h3>
+                    <h3>Receipt</h3>
                     <div class="elxa-payment-receipt-line">
                         <span>Product:</span>
                         <span>${this.currentOrder.productName}</span>
@@ -718,12 +672,12 @@ window.ElxaMockPayment = class ElxaMockPayment {
         const packName = this.currentOrder.cardPurchaseData ? this.currentOrder.cardPurchaseData.packName : 'Card Pack';
         return `
             <div class="elxa-payment-success-content">
-                <div class="elxa-payment-success-icon">✅</div>
-                <h2>Payment Successful!</h2>
+                <div class="elxa-payment-success-icon" aria-hidden="true">✓</div>
+                <h2>Payment complete</h2>
                 <p>Thank you for your purchase, ${paymentData.cardName}!</p>
                 
                 <div class="elxa-payment-receipt">
-                    <h3>📧 Receipt</h3>
+                    <h3>Receipt</h3>
                     <div class="elxa-payment-receipt-line">
                         <span>Product:</span>
                         <span>${this.currentOrder.productName}</span>
@@ -758,12 +712,12 @@ window.ElxaMockPayment = class ElxaMockPayment {
     buildPurchaseOnlySuccessContent(paymentData, paymentMethodText) {
         return `
             <div class="elxa-payment-success-content">
-                <div class="elxa-payment-success-icon">✅</div>
-                <h2>Payment Successful!</h2>
+                <div class="elxa-payment-success-icon" aria-hidden="true">✓</div>
+                <h2>Payment complete</h2>
                 <p>Thank you for your purchase, ${paymentData.cardName}!</p>
                 
                 <div class="elxa-payment-receipt">
-                    <h3>📧 Receipt</h3>
+                    <h3>Receipt</h3>
                     <div class="elxa-payment-receipt-line">
                         <span>Product:</span>
                         <span>${this.currentOrder.productName}</span>
@@ -801,12 +755,12 @@ window.ElxaMockPayment = class ElxaMockPayment {
     buildGameSuccessContent(paymentData, paymentMethodText) {
         return `
             <div class="elxa-payment-success-content">
-                <div class="elxa-payment-success-icon">✅</div>
-                <h2>Payment Successful!</h2>
+                <div class="elxa-payment-success-icon" aria-hidden="true">✓</div>
+                <h2>Payment complete</h2>
                 <p>Thank you for your purchase, ${paymentData.cardName}!</p>
                 
                 <div class="elxa-payment-receipt">
-                    <h3>📧 Receipt</h3>
+                    <h3>Receipt</h3>
                     <div class="elxa-payment-receipt-line">
                         <span>Product:</span>
                         <span>${this.currentOrder.productName}</span>
@@ -946,7 +900,7 @@ window.ElxaMockPayment = class ElxaMockPayment {
         if (downloadSection) {
             downloadSection.innerHTML = `
                 <div class="elxa-payment-download-success">
-                    <div class="elxa-payment-success-icon">✅</div>
+                    <div class="elxa-payment-success-icon" aria-hidden="true">✓</div>
                     <h4>Download Complete!</h4>
                     <p><strong>${fileName}</strong> has been saved to your Programs folder.</p>
                     <p>💡 Double-click the installer file to install your game!</p>
@@ -981,6 +935,8 @@ window.ElxaMockPayment = class ElxaMockPayment {
         
         this.isOpen = false;
         this.currentOrder = null;
+        if (this.returnFocus?.isConnected) this.returnFocus.focus({ preventScroll: true });
+        this.returnFocus = null;
     }
 
     // Setup any global event listeners

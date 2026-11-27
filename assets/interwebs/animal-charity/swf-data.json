@@ -27,7 +27,7 @@ window.SWF_DATA = {
             id: 'elephant',
             name: 'Ellie',
             species: 'Snakesian Forest Elephant',
-            image: './assets/interwebs/animal-charity/images/elephant.png',
+            image: './assets/interwebs/animal-charity/images/elephant.webp',
             bio: 'Ellie was rescued as a calf after her herd was displaced by flooding in the Snakesian lowlands. Now 8 years old, she loves mud baths, watermelon, and trumpeting at clouds.',
             welcomeMessage: 'Dear Friend,\n\n'
                 + 'Thank you SO much for sponsoring Ellie! She may not know your name yet, but trust us — she can sense kindness from miles away (elephants are incredible like that).\n\n'
@@ -57,7 +57,7 @@ window.SWF_DATA = {
             id: 'orangutan',
             name: 'Mango',
             species: 'Snakesian Red Orangutan',
-            image: './assets/interwebs/animal-charity/images/orangutan.png',
+            image: './assets/interwebs/animal-charity/images/orangutan.webp',
             bio: 'Mango is a 12-year-old orangutan who was born at the sanctuary. He\'s incredibly clever — he once unscrewed the bolts on his enrichment puzzle in under 30 seconds. His favorite activities include napping in hammocks and stealing hats.',
             welcomeMessage: 'Dear Friend,\n\n'
                 + 'Mango just did a little happy dance! OK, we can\'t confirm that, but we KNOW he\'d be thrilled to have you as a sponsor.\n\n'
@@ -87,7 +87,7 @@ window.SWF_DATA = {
             id: 'otter',
             name: 'Oliver',
             species: 'Snakesian River Otter',
-            image: './assets/interwebs/animal-charity/images/otter.png',
+            image: './assets/interwebs/animal-charity/images/otter.webp',
             bio: 'Oliver is a 4-year-old river otter who was found orphaned near Lake Hissington. He\'s the sanctuary\'s resident charmer — always sliding, splashing, and showing off for visitors. He has a favorite rock that he carries everywhere.',
             welcomeMessage: 'Dear Friend,\n\n'
                 + 'SQUEAK! That\'s Oliver-speak for "thank you!"\n\n'
@@ -117,7 +117,7 @@ window.SWF_DATA = {
             id: 'owl',
             name: 'Professor Hoot',
             species: 'Snakesian Great Horned Owl',
-            image: './assets/interwebs/animal-charity/images/owl.png',
+            image: './assets/interwebs/animal-charity/images/owl.webp',
             bio: 'Professor Hoot arrived at the sanctuary with a wing injury that prevents him from flying long distances. Despite this, he\'s the most dignified resident — always perched at the highest point, surveying his domain with what can only be described as academic disapproval.',
             welcomeMessage: 'Dear Friend,\n\n'
                 + 'Professor Hoot has acknowledged your sponsorship with a slow, dignified blink. In owl language, this is basically a standing ovation.\n\n'
@@ -146,7 +146,7 @@ window.SWF_DATA = {
             id: 'penguins',
             name: 'The Waddle Squad',
             species: 'Snakesian Rock Penguins',
-            image: './assets/interwebs/animal-charity/images/penguins.png',
+            image: './assets/interwebs/animal-charity/images/penguins.webp',
             bio: 'The Waddle Squad is a group of five rock penguins — Pip, Pop, Percy, Patches, and Pudding. They were rescued from a polluted coastal area and now live in the sanctuary\'s climate-controlled habitat. They do everything together, including their famous synchronized swimming routine.',
             welcomeMessage: 'Dear Friend,\n\n'
                 + 'Five little penguins just did a happy waddle! You\'re now the official sponsor of The Waddle Squad — Pip, Pop, Percy, Patches, and Pudding.\n\n'
@@ -176,7 +176,7 @@ window.SWF_DATA = {
             id: 'snow-leopard',
             name: 'Sssylvia',
             species: 'Snakesian Snow Leopard',
-            image: './assets/interwebs/animal-charity/images/snow leopard.png',
+            image: './assets/interwebs/animal-charity/images/snow leopard.webp',
             bio: 'Sssylvia is a majestic 6-year-old snow leopard who came to the sanctuary from a closed wildlife park. She\'s elusive, graceful, and has the fluffiest tail in all of Snakesia. She spends most of her time stalking imaginary prey and looking breathtakingly beautiful.',
             welcomeMessage: 'Dear Friend,\n\n'
                 + 'Somewhere in her enclosure, Sssylvia just did an elegant flick of her magnificent tail. That\'s her version of a thank you.\n\n'

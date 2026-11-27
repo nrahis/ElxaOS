@@ -6,6 +6,26 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- ElxaTech’s new storefront features the ElxaPhone 6 Pro, starting prices for each device family, and key specs on model cards. Product pages keep the purchase button beside the price and pass the catalog amount directly to checkout.
+
+- Rita’s illustrated Snake-E Mansion tour is open on the government site. Four ticket routes cover the house, garden, vintage computer collection, Denali garage and Remi’s gaming room. Government booking, map edition and footer labels now show the current year.
+
+- Classic Snake offers Relaxed, Classic and Quick starting speeds before each run. The scoreboard shows the current pace in moves per second.
+
+- Classic Snake gets an orchard cabinet, pixel-art apples and a matching Sssteam gameplay preview. Quick turns queue in order, the tail leaves its square as you move, and switching windows pauses your run. Arrow keys, WASD, swipes and a direction pad all steer the snake.
+
+- SnooglePedia now connects five Snakesian articles, including ElxaOS and Remi Marway. Readers can jump between sections, follow English Wikipedia article links and citations, and return to the previous article.
+
+- Midway Rails brings a tin duck gallery to Target Practice. Numbered ducks face the direction they roll across three carnival tracks. Every fifth straight hit brings out a golden duck. Each round has its own personal best.
+
+- Target Practice moves to Snakesia Pier. Each hit brings up the next bullseye immediately. Play by mouse, touch or number key, collect gold on every fifth straight hit, and keep your best 30-second score.
+
+- Mail Room Mayhem reopens with illustrated Snakesian postage, a sorting counter and a 90-second Last Pickup challenge. Read recipient-only letters against the pigeonhole directory, hold a letter, and chain clean deliveries for bonuses. Endless Shift keeps its existing personal best.
+
+- Soda Split adds three courses beyond 2048. Jump the vents in Ginger Geyser Gulch, pick a route before sliding across Mint Glacier, and work the two-step presses at Cherry Bottling Works to reach 1,048,576.
+
+- Soda Split 2048 scatters optional gold bottle caps between gates. Every third cap starts a Fizz Rush with a faster golden runway and bubble trails. Replay a course to collect all three caps, or build a running collection in Infinity Mode.
+
 - Paint’s bucket fills connected rows in batches and updates only the affected rectangle. Small enclosed areas use a local pixel read even on large drawings.
 
 - Paint saves and exports floating selections, draws accurately at every zoom, and can fit the canvas to its window. Undo restores cropped pixels and canvas dimensions. Closing an edited drawing offers Save, Discard, and Cancel. The classic toolbar adapts to narrower windows and shows tool shortcuts and undo availability.

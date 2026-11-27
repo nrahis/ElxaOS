@@ -36,6 +36,15 @@ var BankSystem = class BankSystem {
         this._root = document.querySelector('.bank-website-root');
         if (!this._root) return;
 
+        const hint = this._root.querySelector('#bankLoginHint');
+        window.ElxaLoginHints?.bind(hint, () => {
+            const canContinue = this._canLoginFromElxaOS();
+            hint.querySelector('button').hidden = !canContinue;
+            const accounts = ElxaLoginHints.accounts('bank', name => this.loadUser(name));
+            const lines = accounts.map(account => 'Username: ' + account.username + '\nPassword: ' + account.password);
+            if (canContinue) lines.push('Open the bank as ' + elxaOS.registry.getCurrentUsername() + ' with your ElxaOS sign-in. No bank password needed.');
+            return lines.join('\n\n') || 'No bank sign-in linked to this player yet. Choose New Customer to open an account.';
+        });
         this._injectIcons();
         this._setupDelegation();
         this._setupCurrencyConverter();
@@ -111,6 +120,9 @@ var BankSystem = class BankSystem {
                 case 'nav-logout':      this.logout(); break;
 
                 // Auth
+                case 'os-login':
+                    if (this._autoLoginFromElxaOS()) this.showDashboard();
+                    break;
                 case 'login':           this.login(); break;
                 case 'register':        this.register(); break;
 
@@ -186,7 +198,7 @@ var BankSystem = class BankSystem {
 
     _setupKeyHandler() {
         this._keyHandler = (e) => {
-            if (e.key !== 'Enter') return;
+            if (e.key !== 'Enter' || e.target.closest('.elxa-login-hint')) return;
             if (!this._root || !this._root.isConnected) return;
 
             var loginSection = this._root.querySelector('#loginSection');
@@ -228,18 +240,13 @@ var BankSystem = class BankSystem {
     // ELXAOS AUTO-LOGIN
     // =================================
 
-    _autoLoginFromElxaOS() {
-        // If the OS finance service is ready, the user is logged into ElxaOS.
-        // Skip the bank's own login and go straight to the dashboard.
-        if (typeof elxaOS === 'undefined' || !elxaOS.financeService || !elxaOS.financeService.isReady()) {
-            return false;
-        }
-        if (!elxaOS.registry || !elxaOS.registry.isLoggedIn()) {
-            return false;
-        }
+    _canLoginFromElxaOS() {
+        return !!(window.elxaOS?.financeService?.isReady() && elxaOS.registry?.getCurrentUsername());
+    }
 
+    _autoLoginFromElxaOS() {
+        if (!this._canLoginFromElxaOS()) return false;
         var username = elxaOS.registry.getCurrentUsername();
-        if (!username) return false;
 
         // Check for existing bank user data (preserves account numbers, name)
         var existingUser = this.loadUser(username);
@@ -262,6 +269,7 @@ var BankSystem = class BankSystem {
         var balances = elxaOS.financeService.getAccountBalancesSync();
 
         this.currentUser = {
+            ...existingUser,
             username: username,
             firstName: firstName,
             lastName: lastName,
@@ -321,6 +329,7 @@ var BankSystem = class BankSystem {
         var newUser = {
             username: username,
             password: password,
+            osUsername: window.ElxaLoginHints?.player(),
             firstName: firstName,
             lastName: lastName,
             dateCreated: new Date().toISOString(),
@@ -334,6 +343,7 @@ var BankSystem = class BankSystem {
         };
 
         this.saveUser(newUser);
+        window.ElxaLoginHints?.remember('bank', username);
         this.showSuccess('Account created successfully! Please log in with your new credentials.');
         this.showLogin();
         this.clearRegistrationForm();
@@ -354,6 +364,7 @@ var BankSystem = class BankSystem {
             return;
         }
 
+        window.ElxaLoginHints?.remember('bank', username);
         userData.lastLogin = new Date().toISOString();
         this.saveUser(userData);
 
@@ -432,6 +443,7 @@ var BankSystem = class BankSystem {
     }
 
     hideAllSections() {
+        this._root.querySelector('#bankLoginHint').open = false;
         var sections = ['loginSection', 'registerSection', 'dashboardSection', 'cardApplySection', 'loanApplySection', 'aboutSection', 'locationsSection', 'helpSection'];
         sections.forEach(function(id) {
             var el = document.getElementById(id);

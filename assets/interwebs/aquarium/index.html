@@ -8,16 +8,17 @@
                 Snake Valley Aquarium
             </div>
             <div class="aquarium-header-nav">
-                <a href="#" onclick="document.getElementById('aquariumExhibits').scrollIntoView({behavior:'smooth'}); return false;">Exhibits</a>
-                <a href="#" onclick="document.getElementById('aquariumVisit').scrollIntoView({behavior:'smooth'}); return false;">Visit</a>
-                <a href="#" onclick="document.getElementById('aquariumSupport').scrollIntoView({behavior:'smooth'}); return false;">Support</a>
+                <a href="#aquariumExhibits">Exhibits</a>
+                <a href="#aquariumVisit">Visit</a>
+                <a href="gift-shop">Gift Shop</a>
+                <a href="#aquariumSupport">Support</a>
             </div>
         </div>
     </div>
 
     <!-- HERO BANNER -->
     <div class="aquarium-hero">
-        <img src="./assets/interwebs/aquarium/banner.png" alt="Snake Valley Aquarium">
+        <img src="./assets/interwebs/aquarium/reef-panorama.webp" alt="A sea turtle glides past a school of fish above the reef.">
         <div class="aquarium-hero-overlay">
             <h1>Snake Valley Aquarium</h1>
             <p>Dive Into the Wonders of the Deep Since 1962</p>
@@ -60,48 +61,48 @@
         <div class="aquarium-section-subtitle">Six Worlds Beneath the Waves</div>
 
         <div class="aquarium-exhibit-grid">
-            <div class="aquarium-exhibit-card">
-                <div class="aquarium-exhibit-img"><img src="./assets/interwebs/aquarium/images/shark tank.png" alt="Shark Encounter"></div>
+            <div class="aquarium-exhibit-card" id="exhibit-sharks">
+                <div class="aquarium-exhibit-img"><img loading="lazy" decoding="async" src="./assets/interwebs/aquarium/images/shark-tunnel.webp" alt="A reef shark swims overhead as visitors walk through the glass tunnel."></div>
                 <div class="aquarium-exhibit-body">
                     <div class="aquarium-exhibit-icon"><span class="mdi mdi-shark-fin"></span></div>
                     <div class="aquarium-exhibit-name">Shark Encounter</div>
                     <div class="aquarium-exhibit-desc">Walk through our 40-metre underwater tunnel as blacktip reef sharks, hammerheads, and sand tigers glide just centimetres above your head. Featuring daily shark feeding shows at 2:00 PM.</div>
                 </div>
             </div>
-            <div class="aquarium-exhibit-card">
-                <div class="aquarium-exhibit-img"><img src="./assets/interwebs/aquarium/images/clownfish tank.png" alt="Coral Reef Experience"></div>
+            <div class="aquarium-exhibit-card" id="exhibit-reef">
+                <div class="aquarium-exhibit-img"><img loading="lazy" decoding="async" src="./assets/interwebs/aquarium/images/clownfish-reef.webp" alt="Two clownfish shelter among the tentacles of a sea anemone."></div>
                 <div class="aquarium-exhibit-body">
                     <div class="aquarium-exhibit-icon"><span class="mdi mdi-fishbowl"></span></div>
                     <div class="aquarium-exhibit-name">Coral Reef Experience</div>
                     <div class="aquarium-exhibit-desc">Immerse yourself in a living coral reef teeming with clownfish, tangs, angelfish, and sea anemones. Our reef tank recreates the vibrant ecosystems of the Snakesian Barrier Reef.</div>
                 </div>
             </div>
-            <div class="aquarium-exhibit-card">
-                <div class="aquarium-exhibit-img"><img src="./assets/interwebs/aquarium/images/jellyfish.png" alt="Jellyfish Gallery"></div>
+            <div class="aquarium-exhibit-card" id="exhibit-jellies">
+                <div class="aquarium-exhibit-img"><img loading="lazy" decoding="async" src="./assets/interwebs/aquarium/images/moon-jellies.webp" alt="Moon jellies glow lavender and blue in the dark gallery tank."></div>
                 <div class="aquarium-exhibit-body">
                     <div class="aquarium-exhibit-icon"><span class="mdi mdi-jellyfish"></span></div>
                     <div class="aquarium-exhibit-name">Jellyfish Gallery</div>
                     <div class="aquarium-exhibit-desc">A mesmerizing exhibition of bioluminescent beauty. Watch moon jellyfish, lion's mane jellyfish, and the rare Snakesian blue bell drift through colour-shifting LED displays.</div>
                 </div>
             </div>
-            <div class="aquarium-exhibit-card">
-                <div class="aquarium-exhibit-img"><img src="./assets/interwebs/aquarium/images/penguins.png" alt="Penguin Cove"></div>
+            <div class="aquarium-exhibit-card" id="exhibit-penguins">
+                <div class="aquarium-exhibit-img"><img loading="lazy" decoding="async" src="./assets/interwebs/aquarium/images/rockhopper-cove.webp" alt="Two yellow-crested rockhopper penguins stand on a ledge beside the pool."></div>
                 <div class="aquarium-exhibit-body">
                     <div class="aquarium-exhibit-icon"><span class="mdi mdi-penguin"></span></div>
                     <div class="aquarium-exhibit-name">Penguin Cove</div>
                     <div class="aquarium-exhibit-desc">Home to our colony of 24 Snakesian rockhopper penguins! Watch them waddle, swim, and play in their climate-controlled habitat. Daily feeding and enrichment sessions at 11:00 AM and 3:00 PM.</div>
                 </div>
             </div>
-            <div class="aquarium-exhibit-card">
-                <div class="aquarium-exhibit-img"><img src="./assets/interwebs/aquarium/images/kids petting starfish.png" alt="Tide Pool Touch Tank"></div>
+            <div class="aquarium-exhibit-card" id="exhibit-tidepool">
+                <div class="aquarium-exhibit-img"><img loading="lazy" decoding="async" src="./assets/interwebs/aquarium/images/tide-pool.webp" alt="A visitor gently touches an orange sea star in the shallow tide pool."></div>
                 <div class="aquarium-exhibit-body">
                     <div class="aquarium-exhibit-icon"><span class="mdi mdi-hand-wave"></span></div>
                     <div class="aquarium-exhibit-name">Tide Pool Touch Tank</div>
                     <div class="aquarium-exhibit-desc">Get hands-on with the ocean! Gently touch sea stars, hermit crabs, sea urchins, and horseshoe crabs in our supervised touch pools. A favourite with families and young marine biologists.</div>
                 </div>
             </div>
-            <div class="aquarium-exhibit-card">
-                <div class="aquarium-exhibit-img"><img src="./assets/interwebs/aquarium/images/starfish dry display.png" alt="Marine Discovery Center"></div>
+            <div class="aquarium-exhibit-card" id="exhibit-discovery">
+                <div class="aquarium-exhibit-img"><img loading="lazy" decoding="async" src="./assets/interwebs/aquarium/images/seahorse-specimens.webp" alt="Three preserved seahorses stand on brass mounts in a glass display case."></div>
                 <div class="aquarium-exhibit-body">
                     <div class="aquarium-exhibit-icon"><span class="mdi mdi-microscope"></span></div>
                     <div class="aquarium-exhibit-name">Marine Discovery Center</div>
@@ -112,6 +113,11 @@
     </div>
 
     <hr class="aquarium-section-divider">
+
+    <div class="aquarium-shop-sign">
+        <a href="gift-shop"><strong>Aquarium Gift Shop →</strong>
+        <span>Look through the reef viewer or press a souvenir coin.</span></a>
+    </div>
 
     <!-- VISIT -->
     <div class="aquarium-section" id="aquariumVisit">

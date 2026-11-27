@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="application-version" content="6.0.0-beta.1">
-    <meta name="application-build" content="2026.1126.1">
+    <meta name="application-build" content="2026.1127.1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ElxaOS</title>
     <style>
@@ -14,7 +14,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto:wght@400;700&family=DM+Sans:opsz,wght@9..40,400;9..40,700&family=Ubuntu:wght@400;700&family=Nunito:wght@400;700&family=Quicksand:wght@400;700&family=IBM+Plex+Sans:wght@400;700&family=Outfit:wght@400;700&family=Space+Grotesk:wght@400;700&family=Poppins:wght@400;700&family=Montserrat:wght@400;700&family=Raleway:wght@400;700&family=Exo+2:wght@400;700&family=Barlow:wght@400;700&display=swap">
-<link rel="stylesheet" href="/css/desktop.css?v=blueberry-6">
+<link rel="stylesheet" href="/css/desktop.css?v=blueberry-6-checkout">
+<link id="elxa-payment-styles" rel="stylesheet" href="css/system/payment-system.css?v=checkout-2">
+<link rel="stylesheet" href="css/games/quacker-pond.css?v=pond-flock-book-1">
 <link rel="stylesheet" href="css/system/elxabooks-widget.css">
 <link rel="stylesheet" href="css/system/elxamail-widget.css">
 <link rel="stylesheet" href="css/programs/after-hours.css">
@@ -98,7 +100,8 @@
 <script src="js/services/finance-cycle.js"></script>
 <script src="js/services/finance-bills.js"></script>
 <script src="js/services/finance-bridge.js"></script>
-<script src="js/services/bank-core.js?v=20261125"></script>
+<script src="js/services/login-hints.js"></script>
+<script src="js/services/bank-core.js?v=20261127-hints"></script>
 <script src="js/services/bank-transactions.js"></script>
 <script src="js/services/bank-credit-ui.js"></script>
 <script src="js/services/bank-loan-ui.js"></script>
@@ -122,25 +125,26 @@
 <script src="js/file-manager.js"></script>
 <script src="js/services/battery-service.js"></script>
 <script src="js/services/wifi-service.js"></script>
-<script src="js/services/theme-service.js?v=20261125-wallpapers"></script>
+<script src="js/services/theme-service.js?v=20261127-thumbnails"></script>
 <script src="js/services/avatar-sprites.js"></script>
 <script src="js/services/login-service.js"></script>
-<script src="js/services/installer-service.js?v=soda-split-1"></script>
+<script src="js/services/sssteam-activity.js"></script>
+<script src="js/services/installer-service.js?v=target-practice-2"></script>
 <script src="js/services/llm-service.js"></script>
 <script src="js/services/conversation-history.js"></script>
 <script src="js/services/context-builder.js"></script>
 <script src="js/services/bond-service.js"></script>
-<script src="js/services/payment-system.js"></script>
+<script src="js/services/payment-system.js?v=checkout-2"></script>
 <script src="js/services/ad-service.js"></script>
 <script src="js/services/music-service.js"></script>
 <script src="js/services/elxabooks-widget.js"></script>
 <script src="js/services/elxamail-widget.js"></script>
 <script src="js/services/after-hours-widget.js"></script>
-<script src="js/services/widget-service.js?v=20261125-mail-widget"></script>
+<script src="js/services/widget-service.js?v=20261127-album-art"></script>
 <script src="js/programs/clock-system.js"></script>
 <script src="js/elxa-debug-tools.js"></script>
 
-<script src="js/programs/browser.js"></script>
+<script src="js/programs/browser.js?v=site-styles-2"></script>
 <script src="js/programs/ai-provider-form.js"></script>
 <script src="js/programs/messenger.js"></script>
 <script src="js/programs/notepad.js"></script>
@@ -150,12 +154,13 @@
 <script src="js/programs/calculator.js"></script>
 <script src="js/programs/rmy-runtime.js"></script>
 <script src="js/programs/elxacode.js"></script>
+<script src="js/programs/elxabooks-inventory.js"></script>
 <script src="js/programs/elxabooks.js"></script>
 <script src="js/programs/elxasheets.js"></script>
 <script src="js/programs/help.js"></script>
 <script src="js/programs/settings.js"></script>
-<script src="js/programs/snaketunes-catalog.js"></script>
-<script src="js/programs/snaketunes.js"></script>
+<script src="js/programs/snaketunes-catalog.js?v=20261127-album-art"></script>
+<script src="js/programs/snaketunes.js?v=20261127-album-art"></script>
 <script src="js/programs/pixel-studio.js"></script>
 <script src="js/programs/after-hours.js"></script>
 <script src="js/programs/melody-studio.js"></script>
@@ -165,16 +170,23 @@
 <script src="js/programs/elxacalendar.js"></script>
 <script src="js/libs/chess.min.js"></script>
 <script src="js/games/snake.js"></script>
-<script src="js/games/snake-deluxe.js"></script>
+    <script src="js/games/target-practice.js"></script>
+<script src="js/games/snake-deluxe-courses.js"></script>
+<script src="js/games/snake-deluxe-board.js"></script>
+<script src="js/games/snake-deluxe.js?v=executive-remake"></script>
 <script src="js/games/sussy-cat.js"></script>
 <script src="js/games/mail-room-mayhem.js"></script>
+<script src="js/games/chess-opponent.js"></script>
 <script src="js/games/chess-game.js"></script>
-    <script src="js/games/quacker-pond.js"></script>
+    <script src="js/games/quacker-pond-photos.js?v=pond-camera-1"></script>
+    <script src="js/games/quacker-pond-hatchery.js?v=pond-flock-book-1"></script>
+    <script src="js/games/quacker-pond-flock-book.js?v=pond-flock-book-1"></script>
+    <script src="js/games/quacker-pond.js?v=pond-flock-book-1"></script>
     <script src="js/games/scale-sweeper.js"></script>
     <script src="js/games/paddle-panic.js"></script>
     <script src="js/games/orbit-adders.js"></script>
-    <script src="js/games/soda-split-scene.js?v=discoveries-1"></script>
-    <script src="js/games/soda-split.js?v=discoveries-1"></script>
+    <script src="js/games/soda-split-scene.js?v=courses-2"></script>
+    <script src="js/games/soda-split.js?v=courses-2"></script>
 
 <script src="js/programs/virus/lebron-james-virus.js"></script>
 <script src="js/programs/virus/roblox-jumpscare-virus.js"></script>
@@ -194,7 +206,7 @@
 <script src="js/default-files.js"></script>
 <script src="js/elxaos.js?v=boot-paint-1"></script>
 <script src="js/task-manager.js?v=20261125-release"></script>
-<script src="js/services/setup-wizard.js"></script>
+<script src="js/services/setup-wizard.js?v=20261127-thumbnails"></script>
 <script src="js/programs/system0.js"></script>
 </body>
 </html>

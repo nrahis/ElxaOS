@@ -1,0 +1,36 @@
+.pv-page { container-type: inline-size; min-height: 100%; padding: 14px 10px; color: #172d39; background: #ced9df; font: 15px/1.5 "Segoe UI", Verdana, sans-serif; }
+.pv-page, .pv-page * { box-sizing: border-box; }
+.pv-case { max-width: 900px; margin: auto; background: #fafbf7; border: 1px solid #8a9eaa; box-shadow: 3px 4px #8497a1; }
+.pv-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 18px 4%; background: #173747; color: #f5f3dd; border-bottom: 5px solid #91c1c0; }
+.pv-head p, .pv-head span, .pv-card p, .pv-credit, .pv-foot { font: bold 12px/1.45 "Courier New", monospace; }
+.pv-head p { margin: 0; color: #bedcda; }
+.pv-page h1 { margin: 0; font: normal clamp(40px,7cqi,65px)/1 Georgia, serif; letter-spacing: -.055em; color: inherit; }
+.pv-content { padding: 18px 4% 22px; }
+.pv-page h2 { margin: 0 0 8px; font: normal 27px/1.2 Georgia, serif; color: #1d414f; }
+.pv-families { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+.pv-page button { font: inherit; cursor: pointer; color: #203e4d; }
+.pv-families button, .pv-index button { border: 1px solid #849aa1; padding: 5px 12px; background: #edf2ed; }
+.pv-families [aria-pressed="true"], .pv-index form button { background: #254d55; color: white; }
+.pv-shelf { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.pv-page [hidden] { display: none; }
+.pv-piece { display: block; min-width: 0; border: 1px solid #9ba8ac; padding: 0; background: #f3f0e6; text-align: left; }
+.pv-piece[aria-pressed="true"] { box-shadow: inset 0 -4px #28585c; border-color: #28585c; }
+.pv-piece img { width: 100%; height: auto; display: block; border-bottom: 1px solid #acbbbe; }
+.pv-piece span { display: block; padding: 6px 8px 10px; }
+.pv-piece b, .pv-piece small { display: block; line-height: 1.25; }
+.pv-piece small { margin-top: 3px; font-size: 12px; }
+.pv-card { margin-top: 12px; padding: 10px 14px; background: #e6eeea; border-left: 4px solid #568685; }
+.pv-card p { margin: 0; color: #49636a; }
+.pv-card h3 { margin: 4px 0; font: bold 22px/1.2 Georgia, serif; }
+.pv-card a { color: #24565a; }
+.pv-credit { margin: 5px 0 0; font-weight: normal; color: #536772; }
+.pv-index { margin-top: 22px; border-top: 1px solid #9cacae; padding-top: 15px; }
+.pv-index form { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; }
+.pv-index label { flex: 1 1 180px; font-size: 13px; font-weight: bold; }
+.pv-index input { display: block; width: 100%; padding: 7px; border: 1px solid #839ba1; font: inherit; }
+.pv-results { overflow-wrap: anywhere; }
+.pv-results p { margin: 8px 0 4px; }
+.pv-results button { margin: 3px 5px 0 0; }
+.pv-foot { background: #e4eae6; padding: 8px; text-align: center; }
+.pv-page :is(a,button,input):focus-visible { outline: 2px solid #a95817; outline-offset: 2px; }
+@container (max-width: 450px) { .pv-shelf { gap: 4px; } .pv-piece span { padding: 4px 3px 8px; } .pv-piece { font-size: 13px; } }

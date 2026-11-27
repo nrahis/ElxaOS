@@ -1,288 +1,99 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <style>
-        /* Reset and isolate styles */
-        .pp-xeocities-body {
-            background: #000 !important;
-            color: #fff !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='3' fill='%23444'/%3E%3C/svg%3E") !important;
-            margin: 0 !important;
-            padding: 20px !important;
-            box-sizing: border-box !important;
-            min-height: 100vh !important;
-        }
-
-        .pp-xeocities-body * {
-            box-sizing: border-box !important;
-        }
-
-        .pp-xeocities-container {
-            max-width: 800px !important;
-            margin: 0 auto !important;
-            background: #000080 !important;
-            border: 5px double #ffff00 !important;
-            padding: 20px !important;
-            position: relative !important;
-            display: block !important;
-        }
-
-        .pp-xeocities-header {
-            text-align: center !important;
-            margin-bottom: 20px !important;
-            padding: 0 !important;
-        }
-
-        .pp-xeocities-title {
-            font-size: 48px !important;
-            color: #ffff00 !important;
-            text-shadow: 2px 2px #ff0000, -2px -2px #00ffff !important;
-            margin: 0 !important;
-            animation: pp-xeocities-colorCycle 2s infinite !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            font-weight: bold !important;
-            padding: 0 !important;
-        }
-
-        @keyframes pp-xeocities-colorCycle {
-            0% { color: #ffff00 !important; }
-            50% { color: #fff !important; }
-            100% { color: #ffff00 !important; }
-        }
-
-        .pp-xeocities-subtitle {
-            color: #ff69b4 !important;
-            font-size: 24px !important;
-            margin: 10px 0 !important;
-            padding: 0 !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-        }
-
-        .pp-xeocities-section {
-            background: #000 !important;
-            border: 3px solid #ffff00 !important;
-            margin: 20px 0 !important;
-            padding: 15px !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #fff !important;
-        }
-
-        .pp-xeocities-section h2 {
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #fff !important;
-            margin: 0 0 10px 0 !important;
-            padding: 0 !important;
-            font-size: 18px !important;
-            font-weight: bold !important;
-        }
-
-        .pp-xeocities-section p {
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #fff !important;
-            margin: 10px 0 !important;
-            padding: 0 !important;
-            line-height: 1.4 !important;
-            font-size: 14px !important;
-        }
-
-        .pp-xeocities-section ul {
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #fff !important;
-            margin: 10px 0 !important;
-            padding: 0 0 0 20px !important;
-            line-height: 1.4 !important;
-            font-size: 14px !important;
-        }
-
-        .pp-xeocities-section li {
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #fff !important;
-            margin: 5px 0 !important;
-            padding: 0 !important;
-            font-size: 14px !important;
-        }
-
-        .pp-xeocities-nav {
-            text-align: center !important;
-            background: #0000aa !important;
-            padding: 10px !important;
-            margin: 10px 0 !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-        }
-
-        .pp-xeocities-nav a {
-            color: #ffff00 !important;
-            text-decoration: none !important;
-            margin: 0 10px !important;
-            font-weight: bold !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            font-size: 14px !important;
-        }
-
-        .pp-xeocities-nav a:hover {
-            color: #ff0000 !important;
-        }
-
-        .pp-xeocities-gallery {
-            display: flex !important;
-            justify-content: space-around !important;
-            flex-wrap: wrap !important;
-            gap: 10px !important;
-            margin: 20px 0 !important;
-            padding: 0 !important;
-        }
-
-        .pp-xeocities-gallery-item {
-            border: 2px solid #ffff00 !important;
-            padding: 10px !important;
-            text-align: center !important;
-            background: #000040 !important;
-            width: 150px !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #fff !important;
-        }
-
-        .pp-xeocities-gallery-item img {
-            max-width: 100% !important;
-            height: auto !important;
-            display: block !important;
-            margin: 0 auto 5px auto !important;
-        }
-
-        .pp-xeocities-gallery-item p {
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #fff !important;
-            margin: 5px 0 0 0 !important;
-            padding: 0 !important;
-            font-size: 12px !important;
-        }
-
-        .pp-xeocities-counter {
-            text-align: center !important;
-            font-family: "Digital", monospace !important;
-            color: #00ff00 !important;
-            background: #000 !important;
-            display: inline-block !important;
-            padding: 3px 8px !important;
-            border: 2px inset #666 !important;
-            margin: 10px auto !important;
-            font-size: 12px !important;
-        }
-
-        .pp-xeocities-construction {
-            text-align: center !important;
-            margin: 20px 0 !important;
-            padding: 10px !important;
-            background: #ff0000 !important;
-            color: #ffff00 !important;
-            border: 2px dashed #ffff00 !important;
-            animation: pp-xeocities-blink 1s infinite !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            font-size: 14px !important;
-        }
-
-        @keyframes pp-xeocities-blink {
-            50% { opacity: 0.5 !important; }
-        }
-
-        .pp-xeocities-footer {
-            text-align: center !important;
-            font-size: 12px !important;
-            color: #888 !important;
-            margin-top: 20px !important;
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            padding: 0 !important;
-        }
-
-        .pp-xeocities-footer p {
-            font-family: "MS Sans Serif", Arial, sans-serif !important;
-            color: #888 !important;
-            margin: 5px 0 !important;
-            padding: 0 !important;
-            font-size: 12px !important;
-        }
-
-        .pp-xeocities-award {
-            text-align: center !important;
-            margin: 10px !important;
-            padding: 0 !important;
-        }
-
-        .pp-xeocities-award img {
-            margin: 0 2px !important;
-            display: inline-block !important;
-        }
-    </style>
+<meta charset="utf-8">
+<title>PacMan Power!</title>
+<style>
+.pp-page { container-type: inline-size; min-height: 100%; }
+.pp-page, .pp-page * { box-sizing: border-box; }
+.pp-page figure { margin: 0; }
+.pp-page img { display: block; width: 100%; height: auto; }
+.pp-page a { text-underline-offset: 3px; }
+.pp-page :is(a, input, button, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pp-book form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 12px; }
+.pp-book label { display: grid; flex: 1 1 115px; gap: 3px; font-size: 13px; }
+.pp-book label:nth-child(2) { flex-grow: 3; }
+.pp-book input, .pp-book button { min-width: 0; max-width: 100%; font: inherit; padding: 6px 8px; border: 1px solid currentColor; }
+.pp-book button { cursor: pointer; }
+.pp-book [data-notes] { overflow-wrap: anywhere; }
+.pp-book output { display: block; font-size: 13px; }
+.pp-page {
+    padding: 14px 10px; background: repeating-linear-gradient(0deg,#15142c 0 3px,#1b1936 3px 4px);
+    color: #eee9f6; font: 15px/1.5 Verdana, sans-serif;
+}
+.pp-cab { max-width: 870px; margin: auto; border: 3px double #8186ff; background: #111020; }
+.pp-page h1, .pp-page h2, .pp-page h3 { margin: 0; }
+.pp-stripe, .pp-nav, .pp-counter, .pp-page table, .pp-tape { font-family: "Courier New", monospace; }
+.pp-stripe { padding: 5px 14px; background: #ffd451; color: #241627; font-size: 13px; font-weight: bold; letter-spacing: .08em; }
+.pp-marquee { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 14px; padding: 17px clamp(14px, 3cqi, 24px); }
+.pp-page h1 { color: #ffde4d; font: 900 clamp(42px, 8.2cqi, 80px)/.94 Impact, "Arial Black", sans-serif; text-transform: uppercase; text-shadow: 3px 3px #a53848; }
+.pp-marquee p { margin: 12px 0 0; }
+.pp-page .pp-cabinet { background: #29253d; padding: 4px; border: 1px solid #706688; }
+.pp-cabinet img { aspect-ratio: 4/3; object-fit: cover; }
+.pp-page figcaption { padding: 5px 3px; font-size: 13px; }
+.pp-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px 22px; padding: 7px; border-block: 1px solid #6565a8; background: #26233e; font-weight: bold; }
+.pp-page a { color: #9ae5ed; }
+.pp-inside { padding: 18px clamp(12px, 3cqi, 25px); }
+.pp-page h2 { color: #ffd451; font: bold 24px/1.2 "Courier New", monospace; }
+.pp-page table { width: 100%; margin: 8px 0; border-collapse: collapse; font-size: clamp(15px, 3cqi, 21px); }
+.pp-page :is(th,td) { padding: 5px 8px; text-align: left; border-bottom: 1px dotted #776e90; }
+.pp-page th { color: #a09bb7; font-size: 12px; }
+.pp-page :is(th,td):last-child { text-align: right; }
+.pp-page tbody tr:first-child { color: #ffdf69; background: #282135; }
+.pp-page tbody tr:nth-child(2) { color: #ffc1d5; }
+.pp-page tbody tr:nth-child(3) { color: #98deec; }
+.pp-tape { font-size: 14px; margin: 5px 0 19px; }
+.pp-wall { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 9px 0 20px; }
+.pp-wall figure { padding: 5px; background: #242034; border: 1px solid #494161; }
+.pp-wall img { aspect-ratio: 3/2; object-fit: cover; }
+.pp-book { border-top: 2px dotted #786d91; padding-top: 13px; }
+.pp-book p { margin: 7px 0; }
+.pp-book button { background: #ffd451; color: #201726; }
+.pp-foot { padding: 10px; text-align: center; background: #222038; font-size: 13px; }
+.pp-counter { color: #ffd451; }
+@container (max-width: 480px) { .pp-marquee, .pp-wall { grid-template-columns: 1fr; } }
+</style>
 </head>
-<body class="pp-xeocities-body">
-    <div class="pp-xeocities-container">
-        <div class="pp-xeocities-header">
-            <h1 class="pp-xeocities-title">🟡 PacMan Power! 👻</h1>
-            <div class="pp-xeocities-subtitle">~*~*~ The Ultimate PacMan Shrine ~*~*~</div>
+<body>
+<main class="pp-page">
+  <div class="pp-cab">
+    <div class="pp-stripe">GhostHunter82’s arcade shrine · Since 1982</div>
+    <header class="pp-marquee">
+      <div><h1>PacMan<br>Power!</h1>
+        <p>Hey there, PacFans! My mom gave me my first quarter in 1982. I spent it in about forty seconds. These days I own the cabinet and she still asks how much that first game cost her.</p>
+      </div>
+      <figure class="pp-cabinet"><img src="./assets/interwebs/pp-xeocities/images/basement-cabinet.webp" width="640" height="480" alt="A yellow Pac-Man cabinet in a wood-paneled basement"><figcaption>My basement cabinet. The stool is Mom’s.</figcaption></figure>
+    </header>
+    <nav class="pp-nav" aria-label="Arcade shrine"><a href="#pp-scores">High scores</a><a href="#pp-wall">Gallery</a><a href="#pp-book">Guestbook</a></nav>
+    <div class="pp-inside">
+      <section id="pp-scores"><h2>My high scores</h2>
+        <table aria-label="GhostHunter82’s high scores"><thead><tr><th scope="col">Rank</th><th scope="col">Cabinet</th><th scope="col">Score</th></tr></thead>
+        <tbody><tr><td>01</td><td>PacMan</td><td>256,790</td></tr><tr><td>02</td><td>Ms. PacMan</td><td>201,450</td></tr><tr><td>03</td><td>Baby PacMan</td><td>156,780</td></tr></tbody></table>
+        <p class="pp-tape">Personal best: finally saw the split screen. Look below!</p>
+      </section>
+      <section id="pp-wall"><h2>On my arcade wall</h2>
+        <div class="pp-wall">
+          <figure><img loading="lazy" src="./assets/interwebs/pp-xeocities/images/split-screen-sketch.webp" width="520" height="347" alt="A colored-pencil maze dissolving into a jumble of colored squares"><figcaption>I drew the split screen from memory. Ran out of blue pencil halfway through the maze.</figcaption></figure>
+          <figure><img loading="lazy" src="./assets/interwebs/pp-xeocities/images/stitched-ghosts.webp" width="520" height="347" alt="Four colorful arcade ghosts cross-stitched onto dark fabric"><figcaption>Mom stitched the ghost gang for my birthday. She still calls all four of them Blinky.</figcaption></figure>
         </div>
-
-        <div class="pp-xeocities-construction">
-            🚧 UNDER CONSTRUCTION - Please excuse our dots! 🚧
-        </div>
-
-        <div class="pp-xeocities-nav">
-            <a href="#home">HOME</a> |
-            <a href="#screenshots">SCREENSHOTS</a> |
-            <a href="#highscores">HIGH SCORES</a> |
-            <a href="#guestbook">GUESTBOOK</a>
-        </div>
-
-        <div class="pp-xeocities-section">
-            <h2>💫 Welcome to my PacMan Shrine! 💫</h2>
-            <p>Hey there, PacFans! I'm GhostHunter82, and this is my tribute to the greatest arcade game ever made! 
-            I've been playing PacMan since I got my first quarter from my mom in 1982, and I've been hooked ever since!</p>
-        </div>
-
-        <div class="pp-xeocities-section">
-            <h2>🏆 My High Scores 🏆</h2>
-            <ul>
-                <li>PacMan: 256,790 (Got to the split screen!)</li>
-                <li>Ms. PacMan: 201,450</li>
-                <li>Baby PacMan: 156,780</li>
-            </ul>
-        </div>
-
-        <div class="pp-xeocities-section">
-            <h2>📸 PacMan Gallery 📸</h2>
-            <div class="pp-xeocities-gallery">
-                <div class="pp-xeocities-gallery-item">
-                    <img src="./assets/interwebs/pp-xeocities/images/cabinet.png" alt="PacMan Cabinet" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='My arcade cabinet!<br>(Image not found)'">
-                    <p>My arcade cabinet!</p>
-                </div>
-                <div class="pp-xeocities-gallery-item">
-                    <img src="./assets/interwebs/pp-xeocities/images/split.png" alt="Split Screen" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='The famous split screen!<br>(Image not found)'">
-                    <p>The famous split screen!</p>
-                </div>
-                <div class="pp-xeocities-gallery-item">
-                    <img src="./assets/interwebs/pp-xeocities/images/ghost.png" alt="Ghost Gang" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='The ghost gang!<br>(Image not found)'">
-                    <p>The ghost gang!</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="pp-xeocities-award">
-            <img src="./assets/interwebs/pp-xeocities/images/award1.png" alt="Best Gaming Site Award" onerror="this.style.display='none'">
-            <img src="./assets/interwebs/pp-xeocities/images/award2.png" alt="Xeocities Gold Award" onerror="this.style.display='none'">
-            <img src="./assets/interwebs/pp-xeocities/images/award3.png" alt="90s Web Design Award" onerror="this.style.display='none'">
-        </div>
-
-        <div style="text-align: center;">
-            <span class="pp-xeocities-counter">Visitors: 42,042</span>
-        </div>
-
-        <div class="pp-xeocities-footer">
-            <p>Made with ❤️ and quarters</p>
-            <p>Last updated: Snakesian Date 12/12/2025</p>
-            <p>Best viewed in Snoogle Browser at 800x600</p>
-            <p>🎮 Member of the Snakesian Gaming Webring 🎮</p>
-            <p><img src="./assets/interwebs/pp-xeocities/images/webring.png" alt="Webring Navigation" onerror="this.style.display='none'"></p>
-        </div>
+      </section>
+      <section id="pp-book" class="pp-book" data-xe-book="pp">
+      <h2>Arcade guestbook</h2>
+      <div data-notes></div>
+      <p><strong>GhostHunter82</strong> — Got a score you’re proud of? Leave it here. Mom reads these too.</p>
+      <form>
+        <label>Screen name <input name="nickname" maxlength="32" required></label>
+        <label>Your note <input name="note" maxlength="180" required></label>
+        <button type="submit">Sign guestbook</button>
+      </form>
+      <output role="status"></output>
+      <script src="../xeocities-guestbook.js"></script>
+    </section>
     </div>
+    <footer class="pp-foot"><a href="craftzone-xeocities.ex">Gaming webring · Visit CraftZone →</a><br>
+      <span class="pp-counter">Visitors 42,042</span> · Made with quarters · Best viewed in Snoogle at 800×600
+    </footer>
+  </div>
+</main>
 </body>
 </html>

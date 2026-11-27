@@ -652,7 +652,7 @@ class ElxaOSSetupWizard {
     }
 
     wallpaperPreviewStyle(wallpaper) {
-        return wallpaper.type === 'image' ? `url('${wallpaper.value}') center / cover no-repeat` : wallpaper.value || '#008080';
+        return wallpaper.type === 'image' ? `url('${wallpaper.thumbnail || wallpaper.value}') center / cover no-repeat` : wallpaper.value || '#008080';
     }
 
     renderInstallation() {

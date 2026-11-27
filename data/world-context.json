@@ -47,6 +47,9 @@
       "giftPreferences": {
         "favoriteColor": "blue",
         "likes": [
+          { "keyword": "calculator", "category": "electronics" },
+          { "keyword": "executive pen", "category": "stationery" },
+          { "keyword": "pocket lens", "category": "science" },
           { "keyword": "laptop", "category": "electronics" },
           { "keyword": "tablet", "category": "electronics" },
           { "keyword": "phone", "category": "electronics" },
@@ -77,6 +80,7 @@
         "favoriteColor": "pink",
         "likes": [
           { "keyword": "flowers", "category": "groceries" },
+          { "keyword": "pressed flower", "category": "stationery" },
           { "keyword": "cheese", "category": "groceries" },
           { "keyword": "baking", "category": "groceries" },
           { "keyword": "dress", "category": "fashion" },
@@ -105,6 +109,7 @@
       "giftPreferences": {
         "favoriteColor": "red",
         "likes": [
+          { "keyword": "gamepad", "category": "electronics" },
           { "keyword": "energy drink", "category": "drinks" },
           { "keyword": "nuggets", "category": "groceries" },
           { "keyword": "shorts", "category": "fashion" },
@@ -137,6 +142,7 @@
       "giftPreferences": {
         "favoriteColor": "purple",
         "likes": [
+          { "keyword": "flip phone", "category": "electronics" },
           { "keyword": "dress", "category": "fashion" },
           { "keyword": "skirt", "category": "fashion" },
           { "keyword": "shirt", "category": "fashion" },
@@ -166,6 +172,10 @@
       "giftPreferences": {
         "favoriteColor": "black",
         "likes": [
+          { "keyword": "ball mouse", "category": "accessories" },
+          { "keyword": "cardboard box", "category": "household" },
+          { "keyword": "sardines in oil", "category": "groceries" },
+          { "keyword": "desk pigeon", "category": "household" },
           { "keyword": "tuna", "category": "groceries" },
           { "keyword": "fish", "category": "groceries" },
           { "keyword": "sussy", "category": "groceries" },

@@ -92,8 +92,17 @@ class InventoryService {
             for (const cat of INVENTORY_CATEGORIES) {
                 if (!this._data[cat]) this._data[cat] = [];
             }
+            // Earlier ElxaTech orders marked personal devices as ineligible for gifting.
+            let migratedDevices = false;
+            for (const item of this._data.items) {
+                if (item.giftable === false && item.brand === 'ElxaCorp' && item.subcategory === 'electronics') {
+                    item.giftable = true;
+                    migratedDevices = true;
+                }
+            }
+
             // Backfill property tax bill fields (Bill Hub update)
-            if (this._migratePropertyTaxFields()) {
+            if (this._migratePropertyTaxFields() || migratedDevices) {
                 await this._save();
             }
             this._ready = true;
@@ -570,6 +579,7 @@ class InventoryService {
         const existing = this.getGameLicense(gameId);
         if (existing) {
             // Already owns it — add a copy instead
+            if (!gameData.giftCopy) delete existing.giftOnly;
             return await this.addGameCopy(gameId);
         }
 
@@ -578,6 +588,7 @@ class InventoryService {
             gameId: gameId,
             name: gameData.name || gameId,
             copies: 1,
+            ...(gameData.giftCopy ? {giftOnly: true} : {}),
             installed: false,
             installedProgramId: null,
             purchaseDate: new Date().toISOString().split('T')[0],
@@ -649,9 +660,80 @@ class InventoryService {
     /**
      * Get how many copies of a game can be gifted.
      */
-    getGiftableCopies(gameId) {
+    getGiftableCopies(gameOrId, giftCopiesOnly = false) {
+        const game = typeof gameOrId === 'object' ? gameOrId : this.getGameLicense(gameOrId);
+        if (!game) return 0;
+        const installer = typeof elxaOS !== 'undefined' && elxaOS.installerService;
+        if (installer && !installer._ready) return 0;
+        // Older records have no purchase intent. Reserve the first copy for its owner.
+        if (giftCopiesOnly && !game.giftOnly) return Math.max(0, game.copies - 1);
+        const gameId = game.gameId;
+        // Older SSSTEAM installers only updated the installed-program registry.
+        const installed = installer
+            ? Array.from(installer.installedPrograms.values()).some(program =>
+                program.gameData?.type === gameId || program.id?.startsWith('installed_' + gameId + '_'))
+            : game.installed;
+        return Math.max(0, game.copies - (installed ? 1 : 0));
+    }
+
+    async giveGameCopy(gameId) {
+        const available = this.getGiftableCopies(gameId);
+        if (!available) return null;
         const game = this.getGameLicense(gameId);
-        return game ? game.giftable : 0;
+        if (game.copies === 1) return this.removeItem('games', game.id, 'gifted');
+        return this.updateItem('games', game.id, { copies: game.copies - 1, giftable: available - 1 });
+    }
+
+    // Take both pieces of a Messenger delivery in the same inventory save.
+    // The ordinary gift paths below also retain their usual inventory events.
+    async giveGiftWithCard(gift, card) {
+        if (!this._ensureReady()) return false;
+        const data = this._data;
+        const findStack = selected => data.items.find(entry => entry.itemId === selected.itemId &&
+            entry.subcategory === selected.subcategory && entry.giftable !== false && entry.quantity > 0);
+        const enclosure = findStack(card);
+        if (enclosure?.metadata?.type !== 'greeting card') return false;
+
+        const stackChange = record => ({
+            list: data.items, record, updates: record.quantity > 1 ? {quantity: record.quantity - 1} : null,
+            event: 'inventory.itemsRemoved', payload: {itemId: record.itemId, name: record.name,
+                quantity: 1, subcategory: record.subcategory, reason: 'gifted'}
+        });
+        const changes = [stackChange(enclosure)];
+        if (gift.subcategory === 'gaming' || gift.subcategory === 'tickets') {
+            const isGame = gift.subcategory === 'gaming';
+            const category = isGame ? 'games' : 'tickets';
+            const record = isGame ? this.getGameLicense(gift.itemId) :
+                this.getValidTickets().find(ticket => ticket.id === gift.itemId && ticket.giftable !== false);
+            const available = isGame ? this.getGiftableCopies(gift.itemId) : 1;
+            if (!record || !available) return false;
+            const updates = isGame && record.copies > 1 ? {copies: record.copies - 1, giftable: available - 1} : null;
+            changes.push({list: data[category], record, updates,
+                event: updates ? 'inventory.itemUpdated' : 'inventory.itemRemoved',
+                payload: updates ? {category, item: record, updates} : {category, item: record, reason: 'gifted'}});
+        } else {
+            const record = findStack(gift);
+            if (!record || record === enclosure) return false;
+            changes.push(stackChange(record));
+        }
+        for (const change of changes) {
+            change.index = change.list.indexOf(change.record);
+            if (change.updates) {
+                change.previous = Object.fromEntries(Object.keys(change.updates).map(key => [key, change.record[key]]));
+                Object.assign(change.record, change.updates);
+            } else change.list.splice(change.index, 1);
+        }
+        try {
+            await this._save();
+        } catch (error) {
+            for (const change of changes.reverse()) {
+                if (change.updates) Object.assign(change.record, change.previous);
+                else change.list.splice(change.index, 0, change.record);
+            }
+            throw error;
+        }
+        for (const change of changes) this.eventBus.emit(change.event, change.payload);
+        return true;
     }
 
     // =================================
@@ -984,6 +1066,7 @@ class InventoryService {
 
         if (existing) {
             existing.quantity += quantity;
+            if (!existing.image && data.image) existing.image = data.image;
             await this._save();
 
             this.eventBus.emit('inventory.itemsAdded', {

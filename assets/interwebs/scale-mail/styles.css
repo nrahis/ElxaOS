@@ -1,0 +1,56 @@
+.scale-mail {
+    --ink: #382a33;
+    --berry: #7c294b;
+    --rule: #c8bba5;
+    box-sizing: border-box;
+    container-type: inline-size;
+    min-height: 100%;
+    padding: clamp(16px, 4%, 46px);
+    border-top: 7px solid var(--berry);
+    color: var(--ink);
+    background: #f8f2e6;
+    font: 16px/1.45 Georgia, 'Times New Roman', serif;
+}
+.scale-mail *, .scale-mail *::before { box-sizing: border-box; }
+.scale-mail .sm-mast, .scale-mail .sm-counter, .scale-mail .sm-shelf { max-width: 880px; margin: 0 auto; }
+.sm-mast {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 0 15px; border-bottom: 4px double var(--berry);
+}
+.sm-wordmark { color: var(--berry); }
+.scale-mail .sm-wordmark h1 {
+    margin: 0; font: italic bold clamp(38px, 8cqw, 72px)/.98 Georgia, serif; letter-spacing: -.065em;
+}
+.sm-wordmark > span { display: block; margin: 6px 0 0 4px; font: bold 12px/1.1 'Courier New', monospace; letter-spacing: .37em; text-transform: uppercase; }
+.sm-postmark {
+    display: grid; justify-items: center; align-content: center; width: 80px; aspect-ratio: 1;
+    border: 3px double currentColor; border-radius: 50%; color: #756347; transform: rotate(9deg);
+    font: bold 9px/1.15 'Courier New', monospace; text-transform: uppercase;
+}
+.sm-postmark i { font-size: 24px; font-style: normal; }
+.scale-mail .sm-counter {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center; gap: clamp(20px, 5cqw, 60px); padding: clamp(18px, 4cqw, 40px) 0;
+}
+.sm-photo { padding: 7px; background: #fffaf0; border: 1px solid var(--rule); box-shadow: 2px 3px 0 #dfd4c3; transform: rotate(-1deg); }
+.sm-photo img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.scale-mail .sm-listing h2 { margin: 0; color: var(--ink); font: normal clamp(29px, 5.5cqw, 52px)/1.02 Georgia, serif; letter-spacing: -.045em; }
+.scale-mail .sm-listing p { margin: 14px 0; }
+.scale-mail .sm-listing .sm-spec { color: #635347; border-top: 1px solid var(--rule); padding-top: 12px; font-size: .91em; font-style: italic; }
+.scale-mail button { cursor: pointer; }
+.scale-mail .sm-buy { background: var(--berry); color: #fff8ed; border: 1px solid #611732; padding: 9px 19px; font: bold 15px Georgia, serif; }
+.scale-mail .sm-buy:hover { background: #61203b; }
+.scale-mail button:focus-visible { outline: 2px solid var(--berry); outline-offset: 3px; }
+.sm-shelf { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding-top: 14px; border-top: 4px double var(--berry); }
+.scale-mail .sm-shelf button {
+    display: flex; align-items: center; gap: 10px; padding: 6px;
+    text-align: left; color: var(--ink); background: #fffaee; border: 1px solid var(--rule); font: bold 15px/1.2 Georgia, serif;
+}
+.scale-mail .sm-shelf button[aria-pressed="true"] { border-color: var(--berry); box-shadow: inset 0 -3px var(--berry); }
+.sm-shelf img { width: clamp(32px, 8cqw, 60px); height: auto; aspect-ratio: 1; object-fit: cover; }
+.sm-shelf small { display: block; margin-top: 3px; color: var(--berry); font: 13px 'Courier New', monospace; }
+@container (max-width: 475px) {
+    .scale-mail .sm-counter { grid-template-columns: minmax(0,1fr); gap: 15px; }
+    .sm-photo { width: min(100%, 285px); justify-self: center; }
+    .scale-mail .sm-shelf button { flex-direction: column; text-align: center; font-size: 13px; }
+}

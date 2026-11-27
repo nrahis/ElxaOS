@@ -29,7 +29,7 @@
       var cards = elxaOS.inventoryService.getItems('cards');
       var collection = {};
       cards.forEach(function(c) {
-        if (c.cardId) collection[c.cardId] = c.quantity || 1;
+        if (c.cardId) collection[c.cardId] = (collection[c.cardId] || 0) + (c.quantity || 1);
       });
       return collection;
     }
@@ -112,17 +112,13 @@
 
   // Pay snakes to the player
   async function paySnakes(amount) {
-    if (!isFinanceReady()) return;
+    if (!isFinanceReady()) return false;
     try {
-      await elxaOS.financeService.addTransaction({
-        type: 'income',
-        category: 'entertainment',
-        description: 'Arena winnings',
-        amount: amount,
-        account: 'checking'
-      });
-    } catch (e) {
-      console.warn('Arena: failed to pay snakes', e);
+      var receipt = await elxaOS.financeService.deposit('checking', amount, 'Card Arena winnings');
+      return receipt.success;
+    } catch (error) {
+      console.warn('Arena payout failed', error);
+      return false;
     }
   }
 
@@ -164,6 +160,8 @@
           hp: card.stats.hp + bonusHp,
           spd: card.stats.spd + bonusSpd,
           abilityUsed: false,
+          stun: 0,
+          shield: 0,
           ko: false
         };
       }).filter(Boolean);
@@ -189,13 +187,10 @@
       },
       opponent: opponent,
       turn: 0,
-      phase: 'start', // start, playerTurn, aiTurn, animating, ko, done
+      phase: 'start',
       log: [],
-      firstStrikePlayer: false,
-      firstStrikeAi: false,
-      stunPlayer: 0,
-      stunAi: 0,
-      aiActedFirst: false
+      firstStrike: null,
+      remainingActions: []
     };
   }
 
@@ -204,238 +199,108 @@
   }
 
   function getNextAlive(side) {
-    for (var i = battle[side].active + 1; i < battle[side].fighters.length; i++) {
-      if (!battle[side].fighters[i].ko) return i;
+    var team = battle[side];
+    for (var offset = 1; offset < team.fighters.length; offset++) {
+      var index = (team.active + offset) % team.fighters.length;
+      if (!team.fighters[index].ko) return index;
     }
     return -1;
   }
 
-  function allKO(side) {
-    return battle[side].fighters.every(function(f) { return f.ko; });
-  }
-
-  // ==========================================
-  // TURN LOGIC
-  // ==========================================
-
   function startTurn() {
     battle.turn++;
-    var pActive = getActive('player');
-    var aActive = getActive('ai');
-
-    // Per-turn support heals
     applySupportHeal('player');
     applySupportHeal('ai');
-
-    // Determine who goes first
-    var playerFirst;
-    if (battle.firstStrikePlayer) {
-      playerFirst = true;
-      battle.firstStrikePlayer = false;
-    } else if (battle.firstStrikeAi) {
-      playerFirst = false;
-      battle.firstStrikeAi = false;
-    } else if (pActive.spd > aActive.spd) {
-      playerFirst = true;
-    } else if (aActive.spd > pActive.spd) {
-      playerFirst = false;
-    } else {
-      playerFirst = Math.random() < 0.5;
-    }
-
-    if (playerFirst) {
-      // Check stun
-      if (battle.stunPlayer > 0) {
-        battle.stunPlayer--;
-        addLog('Your ' + pActive.card.name + ' is stunned!');
-        battle.phase = 'aiTurn';
-        renderBattle();
-        pageTimers.setTimeout(doAiTurn, 1200);
-      } else {
-        battle.phase = 'playerTurn';
-        renderBattle();
-      }
-    } else {
-      // AI goes first
-      if (battle.stunAi > 0) {
-        battle.stunAi--;
-        addLog(aActive.card.name + ' is stunned!');
-        if (battle.stunPlayer > 0) {
-          battle.stunPlayer--;
-          addLog('Your ' + pActive.card.name + ' is also stunned!');
-          // Both stunned, next turn
-          pageTimers.setTimeout(function() { startTurn(); }, 1500);
-        } else {
-          battle.phase = 'playerTurn';
-          renderBattle();
-        }
-      } else {
-        battle.aiActedFirst = true;
-        battle.phase = 'animating';
-        renderBattle();
-        pageTimers.setTimeout(doAiTurn, 800);
-      }
-    }
+    var speed = getActive('player').spd - getActive('ai').spd;
+    var first = battle.firstStrike || ((speed > 0 || (speed === 0 && Math.random() < 0.5)) ? 'player' : 'ai');
+    addLog('Round ' + battle.turn + ' · ' + getActive(first).card.name + ' moves first.');
+    battle.firstStrike = null;
+    battle.remainingActions = first === 'player' ? ['player', 'ai'] : ['ai', 'player'];
+    nextAction();
   }
 
-  function doPlayerAttack() {
-    if (battle.phase !== 'playerTurn') return;
-    battle.phase = 'animating';
-    var pActive = getActive('player');
-    var aActive = getActive('ai');
-    var dmg = pActive.atk;
-    aActive.hp -= dmg;
-    addLog(pActive.card.name + ' attacks for ' + dmg + ' damage!');
-    afterPlayerAction();
-  }
-
-  function doPlayerAbility() {
-    if (battle.phase !== 'playerTurn') return;
-    var pActive = getActive('player');
-    if (pActive.abilityUsed) return;
-    if (!pActive.card.ability) return;
-
-    battle.phase = 'animating';
-    pActive.abilityUsed = true;
-    executeAbility(pActive, 'player');
-    afterPlayerAction();
-  }
-
-  function afterPlayerAction() {
-    var aActive = getActive('ai');
-
-    // Check if AI's active card is KO'd
-    if (aActive.hp <= 0) {
-      aActive.hp = 0;
-      aActive.ko = true;
-      addLog(aActive.card.name + ' is KO\'d!');
-      showDialogue('cardKO');
-
-      if (allKO('ai')) {
-        battle.phase = 'done';
-        pageTimers.setTimeout(function() { showResult('win'); }, 1200);
-        renderBattle();
-        return;
-      }
-
-      // Swap in next AI card
-      var next = getNextAlive('ai');
-      if (next >= 0) {
-        battle.ai.active = next;
-        var newActive = getActive('ai');
-        addLog(battle.opponent.name + ' sends in ' + newActive.card.name + '!');
-
-        // Support: firstStrike for AI
-        if (battle.ai.support && battle.ai.support.supportEffect && battle.ai.support.supportEffect.stat === 'firstStrike') {
-          battle.firstStrikeAi = true;
-        }
-        // Support: swapHeal for AI
-        applySupportSwapHeal('ai');
-      }
-
-      renderBattle();
-      battle.aiActedFirst = false;
-      pageTimers.setTimeout(function() { startTurn(); }, 1500);
+  function nextAction() {
+    var side = battle.remainingActions.shift();
+    if (!side) {
+      startTurn();
       return;
     }
-
+    var fighter = getActive(side);
+    if (fighter.stun > 0) {
+      fighter.stun--;
+      addLog(fighter.card.name + ' is stunned and misses this action.');
+      battle.phase = 'resolving';
+      renderBattle();
+      pageTimers.setTimeout(nextAction, 550);
+      return;
+    }
+    battle.phase = side === 'player' ? 'playerTurn' : 'aiTurn';
     renderBattle();
-
-    // If AI already acted first this turn, player just went second — start new turn
-    if (battle.aiActedFirst) {
-      battle.aiActedFirst = false;
-      pageTimers.setTimeout(function() { startTurn(); }, 1200);
-    } else {
-      // AI hasn't gone yet — let AI take their turn
-      if (battle.stunAi > 0) {
-        battle.stunAi--;
-        addLog(getActive('ai').card.name + ' is stunned!');
-        pageTimers.setTimeout(function() { startTurn(); }, 1200);
-      } else {
-        pageTimers.setTimeout(doAiTurn, 800);
-      }
+    if (side === 'ai') {
+      pageTimers.setTimeout(function() {
+        performAction('ai', aiShouldUseAbility(fighter, getActive('player')));
+      }, 550);
     }
   }
 
-  function doAiTurn() {
-    var aActive = getActive('ai');
-    var pActive = getActive('player');
-
-    // AI decision
-    var useAbility = aiShouldUseAbility(aActive, pActive);
-
+  function performAction(side, useAbility) {
+    if (!battle || battle.phase !== (side === 'player' ? 'playerTurn' : 'aiTurn')) return;
+    var fighter = getActive(side);
+    var otherSide = side === 'player' ? 'ai' : 'player';
+    if (useAbility && (fighter.abilityUsed || !fighter.card.ability)) return;
+    battle.phase = 'resolving';
     if (useAbility) {
-      aActive.abilityUsed = true;
-      showDialogue('useAbility');
-      executeAbility(aActive, 'ai');
+      fighter.abilityUsed = true;
+      if (side === 'ai') showDialogue('useAbility');
+      executeAbility(fighter, side);
     } else {
-      var dmg = aActive.atk;
-      pActive.hp -= dmg;
-      addLog(aActive.card.name + ' attacks for ' + dmg + ' damage!');
+      addLog(fighter.card.name + ' attacks.');
+      hit(getActive(otherSide), fighter.atk);
     }
 
-    // Check if player's active is KO'd
-    if (pActive.hp <= 0) {
-      pActive.hp = 0;
-      pActive.ko = true;
-      addLog('Your ' + pActive.card.name + ' is KO\'d!');
-      showDialogue('playerCardKO');
-
-      if (allKO('player')) {
+    // A knockout ends the round for either side. Recoil can knock out the attacker.
+    for (var teamSide of [side, otherSide]) {
+      var team = battle[teamSide];
+      team.fighters.forEach(function(f) {
+        if (f.hp <= 0 && !f.ko) {
+          f.ko = true;
+          f.hp = 0;
+          addLog(f.card.name + ' is knocked out!');
+        }
+      });
+      if (!getActive(teamSide).ko) continue;
+      var next = getNextAlive(teamSide);
+      if (next < 0) {
         battle.phase = 'done';
-        renderBattle();
-        pageTimers.setTimeout(function() { showResult('lose'); }, 1200);
+        showResult(teamSide === 'player' ? 'lose' : 'win');
         return;
       }
-
-      // Swap in next player card
-      var next = getNextAlive('player');
-      if (next >= 0) {
-        battle.player.active = next;
-        var newActive = getActive('player');
-        addLog(newActive.card.name + ' steps in!');
-
-        // Support: firstStrike for player
-        if (battle.player.support && battle.player.support.supportEffect && battle.player.support.supportEffect.stat === 'firstStrike') {
-          battle.firstStrikePlayer = true;
-        }
-        applySupportSwapHeal('player');
-      }
-
-      renderBattle();
-      if (battle.aiActedFirst) {
-        battle.aiActedFirst = false;
-        if (battle.stunPlayer > 0) {
-          battle.stunPlayer--;
-          addLog('Your ' + getActive('player').card.name + ' is stunned!');
-          pageTimers.setTimeout(function() { startTurn(); }, 1200);
-        } else {
-          pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
-        }
-      } else {
-        pageTimers.setTimeout(function() { startTurn(); }, 1500);
-      }
-      return;
+      team.active = next;
+      battle.remainingActions.length = 0;
+      if (team.support?.supportEffect.stat === 'firstStrike') battle.firstStrike = teamSide;
+      applySupportSwapHeal(teamSide);
+      showDialogue(teamSide === 'player' ? 'playerCardKO' : 'cardKO');
+      addLog(getActive(teamSide).card.name + ' steps in.');
     }
-
     renderBattle();
-    if (battle.aiActedFirst) {
-      battle.aiActedFirst = false;
-      if (battle.stunPlayer > 0) {
-        battle.stunPlayer--;
-        addLog('Your ' + getActive('player').card.name + ' is stunned!');
-        pageTimers.setTimeout(function() { startTurn(); }, 1200);
-      } else {
-        pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
-      }
+    pageTimers.setTimeout(nextAction, 600);
+  }
+
+  function hit(target, amount) {
+    if (target.shield > 0) {
+      target.shield--;
+      addLog(target.card.name + ' blocks the hit with a shield.');
     } else {
-      pageTimers.setTimeout(function() { startTurn(); }, 1200);
+      target.hp = Math.max(0, target.hp - amount);
+      addLog(target.card.name + ' takes ' + amount + ' damage.');
     }
   }
 
-  // ==========================================
-  // ABILITY EXECUTION
-  // ==========================================
+  function heal(fighter, amount) {
+    var restored = Math.min(amount, fighter.maxHp - fighter.hp);
+    fighter.hp += restored;
+    addLog(fighter.card.name + ' recovers ' + restored + ' HP.');
+  }
 
   function executeAbility(fighter, side) {
     var ab = fighter.card.ability;
@@ -447,29 +312,23 @@
 
     switch (ab.type) {
       case 'damage':
-        target.hp -= ab.value;
-        addLog('Deals ' + ab.value + ' damage!');
+        hit(target, ab.value);
         break;
 
       case 'heal':
-        fighter.hp = Math.min(fighter.maxHp, fighter.hp + ab.value);
-        addLog('Heals ' + ab.value + ' HP!');
+        heal(fighter, ab.value);
         break;
 
       case 'stun':
-        if (side === 'player') {
-          battle.stunAi += ab.value;
-        } else {
-          battle.stunPlayer += ab.value;
-        }
-        addLog(target.card.name + ' is stunned for ' + ab.value + ' turn(s)!');
+        target.stun += ab.value;
+        addLog(target.card.name + ' will miss its next action.');
         break;
 
       case 'swap':
         var nextIdx = getNextAlive(otherSide);
         if (nextIdx >= 0) {
           battle[otherSide].active = nextIdx;
-          addLog(target.card.name + ' is forced out!');
+          addLog(getActive(otherSide).card.name + ' replaces ' + target.card.name + '.');
           applySupportSwapHeal(otherSide);
         } else {
           addLog('No one to swap to!');
@@ -496,150 +355,30 @@
         break;
 
       case 'shield':
-        fighter._shielded = (ab.value || 1);
-        if (ab.bonusHeal) {
-          fighter.hp = Math.min(fighter.maxHp, fighter.hp + ab.bonusHeal);
-          addLog('Also heals ' + ab.bonusHeal + ' HP!');
-        }
+        fighter.shield = ab.value || 1;
+        if (ab.bonusHeal) heal(fighter, ab.bonusHeal);
         addLog(fighter.card.name + ' is shielded!');
         break;
 
       case 'gamble':
-        var win = Math.random() < (ab.chance || 0.5);
-        if (win) {
-          target.hp -= ab.value;
-          addLog('Lucky! Deals ' + ab.value + ' damage!');
+        if (Math.random() < ab.chance) {
+          if (ab.healOnWin) heal(fighter, ab.value);
+          else hit(target, ab.value);
+        } else if (ab.recoil) {
+          fighter.hp = Math.max(0, fighter.hp - ab.recoil);
+          addLog(fighter.card.name + ' takes ' + ab.recoil + ' recoil damage.');
         } else {
-          // altValue is negative for self-damage, positive for opponent heal
-          if (ab.altValue < 0) {
-            // Negative altValue: self damage or opponent heal
-            // Convention: negative = heal opponent by that amount
-            target.hp = Math.min(target.maxHp, target.hp + Math.abs(ab.altValue));
-            addLog('Unlucky! Opponent heals ' + Math.abs(ab.altValue) + ' HP!');
-          } else {
-            fighter.hp -= ab.altValue;
-            addLog('Unlucky! Takes ' + ab.altValue + ' damage!');
-          }
+          heal(target, Math.abs(ab.altValue));
         }
         break;
 
       case 'aoe':
-        var count = 0;
         battle[otherSide].fighters.forEach(function(f) {
-          if (!f.ko) {
-            f.hp -= ab.value;
-            if (f.hp <= 0) { f.hp = 0; f.ko = true; }
-            count++;
-          }
+          if (!f.ko) hit(f, ab.value);
         });
-        addLog('Hits ' + count + ' card(s) for ' + ab.value + ' each!');
         break;
     }
-
-    // Handle shield blocking — intercept damage on the shielded fighter
-    // (We apply the shield effect when taking damage elsewhere is complicated,
-    //  so we handle it as a pre-check in damage application)
   }
-
-  // Override damage for shield — we need to hook into the attack flow.
-  // Wrap the attack damage to check for shields:
-  var _origDoPlayerAttack = doPlayerAttack;
-  doPlayerAttack = function() {
-    if (battle.phase !== 'playerTurn') return;
-    var aActive = getActive('ai');
-    if (aActive._shielded && aActive._shielded > 0) {
-      aActive._shielded--;
-      battle.phase = 'animating';
-      addLog(aActive.card.name + '\'s shield blocks the attack!');
-      afterPlayerAction();
-      return;
-    }
-    battle.phase = 'animating';
-    var pActive = getActive('player');
-    var dmg = pActive.atk;
-    aActive.hp -= dmg;
-    addLog(pActive.card.name + ' attacks for ' + dmg + ' damage!');
-    afterPlayerAction();
-  };
-
-  // Also need to shield-check AI attacks
-  var _origDoAiTurn = doAiTurn;
-  doAiTurn = function() {
-    var aActive = getActive('ai');
-    var pActive = getActive('player');
-
-    var useAbility = aiShouldUseAbility(aActive, pActive);
-
-    if (useAbility) {
-      aActive.abilityUsed = true;
-      showDialogue('useAbility');
-      executeAbility(aActive, 'ai');
-    } else {
-      // Shield check on player
-      if (pActive._shielded && pActive._shielded > 0) {
-        pActive._shielded--;
-        addLog(pActive.card.name + '\'s shield blocks the attack!');
-      } else {
-        var dmg = aActive.atk;
-        pActive.hp -= dmg;
-        addLog(aActive.card.name + ' attacks for ' + dmg + ' damage!');
-      }
-    }
-
-    // Check KO
-    if (pActive.hp <= 0) {
-      pActive.hp = 0;
-      pActive.ko = true;
-      addLog('Your ' + pActive.card.name + ' is KO\'d!');
-      showDialogue('playerCardKO');
-
-      if (allKO('player')) {
-        battle.phase = 'done';
-        renderBattle();
-        pageTimers.setTimeout(function() { showResult('lose'); }, 1200);
-        return;
-      }
-
-      var next = getNextAlive('player');
-      if (next >= 0) {
-        battle.player.active = next;
-        addLog(getActive('player').card.name + ' steps in!');
-        if (battle.player.support && battle.player.support.supportEffect && battle.player.support.supportEffect.stat === 'firstStrike') {
-          battle.firstStrikePlayer = true;
-        }
-        applySupportSwapHeal('player');
-      }
-
-      renderBattle();
-      if (battle.aiActedFirst) {
-        battle.aiActedFirst = false;
-        if (battle.stunPlayer > 0) {
-          battle.stunPlayer--;
-          addLog('Your ' + getActive('player').card.name + ' is stunned!');
-          pageTimers.setTimeout(function() { startTurn(); }, 1200);
-        } else {
-          pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
-        }
-      } else {
-        pageTimers.setTimeout(function() { startTurn(); }, 1500);
-      }
-      return;
-    }
-
-    renderBattle();
-    if (battle.aiActedFirst) {
-      battle.aiActedFirst = false;
-      if (battle.stunPlayer > 0) {
-        battle.stunPlayer--;
-        addLog('Your ' + getActive('player').card.name + ' is stunned!');
-        pageTimers.setTimeout(function() { startTurn(); }, 1200);
-      } else {
-        pageTimers.setTimeout(function() { battle.phase = 'playerTurn'; renderBattle(); }, 1000);
-      }
-    } else {
-      pageTimers.setTimeout(function() { startTurn(); }, 1200);
-    }
-  };
 
   // ==========================================
   // SUPPORT CARD HELPERS
@@ -684,6 +423,8 @@
     // Medium: use when strategic
     // Hard: always use at best moment
 
+    if (ab.type === 'heal' && aiCard.hp === aiCard.maxHp) return false;
+    if (ab.type === 'swap' && getNextAlive('player') < 0) return false;
     if (difficulty === 'easy') {
       return Math.random() < 0.3;
     }
@@ -767,60 +508,24 @@
   var selectedOpponent = null;
 
   function renderOpponentSelect(root) {
-    // Check if player has enough cards
     var collection = loadCollection();
-    var ownedFighters = [];
-    var ownedSupports = [];
-    CARD_CATALOG.forEach(function(card) {
-      if (collection[card.id]) {
-        if (card.role === 'fighter') ownedFighters.push(card);
-        else if (card.role === 'support') ownedSupports.push(card);
-      }
-    });
-
-    if (ownedFighters.length < 3) {
-      root.innerHTML =
-        '<div class="arena-gate">' +
-          '<div class="arena-gate-icon">⚔️</div>' +
-          '<div class="arena-gate-title">The Arena</div>' +
-          '<div class="arena-gate-msg">You need at least <strong>3 fighter cards</strong>' +
-            (ownedSupports.length < 1 ? ' and <strong>1 support card</strong>' : '') +
-            ' to enter The Arena!<br>Visit the Shop to open some packs.</div>' +
-          '<div class="arena-gate-count">Fighters: ' + ownedFighters.length + '/3' +
-            ' &bull; Support: ' + ownedSupports.length + '/1</div>' +
-        '</div>';
-      return;
-    }
-
-    if (typeof ARENA_OPPONENTS === 'undefined' || !ARENA_OPPONENTS.length) {
-      root.innerHTML = '<div class="arena-gate"><div class="arena-gate-msg">No opponents available.</div></div>';
-      return;
-    }
-
-    var html = '<div class="arena-select">' +
-      '<div class="arena-select-title">⚔️ The Arena</div>' +
-      '<div class="arena-select-sub">Choose your opponent!</div>' +
-      '<div class="arena-opponents">';
-
-    ARENA_OPPONENTS.forEach(function(opp) {
-      var diffColor = opp.difficulty === 'easy' ? '#5a8a65' : opp.difficulty === 'medium' ? '#d4a535' : '#9a3038';
-      html += '<div class="arena-opponent-card" data-opponent="' + opp.id + '">' +
-        '<div class="arena-opponent-portrait">' +
-          '<img src="assets/messenger/' + opp.portrait + '" alt="' + opp.name + '" onerror="this.style.display=\'none\'">' +
-        '</div>' +
-        '<div class="arena-opponent-info">' +
-          '<div class="arena-opponent-name">' + opp.name + '</div>' +
-          '<div class="arena-opponent-diff" style="color:' + diffColor + ';">' +
-            opp.difficulty.charAt(0).toUpperCase() + opp.difficulty.slice(1) +
-          '</div>' +
-          '<div class="arena-opponent-desc">' + opp.description + '</div>' +
-          '<div class="arena-opponent-reward">Reward: $' + opp.reward.toFixed(2) + ' snakes</div>' +
-        '</div>' +
-      '</div>';
-    });
-
-    html += '</div></div>';
-    root.innerHTML = html;
+    var owned = CARD_CATALOG.filter(card => card.role === 'fighter' && collection[card.id]).length;
+    var locked = owned < 3;
+    root.innerHTML = `<div class="arena-select">
+      <header class="arena-mast"><div><h1>Card Arena</h1>
+        <p>Bring three different fighters. Play a practice match or put a spare card on the table.</p></div>
+        <div class="arena-emblem" aria-hidden="true">VS</div>
+      </header>
+      <div class="sce-heading-row"><h2>Choose an opponent</h2><span>3-on-3 battles</span></div>
+      ${locked ? `<div class="arena-gate"><span><b>${owned} of 3 fighters collected.</b> Open packs to complete your team. Support is optional.</span>
+        <button class="arena-back-btn" data-section="shop">Visit shop →</button></div>` : ''}
+      <div class="arena-opponents">${ARENA_OPPONENTS.map(opp => `
+        <button class="arena-opponent-card" data-opponent="${opp.id}" ${locked ? 'disabled' : ''}>
+          <img class="arena-opponent-portrait" src="assets/messenger/${opp.portrait}" alt="">
+          <span class="arena-opponent-info"><small class="arena-diff-${opp.difficulty}">${opp.difficulty}</small>
+          <strong>${opp.name.replaceAll('-', '‑')}</strong><span>${opp.description}</span>
+          <b>Wager win · $${opp.reward.toFixed(2)}</b></span>
+        </button>`).join('')}</div></div>`;
   }
 
   // --- Team Builder ---
@@ -851,6 +556,7 @@
         '<span class="arena-team-vs">vs ' + selectedOpponent.name + '</span>' +
       '</div>';
 
+    html += '<p class="arena-instructions">Pick three fighters in lineup order. Your first pick leads. Add one support if you like.</p>';
     // Selected slots
     html += '<div class="arena-team-slots">';
     for (var i = 0; i < 3; i++) {
@@ -858,7 +564,7 @@
       var fCard = fId ? getCardById(fId) : null;
       html += '<div class="arena-slot arena-slot-fighter' + (fCard ? ' arena-slot-filled' : '') + '" data-slot="fighter-' + i + '">' +
         (fCard
-          ? '<div class="arena-slot-name">' + fCard.name + '</div><div class="arena-slot-stats">ATK ' + fCard.stats.atk + ' HP ' + fCard.stats.hp + ' SPD ' + fCard.stats.spd + '</div><div class="arena-slot-remove" data-remove-fighter="' + i + '">✕</div>'
+          ? '<div class="arena-slot-name">' + fCard.name + '</div><div class="arena-slot-stats">ATK ' + fCard.stats.atk + ' HP ' + fCard.stats.hp + ' SPD ' + fCard.stats.spd + '</div><button class="arena-slot-remove" aria-label="Remove fighter ' + (i + 1) + '" data-remove-fighter="' + i + '">×</button>'
           : '<div class="arena-slot-empty">Fighter ' + (i + 1) + '</div>'
         ) +
       '</div>';
@@ -866,8 +572,8 @@
     var sCard = teamSupport ? getCardById(teamSupport) : null;
     html += '<div class="arena-slot arena-slot-support' + (sCard ? ' arena-slot-filled' : '') + '" data-slot="support">' +
       (sCard
-        ? '<div class="arena-slot-name">' + sCard.name + '</div><div class="arena-slot-effect">' + sCard.supportEffect.description + '</div><div class="arena-slot-remove" data-remove-support="1">✕</div>'
-        : '<div class="arena-slot-empty">Support</div>'
+        ? '<div class="arena-slot-name">' + sCard.name + '</div><div class="arena-slot-effect">' + sCard.supportEffect.description + '</div><button class="arena-slot-remove" aria-label="Remove support" data-remove-support="1">×</button>'
+        : '<div class="arena-slot-empty">Optional support</div>'
       ) +
     '</div></div>';
 
@@ -879,12 +585,12 @@
     html += '<div class="arena-pool-label">Your Fighters</div><div class="arena-pool">';
     fighters.forEach(function(card) {
       var selected = teamFighters.indexOf(card.id) >= 0;
-      html += '<div class="arena-pool-card' + (selected ? ' arena-pool-card-selected' : '') + '" data-pick-fighter="' + card.id + '">' +
+      html += '<button aria-pressed="' + selected + '" class="arena-pool-card' + (selected ? ' arena-pool-card-selected' : '') + '" data-pick-fighter="' + card.id + '">' +
         '<div class="arena-pool-card-name">' + card.name + '</div>' +
         '<div class="arena-pool-card-rarity arena-rarity-' + card.rarity + '">' + card.rarity + '</div>' +
         '<div class="arena-pool-card-stats">ATK ' + card.stats.atk + ' HP ' + card.stats.hp + ' SPD ' + card.stats.spd + '</div>' +
-        (card.ability ? '<div class="arena-pool-card-ability">' + card.ability.name + '</div>' : '') +
-      '</div>';
+        (card.ability ? '<div class="arena-pool-card-ability">' + card.ability.name + ' · ' + card.ability.description + '</div>' : '') +
+      '</button>';
     });
     html += '</div>';
 
@@ -893,11 +599,11 @@
       html += '<div class="arena-pool-label">Your Support Cards</div><div class="arena-pool">';
       supports.forEach(function(card) {
         var selected = teamSupport === card.id;
-        html += '<div class="arena-pool-card' + (selected ? ' arena-pool-card-selected' : '') + '" data-pick-support="' + card.id + '">' +
+        html += '<button aria-pressed="' + selected + '" class="arena-pool-card' + (selected ? ' arena-pool-card-selected' : '') + '" data-pick-support="' + card.id + '">' +
           '<div class="arena-pool-card-name">' + card.name + '</div>' +
           '<div class="arena-pool-card-rarity arena-rarity-' + card.rarity + '">' + card.rarity + '</div>' +
           '<div class="arena-pool-card-effect">' + card.supportEffect.description + '</div>' +
-        '</div>';
+        '</button>';
       });
       html += '</div>';
     }
@@ -915,9 +621,8 @@
 
     CARD_CATALOG.forEach(function(card) {
       if (!collection[card.id]) return;
-      // Can't ante a card that's on your team
-      if (teamFighters.indexOf(card.id) >= 0) return;
-      if (teamSupport === card.id) return;
+      var reserved = teamFighters.includes(card.id) || teamSupport === card.id;
+      if (reserved && collection[card.id] < 2) return;
       available.push(card);
     });
 
@@ -927,27 +632,32 @@
     var html = '<div class="arena-ante">' +
       '<div class="arena-team-header">' +
         '<button class="arena-back-btn" id="arenaBackToTeam">&larr; Back</button>' +
-        '<span class="arena-team-title">Choose Your Ante</span>' +
+        '<span class="arena-team-title">Match stakes</span>' +
       '</div>' +
-      '<div class="arena-ante-desc">Pick one card to wager. If you win, you\'ll get your opponent\'s ante card too! If you lose... you lose this one.</div>';
+      '<div class="arena-practice"><div><h3>Practice match</h3><p>Try your lineup. No card or snakes change hands.</p></div>' +
+        '<button class="arena-back-btn" id="arenaPractice">Play practice →</button></div>' +
+      '<h3>Wager match</h3><p>Stake one spare copy. Win their card and $' + selectedOpponent.reward.toFixed(2) +
+      ' snakes, or lose the copy you wager.</p>';
+
+    if (!available.length) html += '<p class="arena-instructions">Every copy is in your lineup. You can still play a practice match.</p>';
 
     if (anteCardId) {
       var ac = getCardById(anteCardId);
       html += '<div class="arena-ante-chosen">Wagering: <strong>' + ac.name + '</strong> (' + ac.rarity + ')</div>';
     }
 
-    html += '<button class="arena-confirm-btn" id="arenaConfirmAnte"' + (anteCardId ? '' : ' disabled') + '>Enter The Arena! →</button>';
+    html += '<button class="arena-confirm-btn" id="arenaConfirmAnte"' + (anteCardId ? '' : ' disabled') + '>Start wager match →</button>';
 
     html += '<div class="arena-pool">';
     available.forEach(function(card) {
       var selected = anteCardId === card.id;
-      html += '<div class="arena-pool-card' + (selected ? ' arena-pool-card-selected' : '') + '" data-pick-ante="' + card.id + '">' +
+      html += '<button aria-pressed="' + selected + '" class="arena-pool-card' + (selected ? ' arena-pool-card-selected' : '') + '" data-pick-ante="' + card.id + '">' +
         '<div class="arena-pool-card-name">' + card.name + '</div>' +
         '<div class="arena-pool-card-rarity arena-rarity-' + card.rarity + '">' + card.rarity + '</div>' +
         '<div class="arena-pool-card-stats">' +
           (card.role === 'fighter' ? 'ATK ' + card.stats.atk + ' HP ' + card.stats.hp + ' SPD ' + card.stats.spd : card.supportEffect ? card.supportEffect.description : '') +
         '</div>' +
-      '</div>';
+      '</button>';
     });
     html += '</div></div>';
     root.innerHTML = html;
@@ -959,156 +669,66 @@
     var root = getArenaRoot();
     if (!root || !battle) return;
 
-    var pActive = getActive('player');
-    var aActive = getActive('ai');
-
-    var html = '<div class="arena-battle">';
-
-    // === LEFT COLUMN: Card matchup ===
-    html += '<div class="arena-battle-field">';
-
-    // AI bench (compact)
-    html += '<div class="arena-bench">';
-    battle.ai.fighters.forEach(function(f, i) {
-      if (i === battle.ai.active) return;
-      html += '<div class="arena-bench-card' + (f.ko ? ' arena-bench-ko' : '') + '">' +
-        '<span class="arena-bench-name">' + f.card.name + '</span>' +
-        (f.ko ? '<span class="arena-bench-status">KO</span>' : '<span class="arena-bench-hp">' + f.hp + '/' + f.maxHp + '</span>') +
-      '</div>';
-    });
-    if (battle.ai.support) {
-      html += '<div class="arena-bench-support">' + battle.ai.support.name + '</div>';
-    }
-    html += '</div>';
-
-    // AI active card
-    html += '<div class="arena-active-side-label">Opponent</div>';
-    html += '<div class="arena-active-card arena-active-ai' + (aActive.ko ? ' arena-card-ko' : '') + '">' +
-      '<div class="arena-active-name">' + aActive.card.name + '</div>' +
-      '<div class="arena-active-stats">ATK ' + aActive.atk + ' | SPD ' + aActive.spd + '</div>' +
-      '<div class="arena-hp-bar"><div class="arena-hp-fill" style="width:' + Math.max(0, (aActive.hp / aActive.maxHp) * 100) + '%;"></div></div>' +
-      '<div class="arena-hp-text">' + Math.max(0, aActive.hp) + ' / ' + aActive.maxHp + ' HP</div>' +
-      (aActive._shielded ? '<div class="arena-shield-badge">🛡️</div>' : '') +
-    '</div>';
-
-    // VS
-    html += '<div class="arena-vs">⚔️</div>';
-
-    // Player active card
-    html += '<div class="arena-active-card arena-active-player' + (pActive.ko ? ' arena-card-ko' : '') + '">' +
-      '<div class="arena-active-name">' + pActive.card.name + '</div>' +
-      '<div class="arena-active-stats">ATK ' + pActive.atk + ' | SPD ' + pActive.spd + '</div>' +
-      '<div class="arena-hp-bar"><div class="arena-hp-fill arena-hp-fill-player" style="width:' + Math.max(0, (pActive.hp / pActive.maxHp) * 100) + '%;"></div></div>' +
-      '<div class="arena-hp-text">' + Math.max(0, pActive.hp) + ' / ' + pActive.maxHp + ' HP</div>' +
-      (pActive._shielded ? '<div class="arena-shield-badge">🛡️</div>' : '') +
-    '</div>';
-    html += '<div class="arena-active-side-label">You</div>';
-
-    // Player bench
-    html += '<div class="arena-bench">';
-    battle.player.fighters.forEach(function(f, i) {
-      if (i === battle.player.active) return;
-      html += '<div class="arena-bench-card' + (f.ko ? ' arena-bench-ko' : '') + '">' +
-        '<span class="arena-bench-name">' + f.card.name + '</span>' +
-        (f.ko ? '<span class="arena-bench-status">KO</span>' : '<span class="arena-bench-hp">' + f.hp + '/' + f.maxHp + '</span>') +
-      '</div>';
-    });
-    if (battle.player.support) {
-      html += '<div class="arena-bench-support">' + battle.player.support.name + '</div>';
-    }
-    html += '</div>';
-
-    html += '</div>'; // end field
-
-    // === RIGHT COLUMN: Dialogue + Actions + Log ===
-    html += '<div class="arena-battle-panel">';
-
-    // Dialogue
-    if (currentDialogue) {
-      html += '<div class="arena-dialogue">' +
-        '<span class="arena-dialogue-name">' + battle.opponent.name + ':</span> ' +
-        '<span class="arena-dialogue-text">"' + currentDialogue + '"</span>' +
-      '</div>';
-    }
-
-    // Action buttons
-    if (battle.phase === 'playerTurn') {
-      var canAbility = !pActive.abilityUsed && pActive.card.ability;
-      html += '<div class="arena-actions">' +
-        '<button class="arena-action-btn arena-btn-attack" id="arenaAttack">⚔️ Attack</button>' +
-        '<button class="arena-action-btn arena-btn-ability' + (canAbility ? '' : ' arena-btn-disabled') + '" id="arenaAbility"' + (canAbility ? '' : ' disabled') + '>' +
-          '✨ ' + (pActive.card.ability ? pActive.card.ability.name : 'No Ability') +
-        '</button>' +
-      '</div>';
-      if (canAbility && pActive.card.ability) {
-        html += '<div class="arena-ability-desc">' + pActive.card.ability.description + '</div>';
-      }
-    } else if (battle.phase === 'animating') {
-      html += '<div class="arena-actions"><div class="arena-waiting">...</div></div>';
-    }
-
-    // Battle log
-    html += '<div class="arena-log">';
-    battle.log.forEach(function(msg) {
-      html += '<div class="arena-log-entry">' + msg + '</div>';
-    });
-    html += '</div>';
-
-    html += '</div>'; // end panel
-
-    html += '</div>'; // end battle
-    root.innerHTML = html;
+    var player = getActive('player');
+    var actionable = battle.phase === 'playerTurn';
+    var ability = player.card.ability;
+    var status = actionable ? 'Your move' : battle.phase === 'aiTurn' ? battle.opponent.name + ' is choosing…' : 'Resolving action…';
+    root.innerHTML = `<div class="arena-match-header"><div><small>${battle.player.anteCardId ? 'Wager match' : 'Practice match'}</small>
+      <h2>You vs. ${battle.opponent.name}</h2></div><b>Round ${battle.turn}</b></div>
+      <div class="arena-battle"><div class="arena-battle-field">
+        ${renderFighter('ai', battle.opponent.name)}${renderFighter('player', 'Your lineup')}
+      </div><div class="arena-battle-panel">
+        <div class="arena-command"><small role="status">${status}</small>
+          <button class="arena-action-btn" id="arenaAttack" ${actionable ? '' : 'disabled'}>Attack · ${player.atk} damage</button>
+          <button class="arena-action-btn arena-btn-ability" id="arenaAbility" ${actionable && ability && !player.abilityUsed ? '' : 'disabled'}>
+            ${ability ? ability.name : 'No ability'}${player.abilityUsed ? ' · used' : ''}</button>
+          ${ability ? `<p><b>Once per fighter.</b> ${ability.description}</p>` : ''}</div>
+        <blockquote class="arena-dialogue">“${currentDialogue}”<cite>${battle.opponent.name}</cite></blockquote>
+        <div class="arena-log"><h3>Battle log</h3>${battle.log.map(msg => '<div class="arena-log-entry">' + msg + '</div>').join('')}</div>
+      </div></div>`;
   }
 
-  // --- Result Screen ---
+  function renderFighter(side, label) {
+    var team = battle[side];
+    var f = getActive(side);
+    return `<section class="arena-lineup arena-lineup--${side}"><small>${label}</small>
+      <div class="arena-active-card"><img src="${IMAGE_PATH}sets/${f.card.set}/${f.card.image}" alt="">
+        <div><strong>${f.card.name}</strong><span>ATK ${f.atk} · SPD ${f.spd}${f.shield ? ' · Shielded' : ''}${f.stun ? ' · Stunned' : ''}</span>
+        <div class="arena-hp-bar"><div style="width:${100 * f.hp / f.maxHp}%"></div></div>
+        <span>${f.hp} / ${f.maxHp} HP</span></div></div>
+      <div class="arena-bench">${team.fighters.filter(card => card !== f).map(card =>
+        `<span class="${card.ko ? 'arena-bench-ko' : ''}">${card.card.name} · ${card.ko ? 'KO' : card.hp + ' HP'}</span>`).join('')}</div>
+      ${team.support ? `<div class="arena-support-note">Support · ${team.support.name}</div>` : ''}</section>`;
+  }
 
   async function showResult(outcome) {
     arenaScreen = 'result';
     var root = getArenaRoot();
-    if (!root) return;
-
-    var isWin = outcome === 'win';
-
-    // Show dialogue
-    showDialogue(isWin ? 'defeat' : 'victory');
-
-    var html = '<div class="arena-result">';
-    html += '<div class="arena-result-title">' + (isWin ? '🏆 VICTORY!' : '💀 DEFEAT') + '</div>';
-
-    if (currentDialogue) {
-      html += '<div class="arena-dialogue">' +
-        '<span class="arena-dialogue-name">' + battle.opponent.name + ':</span> ' +
-        '"' + currentDialogue + '"' +
-      '</div>';
+    var match = battle;
+    var win = outcome === 'win';
+    var practice = !match.player.anteCardId;
+    showDialogue(win ? 'defeat' : 'victory');
+    var quote = currentDialogue;
+    var result = 'Practice complete. Your cards are safe.';
+    if (!practice) {
+      if (root) root.innerHTML = '<div class="arena-result" role="status">Settling the wager…</div>';
+      if (win) {
+        var prize = getCardById(match.ai.anteCardId);
+        await addCardToCollection(prize.id);
+        var paid = await paySnakes(match.opponent.reward);
+        result = 'You won <b>' + prize.name + '</b>. ' + (paid ? '$' + match.opponent.reward.toFixed(2) + ' snakes deposited in checking.' : 'The bank could not credit the cash prize.');
+      } else {
+        var stake = getCardById(match.player.anteCardId);
+        await removeCardFromCollection(stake.id);
+        result = 'You lost one copy of <b>' + stake.name + '</b>.';
+      }
     }
-
-    // Ante exchange
-    var wonCard = isWin ? getCardById(battle.ai.anteCardId) : null;
-    var lostCard = !isWin ? getCardById(battle.player.anteCardId) : null;
-
-    html += '<div class="arena-ante-result">';
-    if (isWin) {
-      html += '<div class="arena-ante-won">You won: <strong>' + (wonCard ? wonCard.name : 'a card') + '</strong>!</div>';
-      html += '<div class="arena-ante-reward">+ $' + battle.opponent.reward.toFixed(2) + ' snakes</div>';
-    } else {
-      html += '<div class="arena-ante-lost">You lost: <strong>' + (lostCard ? lostCard.name : 'a card') + '</strong></div>';
-    }
-    html += '</div>';
-
-    html += '<button class="arena-confirm-btn" id="arenaBackToArena">Back to Arena</button>';
-    html += '</div>';
-
-    root.innerHTML = html;
-
-    // Process ante exchange + rewards
-    if (isWin) {
-      await addCardToCollection(battle.ai.anteCardId);
-      await paySnakes(battle.opponent.reward);
-    } else {
-      await removeCardFromCollection(battle.player.anteCardId);
-    }
-
     battle = null;
+    if (!root?.isConnected) return;
+    root.innerHTML = `<div class="arena-result"><small>${practice ? 'Practice match' : 'Wager match'} · Round ${match.turn}</small>
+      <h1>${win ? 'Victory!' : 'Defeat'}</h1><p>${result}</p>
+      <blockquote class="arena-dialogue">“${quote}”<cite>${match.opponent.name}</cite></blockquote>
+      <button class="arena-confirm-btn" id="arenaBackToArena">Back to opponents →</button></div>`;
   }
 
   // ==========================================
@@ -1119,6 +739,11 @@
     var root = getArenaRoot();
     if (!root) return;
 
+    if (root.dataset.arenaBound) {
+      renderArena();
+      return;
+    }
+    root.dataset.arenaBound = 'true';
     root.addEventListener('click', function(e) {
       // Opponent select
       var oppCard = e.target.closest('.arena-opponent-card');
@@ -1209,24 +834,23 @@
       }
 
       // Confirm ante → START BATTLE
-      if (e.target.closest('#arenaConfirmAnte') && anteCardId) {
+      if (arenaScreen === 'ante' && (e.target.closest('#arenaPractice') || (e.target.closest('#arenaConfirmAnte') && anteCardId))) {
         arenaScreen = 'battle';
-        battle = createBattleState(teamFighters, teamSupport, anteCardId, selectedOpponent);
+        var stake = e.target.closest('#arenaPractice') ? null : anteCardId;
+        battle = createBattleState(teamFighters, teamSupport, stake, selectedOpponent);
         currentDialogue = '';
         showDialogue('intro');
-        renderBattle();
-        // Start first turn after intro delay
-        pageTimers.setTimeout(function() { startTurn(); }, 1500);
+        startTurn();
         return;
       }
 
       // Battle actions
       if (e.target.closest('#arenaAttack')) {
-        doPlayerAttack();
+        performAction('player', false);
         return;
       }
       if (e.target.closest('#arenaAbility') && !e.target.closest('#arenaAbility').disabled) {
-        doPlayerAbility();
+        performAction('player', true);
         return;
       }
 

@@ -64,7 +64,7 @@ class BrowserProgram {
             for (const path of possiblePaths) {
                 try {
                     console.log(`🔍 Trying path: ${path}`);
-                    const response = await fetch(path);
+                    const response = await fetch(path, { cache: 'no-cache' });
                     if (response.ok) {
                         data = await response.json();
                         successfulPath = path;
@@ -314,9 +314,10 @@ class BrowserProgram {
                         <!-- Sidebar content will be populated dynamically -->
                     </div>
                 </div>
-                <div class="browser-page" id="browserPage">
-                    <div class="browser-loading" id="browserLoading" style="display: none;"></div>
-                    <!-- Page content will be loaded here -->
+                <div class="browser-viewport">
+                    <div class="browser-page" id="browserPage">
+                        <div class="browser-loading" id="browserLoading" style="display: none;"></div>
+                    </div>
                 </div>
             </div>
             <div class="browser-menu" id="browserMenu" style="display: none;">
@@ -439,7 +440,15 @@ class BrowserProgram {
         }, 500);
     }
 
-    loadPage(url, options) {
+    async loadPage(url, options) {
+        const page = this.getWindowElement()?.querySelector('#browserPage');
+        if (!page) return;
+        if (page.snoogleVisit?.historyItem) {
+            page.snoogleVisit.historyItem.scrollTop = page.scrollTop;
+        }
+        // A file can still be loading when another navigation starts.
+        const visit = {};
+        page.snoogleVisit = visit;
         this.clearPageScripts();
         this.hideLoading();
         if (!this.isConnected) {
@@ -454,6 +463,8 @@ class BrowserProgram {
         if (!skipHistory) {
             this.addToHistory(url);
         }
+        const historyItem = this.history[this.currentHistoryIndex];
+        const scrollTop = skipHistory ? historyItem?.scrollTop : undefined;
         this.currentUrl = url;
         this.updateAddressBar();
         this.updateNavigationButtons();
@@ -472,10 +483,13 @@ class BrowserProgram {
                     const query = url.replace('search:', '');
                     this.showSearchResults(query);
                 } else {
-                    this.loadWebsite(url);
+                    await this.loadWebsite(url, scrollTop);
                 }
                 break;
         }
+        if (page.snoogleVisit !== visit) return;
+        if (scrollTop != null) page.scrollTo({ top: scrollTop, behavior: 'instant' });
+        visit.historyItem = historyItem;
     }
 
     showSnoogleHomepage() {
@@ -617,7 +631,8 @@ class BrowserProgram {
 
         const browserPage = win.querySelector('#browserPage');
         const targetId = href.substring(1);
-        const targetElement = browserPage.querySelector(`#${targetId}`);
+        if (!targetId) return;
+        const targetElement = browserPage.querySelector('#' + CSS.escape(targetId));
 
         if (targetElement) {
             targetElement.scrollIntoView({ behavior: 'smooth' });
@@ -636,7 +651,7 @@ class BrowserProgram {
         if (this.currentUrl.includes('/')) {
             return this.currentUrl.split('/')[0];
         }
-        return this.currentUrl;
+        return this.currentUrl.split('#')[0];
     }
 
     handleRelativeLink(href) {
@@ -664,7 +679,7 @@ class BrowserProgram {
 
         console.log(`🧹 Clean path: ${cleanPath}`);
 
-        if (this.websiteRegistry[cleanPath]) {
+        if (this.websiteRegistry[cleanPath.split('#')[0]]) {
             console.log(`✅ Clean path is already a complete URL: ${cleanPath}`);
             targetUrl = cleanPath;
         } else if (cleanPath === 'index' || cleanPath === '') {
@@ -675,7 +690,7 @@ class BrowserProgram {
 
         console.log(`🎯 Target URL constructed: ${targetUrl}`);
 
-        if (this.websiteRegistry[targetUrl]) {
+        if (this.websiteRegistry[targetUrl.split('#')[0]]) {
             console.log(`✅ URL exists in registry, navigating...`);
             this.loadPage(targetUrl);
         } else {
@@ -1011,8 +1026,8 @@ class BrowserProgram {
         }
     }
 
-    async loadWebsite(url) {
-        const site = this.websiteRegistry[url];
+    async loadWebsite(url, scrollTop) {
+        const site = this.websiteRegistry[url.split('#')[0]];
         if (!site) {
             return this.show404Page(url);
         }
@@ -1076,8 +1091,8 @@ class BrowserProgram {
                     // Set up link handling for this page
                     this.setupPageLinkHandling();
 
-                    // Watch for overlay show/hide to fix scroll positioning
-                    this.setupOverlayScrollFix();
+                    const fragment = url.split('#')[1];
+                    if (scrollTop == null && fragment && !fragment.startsWith('product=')) this.handleAnchorLink('#' + fragment);
 
                     // Inject ad overlay (if ad blocker is not active)
                     const adTarget = this.getWindowElement()?.querySelector('#browserPage');
@@ -1200,7 +1215,7 @@ class BrowserProgram {
                         // Resolve relative paths using URL API for proper ../  handling
                         let fetchUrl = srcAttr;
                         if (!srcAttr.startsWith('http') && !srcAttr.startsWith('/')) {
-                            const site = this.websiteRegistry[this.currentUrl];
+                            const site = this.websiteRegistry[this.currentUrl.split('#')[0]];
                             if (site && site.path) {
                                 const basePath = site.path.substring(0, site.path.lastIndexOf('/') + 1);
                                 fetchUrl = new URL(basePath + srcAttr, window.location.href).href;
@@ -1226,6 +1241,7 @@ class BrowserProgram {
                 if (pageVersion !== this.pageVersion || !script.isConnected) return;
                 // Sites capture these for page UI timers. Desktop services use native timers.
                 newScript.snoogleTimers = pageTimers;
+                newScript.snoogleProduct = this.currentUrl.split('#product=')[1] || '';
                 newScript.textContent = scriptCode;
                 script.parentNode.replaceChild(newScript, script);
             } catch (e) {
@@ -1360,6 +1376,7 @@ class BrowserProgram {
             // Clear any active ad overlay
             if (typeof AdService !== 'undefined') AdService.clearAd();
             page.innerHTML = content;
+            page.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
             const pageVersion = this.pageVersion;
             setTimeout(() => {
@@ -1371,11 +1388,6 @@ class BrowserProgram {
     clearPageScripts() {
         clearTimeout(this.navigationTimer);
         this.pageVersion++;
-        // Disconnect overlay scroll observer
-        if (this._overlayObserver) {
-            this._overlayObserver.disconnect();
-            this._overlayObserver = null;
-        }
 
         if (window.browserPageCleanup) {
             window.browserPageCleanup.forEach(cleanupFn => {
@@ -1387,58 +1399,6 @@ class BrowserProgram {
             });
             window.browserPageCleanup = [];
         }
-    }
-
-    // =================================
-    // OVERLAY SCROLL FIX
-    // Watches for overlay elements being shown/hidden inside the browser page.
-    // When an overlay appears, scrolls to top so it's visible (since overlays
-    // use position:fixed which is contained by #browserPage via CSS contain:paint).
-    // Restores scroll position when overlay is dismissed.
-    // =================================
-    setupOverlayScrollFix() {
-        if (this._overlayObserver) {
-            this._overlayObserver.disconnect();
-            this._overlayObserver = null;
-        }
-
-        const browserPage = this.getWindowElement()?.querySelector('#browserPage');
-        if (!browserPage) return;
-
-        let savedScrollTop = null;
-
-        this._overlayObserver = new MutationObserver((mutations) => {
-            for (const mutation of mutations) {
-                if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') continue;
-                const el = mutation.target;
-                if (!el.className || typeof el.className !== 'string') continue;
-                if (!el.className.includes('overlay')) continue;
-
-                const isHidden = el.classList.contains('hidden');
-                const isDisplayNone = el.style.display === 'none';
-
-                if (!isHidden && !isDisplayNone) {
-                    // Overlay was shown — save scroll position and scroll to top
-                    if (savedScrollTop === null) {
-                        savedScrollTop = browserPage.scrollTop;
-                    }
-                    browserPage.scrollTop = 0;
-                } else if (savedScrollTop !== null) {
-                    // Overlay was hidden — restore scroll position
-                    const restoreTo = savedScrollTop;
-                    savedScrollTop = null;
-                    requestAnimationFrame(() => {
-                        browserPage.scrollTop = restoreTo;
-                    });
-                }
-            }
-        });
-
-        this._overlayObserver.observe(browserPage, {
-            attributes: true,
-            attributeFilter: ['class'],
-            subtree: true
-        });
     }
 
     showDebugInfo() {
@@ -1498,7 +1458,7 @@ class BrowserProgram {
                 if (url.includes('search:')) {
                     return `Search Results - ${url.replace('search:', '')}`;
                 }
-                const site = this.websiteRegistry[url];
+                const site = this.websiteRegistry[url.split('#')[0]];
                 return site ? site.title : url;
         }
     }
@@ -1563,7 +1523,7 @@ class BrowserProgram {
         const urlInput = win.querySelector('#urlInput');
         if (urlInput) {
             // Show the external URL for external sites
-            const site = this.websiteRegistry[this.currentUrl];
+            const site = this.websiteRegistry[this.currentUrl.split('#')[0]];
             if (site && site.type === 'external') {
                 urlInput.value = site.externalUrl;
             } else {

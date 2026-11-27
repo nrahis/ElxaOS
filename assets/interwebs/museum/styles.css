@@ -231,10 +231,8 @@
     display: block;
 }
 
-.museum-exhibit-img-banner {
-    background-image: url('./assets/interwebs/museum/banner.jpg');
-    background-size: auto 100%;
-    background-repeat: no-repeat;
+.museum-exhibit-img img[src$="dinoskeleton.webp"] {
+    object-position: left center;
 }
 
 .museum-exhibit-body {
@@ -518,8 +516,9 @@
     border-radius: 2px;
     width: 480px;
     max-width: 90%;
-    max-height: 80vh;
+    max-height: 90%;
     overflow-y: auto;
+    overscroll-behavior: contain;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
 }
 

@@ -31,7 +31,8 @@ var ELXATECH_PRODUCTS = [
             storage: '64 GB',
             os: 'ElxaOS Mobile 5'
         },
-        image: 'images/cheap phone.png',
+        image: 'images/cheap phone.jpg',
+        thumbnail: 'images/thumbnails/cheap phone.jpg',
         badge: null
     },
 
@@ -52,7 +53,8 @@ var ELXATECH_PRODUCTS = [
             storage: '128 GB',
             os: 'ElxaOS Mobile 5'
         },
-        image: 'images/mid phone.png',
+        image: 'images/mid phone.jpg',
+        thumbnail: 'images/thumbnails/mid phone.jpg',
         badge: 'Popular'
     },
 
@@ -73,7 +75,8 @@ var ELXATECH_PRODUCTS = [
             storage: '256 GB',
             os: 'ElxaOS Mobile 5'
         },
-        image: 'images/high phone.png',
+        image: 'images/high phone.jpg',
+        thumbnail: 'images/thumbnails/high phone.jpg',
         badge: 'New'
     },
 
@@ -96,7 +99,8 @@ var ELXATECH_PRODUCTS = [
             storage: '64 GB',
             os: 'ElxaOS Mobile 5'
         },
-        image: 'images/cheap tablet.png',
+        image: 'images/cheap tablet.jpg',
+        thumbnail: 'images/thumbnails/cheap tablet.jpg',
         badge: null
     },
 
@@ -117,7 +121,8 @@ var ELXATECH_PRODUCTS = [
             storage: '128 GB',
             os: 'ElxaOS Mobile 5'
         },
-        image: 'images/mid tablet.png',
+        image: 'images/mid tablet.jpg',
+        thumbnail: 'images/thumbnails/mid tablet.jpg',
         badge: 'Popular'
     },
 
@@ -138,7 +143,8 @@ var ELXATECH_PRODUCTS = [
             storage: '256 GB',
             os: 'ElxaOS Mobile 5'
         },
-        image: 'images/high tablet.png',
+        image: 'images/high tablet.jpg',
+        thumbnail: 'images/thumbnails/high tablet.jpg',
         badge: 'New'
     },
 
@@ -161,7 +167,8 @@ var ELXATECH_PRODUCTS = [
             storage: '128 GB SSD',
             ports: 'USB-C x2, Headphone jack'
         },
-        image: 'images/cheap laptop.png',
+        image: 'images/cheap laptop.jpg',
+        thumbnail: 'images/thumbnails/cheap laptop.jpg',
         badge: null
     },
 
@@ -182,7 +189,8 @@ var ELXATECH_PRODUCTS = [
             storage: '256 GB SSD',
             ports: 'USB-C x2, USB-A, HDMI, Headphone jack'
         },
-        image: 'images/mid laptop.png',
+        image: 'images/mid laptop.jpg',
+        thumbnail: 'images/thumbnails/mid laptop.jpg',
         badge: 'Popular'
     },
 
@@ -203,7 +211,8 @@ var ELXATECH_PRODUCTS = [
             storage: '512 GB SSD',
             ports: 'Thunderbolt x3, USB-A, HDMI, SD Card, Headphone jack'
         },
-        image: 'images/high laptop.png',
+        image: 'images/high laptop.jpg',
+        thumbnail: 'images/thumbnails/high laptop.jpg',
         badge: 'New'
     },
 
@@ -226,7 +235,8 @@ var ELXATECH_PRODUCTS = [
             resistance: 'Water-resistant (50m)',
             connectivity: 'Bluetooth 5.3, Wi-Fi'
         },
-        image: 'images/smart watch.png',
+        image: 'images/smart watch.jpg',
+        thumbnail: 'images/thumbnails/smart watch.jpg',
         badge: null
     },
 
@@ -247,7 +257,8 @@ var ELXATECH_PRODUCTS = [
             resistance: 'IPX4 Sweat-resistant',
             features: 'Spatial Audio, Transparency Mode'
         },
-        image: 'images/earpods.png',
+        image: 'images/earpods.jpg',
+        thumbnail: 'images/thumbnails/earpods.jpg',
         badge: null
     }
 ];

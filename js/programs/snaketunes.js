@@ -346,16 +346,12 @@ class SnakeTunesProgram {
 
     // =========================================================
     //  ALBUM ART HELPER
-    //  Renders the placeholder (color + icon), then overlays
-    //  cover.png if it exists. onerror hides it on missing file.
+    //  The album color and icon sit behind the cover.
     // =========================================================
-    _albumArtEl(album, cssClass) {
-        var coverPath = './assets/music/' + album.folder + '/cover.png';
+    _albumArtEl(album, cssClass, size = 384) {
         return '<div class="' + cssClass + '" style="background:' + album.heroColor + ';position:relative;overflow:hidden">' +
             this._mdi(album.icon.replace('mdi-', '')) +
-            '<img src="' + coverPath + '" ' +
-            'onerror="this.style.display=\'none\'" ' +
-            'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit">' +
+            snakeTunesCoverImage(album, size) +
             '</div>';
     }
 
@@ -682,7 +678,7 @@ class SnakeTunesProgram {
         // Track info
         html += '<div class="snaketunes-np-info">';
         if (album) {
-            html += this._albumArtEl(album, 'snaketunes-np-art');
+            html += this._albumArtEl(album, 'snaketunes-np-art', 96);
             html += '<div class="snaketunes-np-text">';
             html += '<div class="snaketunes-np-title">' + this._escHtml(ct.title) + '</div>';
             html += '<div class="snaketunes-np-artist">' + this._escHtml(album.artist) + '</div>';

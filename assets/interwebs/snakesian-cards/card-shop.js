@@ -7,7 +7,6 @@
 
 (function() {
   'use strict';
-  const pageTimers = document.currentScript?.snoogleTimers || window;
 
   // Image path — resolved from the ElxaOS root since the browser
   // injects site HTML into the main document's DOM
@@ -27,7 +26,7 @@
       var cards = elxaOS.inventoryService.getItems('cards');
       var collection = {};
       cards.forEach(function(c) {
-        if (c.cardId) collection[c.cardId] = c.quantity || 1;
+        if (c.cardId) collection[c.cardId] = (collection[c.cardId] || 0) + (c.quantity || 1);
       });
       return collection;
     }
@@ -70,36 +69,30 @@
       return addCardsToCollectionSync(cards);
     }
 
-    var existingCards = elxaOS.inventoryService.getItems('cards');
-    for (var i = 0; i < cards.length; i++) {
-      var card = cards[i];
-      // Find existing entry by cardId
-      var existing = null;
-      for (var j = 0; j < existingCards.length; j++) {
-        if (existingCards[j].cardId === card.id) { existing = existingCards[j]; break; }
-      }
+    var quantities = new Map();
+    cards.forEach(function(card) {
+      quantities.set(card, (quantities.get(card) || 0) + 1);
+    });
+    var inventory = elxaOS.inventoryService;
+    for (var [card, quantity] of quantities) {
+      var existing = inventory.getItems('cards').find(entry => entry.cardId === card.id);
       if (existing) {
         await elxaOS.inventoryService.updateItem('cards', existing.id, {
-          quantity: (existing.quantity || 1) + 1
+          quantity: (existing.quantity || 1) + quantity
         });
       } else {
         await elxaOS.inventoryService.addItem('cards', {
           cardId: card.id,
           name: card.name,
           rarity: card.rarity,
-          seriesId: card.series || null,
-          quantity: 1,
+          seriesId: card.set,
+          quantity: quantity,
           acquiredFrom: 'pack-opening',
           acquiredDate: new Date().toISOString().split('T')[0]
         });
       }
     }
     return loadCollection();
-  }
-
-  function getOwnedCount() {
-    var collection = loadCollection();
-    return Object.keys(collection).length;
   }
 
   // Migrate existing localStorage cards to inventoryService (runs once)
@@ -164,18 +157,11 @@
   }
 
   function updateBalanceDisplay() {
-    var el = document.getElementById('sceBalanceDisplay');
-    if (!el) return;
-
-    if (isFinanceReady()) {
-      var balance = getCheckingBalance();
-      if (balance !== null) {
-        el.innerHTML = 'Balance: <strong>$' + balance.toFixed(2) + ' snakes</strong>';
-      } else {
-        el.innerHTML = 'Balance: <strong>\u2014</strong>';
-      }
-    } else {
-      el.innerHTML = '<span class="sce-balance-warning">Log in to view your balance</span>';
+    var balance = getCheckingBalance();
+    var label = typeof balance === 'number' ? 'Checking · $' + balance.toFixed(2) + ' snakes' : 'Bank balance unavailable';
+    for (var id of ['sceBalanceDisplay', 'scePackBalance']) {
+      var el = document.getElementById(id);
+      if (el && el.textContent !== label) el.textContent = label;
     }
   }
 
@@ -192,7 +178,12 @@
     var arenaSection = document.getElementById('sceArenaSection');
     var navLinks = document.querySelectorAll('.sce-shop-nav-link');
 
-    navLinks.forEach(function(link) { link.classList.remove('active'); });
+    navLinks.forEach(function(link) {
+      var selected = link.dataset.section === section;
+      link.classList.toggle('active', selected);
+      if (selected) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
 
     shopSection.style.display = 'none';
     collectionSection.style.display = 'none';
@@ -200,15 +191,12 @@
 
     if (section === 'collection') {
       collectionSection.style.display = 'block';
-      document.querySelector('[data-section="collection"]').classList.add('active');
       renderCollection();
     } else if (section === 'arena') {
       if (arenaSection) arenaSection.style.display = 'block';
-      document.querySelector('[data-section="arena"]').classList.add('active');
       if (typeof window.arenaInit === 'function') window.arenaInit();
     } else {
       shopSection.style.display = 'block';
-      document.querySelector('[data-section="shop"]').classList.add('active');
       showSeriesView();
     }
   }
@@ -223,15 +211,16 @@
 
     grid.innerHTML = '';
     SERIES_LIST.forEach(function(series) {
-      var card = document.createElement('div');
+      var card = document.createElement('button');
       card.className = 'sce-series-card';
       card.dataset.series = series.key;
       card.innerHTML =
-        '<img class="sce-series-card-img" src="' + series.image + '" alt="' + series.name + '">' +
+        '<span class="sce-series-cover"><img class="sce-series-card-img" src="' + series.image + '" alt=""></span>' +
         '<div class="sce-series-card-info">' +
+          '<div class="sce-series-card-count">' + series.cardCount + ' cards in set</div>' +
           '<div class="sce-series-card-name">' + series.name + '</div>' +
           '<div class="sce-series-card-desc">' + series.description + '</div>' +
-          '<div class="sce-series-card-count">' + series.cardCount + ' cards in set</div>' +
+          '<span class="sce-series-link">Browse packs &rarr;</span>' +
         '</div>';
       grid.appendChild(card);
     });
@@ -248,6 +237,16 @@
     if (!series) return;
 
     currentSeries = seriesKey;
+    document.getElementById('sceBoosterPacks').innerHTML = Object.entries(PACK_CONFIG).map(function([key, pack]) {
+      return `<article class="sce-pack sce-pack--${key}">
+        <div class="sce-wrapper-art" aria-hidden="true"><div class="sce-wrapper">
+          <img src="${series.image}" alt=""><b>${pack.name}</b></div></div>
+        <div class="sce-pack-details"><h3>${pack.name}</h3>
+          <p>${pack.cardCount} cards · ${pack.guaranteedRarity ? 'All Rare or better' : 'Mixed rarities'}</p>
+          <button class="sce-pack-buy" data-pack="${key}">Buy pack · $${pack.price.toFixed(2)}</button>
+        </div></article>`;
+    }).join('');
+    updateBalanceDisplay();
     document.getElementById('sceSeriesView').style.display = 'none';
     document.getElementById('scePackView').style.display = 'block';
     document.getElementById('scePackViewSeriesName').textContent = series.name;
@@ -258,20 +257,13 @@
   // PURCHASE FLOW (uses ElxaCorp Payment System)
   // ==========================================
 
-  // Pending pack info — set before opening payment dialog,
-  // read when payment-complete event fires
-  var pendingPackType = null;
-  var pendingPackSeries = null;
-
   function purchasePack(packType) {
     var config = PACK_CONFIG[packType];
     if (!config) return;
 
-    // Store which pack + series we're buying
-    pendingPackType = packType;
-    pendingPackSeries = currentSeries;
-
-    var seriesLabel = currentSeries && SERIES_CONFIG[currentSeries] ? SERIES_CONFIG[currentSeries].name + ' ' : '';
+    var series = currentSeries;
+    var seriesLabel = SERIES_CONFIG[series].name + ' ';
+    var shop = document.querySelector('.sce-shop-root');
 
     // Use the shared ElxaCorp payment dialog (same as Sssteam)
     purchaseProduct({
@@ -279,47 +271,30 @@
       price: '$' + config.price.toFixed(2),
       description: config.description,
       isCardPurchase: true,
+      onPaid: async function() {
+        var cards = openPack(packType, series);
+        await addCardsToCollection(cards);
+        if (shop.isConnected) {
+          updateBalanceDisplay();
+          lastOpenedPack = packType;
+          startPackOpening(cards, seriesLabel + config.name);
+        }
+      },
       cardPurchaseData: {
         packType: packType,
         packName: config.name,
         cardCount: config.cardCount,
-        series: currentSeries
+        series: series
       }
     });
   }
-
-  // Listen for successful payment from the payment system
-  document.addEventListener('elxa-payment-complete', function(e) {
-    var detail = e.detail;
-    if (!detail || !detail.isCardPurchase || !detail.cardPurchaseData) return;
-
-    var packType = detail.cardPurchaseData.packType;
-    if (!packType) packType = pendingPackType;
-    if (!packType) return;
-
-    var series = detail.cardPurchaseData.series || pendingPackSeries;
-
-    var config = PACK_CONFIG[packType];
-    if (!config) return;
-
-    // Clear pending
-    pendingPackType = null;
-    pendingPackSeries = null;
-
-    // Update balance display
-    updateBalanceDisplay();
-
-    // Roll cards from the correct series and start pack opening!
-    var cards = openPack(packType, series);
-    var seriesLabel = series && SERIES_CONFIG[series] ? SERIES_CONFIG[series].name + ' ' : '';
-    startPackOpening(cards, seriesLabel + config.name);
-  });
 
   // ==========================================
   // PACK OPENING EXPERIENCE
   // ==========================================
 
   var currentPackCards = [];
+  var lastOpenedPack = null;
   var revealedCount = 0;
 
   function startPackOpening(cards, packName) {
@@ -331,13 +306,14 @@
     var actionsEl = document.getElementById('sceOpeningActions');
     var titleEl = document.getElementById('sceOpeningTitle');
 
-    titleEl.textContent = 'Opening ' + packName + '...';
+    titleEl.textContent = packName + ' · Choose a card to reveal';
     actionsEl.style.display = 'none';
     cardsContainer.innerHTML = '';
 
     // Create face-down cards
     cards.forEach(function(card, index) {
-      var cardEl = document.createElement('div');
+      var cardEl = document.createElement('button');
+      cardEl.setAttribute('aria-label', 'Reveal card ' + (index + 1));
       cardEl.className = 'sce-opening-card';
       cardEl.dataset.index = index;
       cardEl.dataset.rarity = card.rarity;
@@ -357,6 +333,7 @@
     });
 
     overlay.style.display = 'flex';
+    cardsContainer.firstElementChild?.focus();
   }
 
   function revealCard(index) {
@@ -372,6 +349,7 @@
 
     // Trigger flip
     cardEl.classList.add('revealed');
+    cardEl.setAttribute('aria-label', card.name + ', ' + card.rarity);
     revealedCount++;
 
     // Update title
@@ -379,13 +357,12 @@
     if (revealedCount < currentPackCards.length) {
       titleEl.textContent = revealedCount + ' / ' + currentPackCards.length + ' revealed \u2014 tap to flip!';
     } else {
-      titleEl.textContent = 'All cards revealed!';
+      titleEl.textContent = currentPackCards.length + ' cards added to your collection';
       document.getElementById('sceOpeningActions').style.display = 'block';
     }
   }
 
-  async function collectCards() {
-    await addCardsToCollection(currentPackCards);
+  function collectCards() {
     currentPackCards = [];
     revealedCount = 0;
 
@@ -395,7 +372,7 @@
     // Update balance
     updateBalanceDisplay();
 
-    showQuickMessage('Cards added to your collection!', 'success');
+    document.querySelector('.sce-pack-buy[data-pack="' + lastOpenedPack + '"]')?.focus();
   }
 
   // ==========================================
@@ -452,7 +429,7 @@
 
     // Update progress
     var totalCards = CARD_CATALOG.length;
-    var ownedCards = getOwnedCount();
+    var ownedCards = CARD_CATALOG.filter(card => collection[card.id] > 0).length;
     var pct = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
     document.getElementById('sceCollectionCount').textContent = ownedCards + ' / ' + totalCards + ' collected (' + pct + '%)';
     document.getElementById('sceCollectionBarFill').style.width = pct + '%';
@@ -461,34 +438,28 @@
     grid.innerHTML = '';
     cards.forEach(function(card) {
       var owned = collection[card.id] || 0;
-      var slot = document.createElement('div');
+      var slot = document.createElement(owned ? 'button' : 'div');
       slot.className = 'sce-collection-slot ' + (owned ? 'sce-collection-slot--owned' : 'sce-collection-slot--unowned');
       slot.dataset.cardId = card.id;
       slot.dataset.rarity = card.rarity;
 
-      var displayName = owned ? card.name : '???';
-
-      slot.innerHTML =
-        (owned > 1 ? '<div class="sce-card__count">&times;' + owned + '</div>' : '') +
-        '<div class="sce-collection-slot-inner">' +
-          '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
-            '<polygon points="12,1 15.1,8.5 23,9.5 17,15 18.8,23 12,19 5.2,23 7,15 1,9.5 8.9,8.5" ' +
-              'fill="' + (owned ? '#d4a535' : '#3a2a1a') + '" stroke="' + (owned ? '#8b6914' : '#2a1f14') + '" stroke-width="0.8"/>' +
-          '</svg>' +
-          '<span class="sce-collection-slot-name">' + displayName + '</span>' +
-        '</div>';
-
       if (owned) {
-        slot.addEventListener('click', (function(c, o) {
-          return function() { inspectCard(c, o); };
-        })(card, owned));
+        slot.innerHTML = '<img loading="lazy" src="' + IMAGE_PATH + 'sets/' + card.set + '/' + card.image + '" alt="">' +
+          (owned > 1 ? '<span class="sce-copy-count">×' + owned + '</span>' : '') +
+          '<strong>' + card.name + '</strong><small>' + card.rarity + '</small>';
+        slot.addEventListener('click', function() { inspectCard(card, owned); });
+      } else {
+        slot.innerHTML = '<span aria-hidden="true">✦</span><small>' + card.set + ' · ' + card.number + '</small>';
+        slot.setAttribute('aria-label', 'Uncollected card ' + card.set + ' ' + card.number);
       }
-
       grid.appendChild(slot);
     });
   }
 
+  var inspectedSlot = null;
+
   function inspectCard(cardData, count) {
+    inspectedSlot = document.activeElement;
     var overlay = document.getElementById('sceInspectOverlay');
     var content = document.getElementById('sceInspectContent');
 
@@ -496,35 +467,8 @@
     // Render the inspected card with correct image path
     var cardEl = renderCard(cardData, { imagePath: IMAGE_PATH, count: count > 1 ? count : undefined });
     content.appendChild(cardEl);
-
     overlay.style.display = 'flex';
-  }
-
-  // ==========================================
-  // QUICK MESSAGE
-  // ==========================================
-
-  function showQuickMessage(text, type) {
-    var existing = document.querySelector('.sce-quick-msg');
-    if (existing) existing.remove();
-
-    var msg = document.createElement('div');
-    msg.className = 'sce-quick-msg';
-    msg.style.cssText =
-      'position: fixed; top: 60px; left: 50%; transform: translateX(-50%);' +
-      'background: ' + (type === 'warning' ? '#5a2020' : '#2a4a20') + ';' +
-      'border: 1px solid ' + (type === 'warning' ? '#8a3030' : '#4a7a30') + ';' +
-      'color: ' + (type === 'warning' ? '#f0a0a0' : '#b0e0a0') + ';' +
-      'padding: 10px 20px; border-radius: 4px; font-size: 13px;' +
-      'z-index: 200; box-shadow: 0 4px 12px rgba(0,0,0,0.4);' +
-      'animation: sce-fadeIn 0.2s ease;';
-    msg.textContent = text;
-    document.querySelector('.sce-shop-root').appendChild(msg);
-    pageTimers.setTimeout(function() {
-      msg.style.opacity = '0';
-      msg.style.transition = 'opacity 0.3s';
-      pageTimers.setTimeout(function() { msg.remove(); }, 300);
-    }, 2500);
+    overlay.querySelector('.sce-inspect-close').focus();
   }
 
   // ==========================================
@@ -539,10 +483,21 @@
     buildCategoryFilters();
     renderSeriesGrid();
 
+    function closeInspection() {
+      document.getElementById('sceInspectOverlay').style.display = 'none';
+      inspectedSlot?.focus();
+    }
+    root.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && e.target.closest('.sce-inspect-overlay')) {
+        e.stopPropagation();
+        closeInspection();
+      }
+    });
+
     // Main click handler
     root.addEventListener('click', function(e) {
       // Nav links
-      var navLink = e.target.closest('.sce-shop-nav-link');
+      var navLink = e.target.closest('[data-section]');
       if (navLink) {
         showSection(navLink.dataset.section);
         return;
@@ -593,13 +548,16 @@
 
       // Close inspect overlay
       if (e.target.closest('.sce-inspect-overlay')) {
-        document.getElementById('sceInspectOverlay').style.display = 'none';
+        closeInspection();
         return;
       }
     });
 
-    // Periodically update balance (in case user logs into bank while on this page)
-    pageTimers.setInterval(updateBalanceDisplay, 3000);
+    var bus = window.elxaOS?.eventBus;
+    bus?.on('finance.accountUpdated', updateBalanceDisplay);
+    (window.browserPageCleanup ??= []).push(function() {
+      bus?.off('finance.accountUpdated', updateBalanceDisplay);
+    });
   }
 
   // Start when DOM is ready

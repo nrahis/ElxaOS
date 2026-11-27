@@ -1,313 +1,122 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <style>
-        /* Reset and isolate styles */
-        .nilered-xeocities-body {
-            background: #000 !important;
-            color: #00ff00 !important;
-            font-family: "Arial", sans-serif !important;
-            padding: 20px !important;
-            margin: 0 !important;
-            background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAIklEQVQoU2NkYGD4z4AHMPKW/UfhM+JTgFUyugJsknglAAAkYwYB9ZT6YAAAAABJRU5ErkJggg==') !important;
-            box-sizing: border-box !important;
-            min-height: 100vh !important;
-            line-height: 1.2 !important;
-            font-size: 14px !important;
-        }
-        
-        .nilered-xeocities-body * {
-            box-sizing: border-box !important;
-        }
-
-        .nilered-xeocities-container {
-            max-width: 800px !important;
-            margin: 0 auto !important;
-            background: rgba(0, 0, 0, 0.8) !important;
-            border: 3px ridge #800 !important;
-            padding: 20px !important;
-            position: relative !important;
-            display: block !important;
-            font-family: "Arial", sans-serif !important;
-        }
-
-        .nilered-xeocities-header {
-            text-align: center !important;
-            border: 2px solid #f00 !important;
-            padding: 20px !important;
-            background: linear-gradient(45deg, #200, #400) !important;
-            margin-bottom: 20px !important;
-        }
-
-        .nilered-xeocities-title {
-            font-size: 36px !important;
-            color: #f00 !important;
-            text-shadow: 2px 2px #000, 3px 3px #600 !important;
-            margin: 0 !important;
-            font-family: "Times New Roman", serif !important;
-            font-weight: bold !important;
-            line-height: 1.1 !important;
-            padding: 0 !important;
-        }
-
-        .nilered-xeocities-subtitle {
-            color: #ff6666 !important;
-            font-style: italic !important;
-            margin-top: 10px !important;
-            padding: 0 !important;
-            font-family: "Arial", sans-serif !important;
-            font-size: 16px !important;
-        }
-
-        .nilered-xeocities-section {
-            background: #111 !important;
-            border: 1px solid #600 !important;
-            margin: 20px 0 !important;
-            padding: 15px !important;
-            font-family: "Arial", sans-serif !important;
-            color: #00ff00 !important;
-        }
-
-        .nilered-xeocities-section h2 {
-            font-family: "Arial", sans-serif !important;
-            color: #f00 !important;
-            margin: 0 0 15px 0 !important;
-            padding: 0 !important;
-            font-size: 20px !important;
-            font-weight: bold !important;
-        }
-
-        .nilered-xeocities-section h3 {
-            font-family: "Arial", sans-serif !important;
-            color: #ff6666 !important;
-            margin: 0 0 10px 0 !important;
-            padding: 0 !important;
-            font-size: 16px !important;
-            font-weight: bold !important;
-        }
-
-        .nilered-xeocities-section p {
-            font-family: "Arial", sans-serif !important;
-            color: #00ff00 !important;
-            margin: 10px 0 !important;
-            padding: 0 !important;
-            line-height: 1.4 !important;
-            font-size: 14px !important;
-        }
-
-        .nilered-xeocities-section ul {
-            font-family: "Arial", sans-serif !important;
-            color: #00ff00 !important;
-            margin: 10px 0 !important;
-            padding: 0 0 0 20px !important;
-            line-height: 1.4 !important;
-            font-size: 14px !important;
-        }
-
-        .nilered-xeocities-section li {
-            font-family: "Arial", sans-serif !important;
-            color: #00ff00 !important;
-            margin: 5px 0 !important;
-            padding: 0 !important;
-            font-size: 14px !important;
-        }
-
-        .nilered-xeocities-experiment {
-            background: #001 !important;
-            border: 2px solid #400 !important;
-            margin: 15px 0 !important;
-            padding: 10px !important;
-            font-family: "Arial", sans-serif !important;
-            color: #00ff00 !important;
-        }
-
-        .nilered-xeocities-experiment img {
-            max-width: 100% !important;
-            height: auto !important;
-            display: block !important;
-            margin: 0 auto 10px auto !important;
-            border: 1px solid #600 !important;
-        }
-
-        .nilered-xeocities-warning {
-            background: #400 !important;
-            color: #ff0 !important;
-            padding: 10px !important;
-            margin: 10px 0 !important;
-            border: 2px dashed #ff0 !important;
-            font-weight: bold !important;
-            font-family: "Arial", sans-serif !important;
-            font-size: 14px !important;
-        }
-
-        .nilered-xeocities-molecule {
-            font-family: "Courier New", monospace !important;
-            background: #222 !important;
-            color: #00ff00 !important;
-            padding: 5px !important;
-            margin: 5px 0 !important;
-            display: inline-block !important;
-            border: 1px solid #600 !important;
-            font-size: 12px !important;
-        }
-
-        .nilered-xeocities-reactions {
-            font-family: "Courier New", monospace !important;
-            margin: 15px 0 !important;
-            padding: 10px !important;
-            background: #111 !important;
-            border-left: 3px solid #600 !important;
-            color: #00ff00 !important;
-            font-size: 12px !important;
-            line-height: 1.4 !important;
-        }
-
-        .nilered-xeocities-webring {
-            text-align: center !important;
-            border: 2px solid #600 !important;
-            padding: 10px !important;
-            margin: 20px 0 !important;
-            background: #200 !important;
-            font-family: "Arial", sans-serif !important;
-            color: #00ff00 !important;
-        }
-
-        .nilered-xeocities-nav {
-            display: flex !important;
-            justify-content: space-between !important;
-            margin: 10px 0 !important;
-            gap: 10px !important;
-        }
-
-        .nilered-xeocities-nav a {
-            color: #f00 !important;
-            text-decoration: none !important;
-            padding: 5px 10px !important;
-            border: 1px solid #600 !important;
-            background: #200 !important;
-            font-family: "Arial", sans-serif !important;
-            font-size: 12px !important;
-            display: inline-block !important;
-        }
-
-        .nilered-xeocities-nav a:hover {
-            background: #400 !important;
-            color: #ff6666 !important;
-        }
-
-        .nilered-xeocities-footer {
-            text-align: center !important;
-            font-size: 12px !important;
-            color: #666 !important;
-            margin-top: 20px !important;
-            border-top: 1px solid #600 !important;
-            padding-top: 20px !important;
-            font-family: "Arial", sans-serif !important;
-        }
-
-        .nilered-xeocities-footer p {
-            font-family: "Arial", sans-serif !important;
-            color: #666 !important;
-            margin: 5px 0 !important;
-            padding: 0 !important;
-            font-size: 12px !important;
-        }
-
-        .nilered-xeocities-footer img {
-            max-width: 100px !important;
-            height: auto !important;
-            display: inline-block !important;
-            margin: 5px !important;
-        }
-
-        .nilered-xeocities-counter {
-            background: #000 !important;
-            color: #f00 !important;
-            font-family: "Courier New", monospace !important;
-            padding: 3px 8px !important;
-            border: 1px inset #600 !important;
-            display: inline-block !important;
-            font-size: 12px !important;
-            margin: 0 !important;
-        }
-
-        .nilered-xeocities-update {
-            color: #666 !important;
-            font-size: 12px !important;
-            text-align: right !important;
-            margin-top: 10px !important;
-            font-family: "Arial", sans-serif !important;
-            padding: 0 !important;
-        }
-    </style>
+<meta charset="utf-8">
+<title>NileRed’s Chemistry Corner</title>
+<style>
+.nr-page {
+    container-type: inline-size;
+    min-height: 100%;
+    padding: 16px 12px;
+    background: #273037;
+    background-image: linear-gradient(#ffffff09 1px, transparent 1px), linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: #242628;
+    font: 16px/1.5 Georgia, serif;
+}
+.nr-page, .nr-page * { box-sizing: border-box; }
+.nr-sheet { max-width: 870px; margin: auto; border: 1px solid #171a1b; background: #fbf7e9; box-shadow: 5px 5px #171b1e; }
+.nr-mast { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: clamp(10px,3cqi,28px); padding: clamp(14px,3cqi,28px); background: #752e32; color: #fff8e1; }
+.nr-tile { width: clamp(58px,11cqi,88px); aspect-ratio: 1; padding: 3px 7px; display: grid; align-content: center; border: 1px solid #e8c6ad; font: 13px/1 "Courier New", monospace; }
+.nr-tile b { font: bold clamp(30px,6cqi,52px)/1 Georgia, serif; }
+.nr-page h1 { margin: 0; color: inherit; font: bold clamp(30px,6cqi,55px)/1.02 Georgia, serif; letter-spacing: -.045em; }
+.nr-mast p { margin: 5px 0 0; font-style: italic; }
+.nr-nav, .nr-foot, .nr-label, .nr-frames, .nr-book form, .nr-book output { font: bold 12px/1.5 "Courier New", monospace; }
+.nr-nav { display: flex; flex-wrap: wrap; gap: 5px 19px; padding: 7px clamp(12px,3cqi,26px); background: #e9e0cb; border-bottom: 1px solid #b0a898; }
+.nr-page a { color: #732f34; text-underline-offset: 3px; }
+.nr-content { padding: clamp(13px,3cqi,26px); }
+.nr-feature { display: grid; grid-template-columns: 1.22fr 1fr; align-items: center; gap: clamp(14px,3cqi,23px); }
+.nr-page figure, .nr-page p { margin: 0; }
+.nr-page img { display: block; width: 100%; height: auto; }
+.nr-slide { border: 6px solid #303237; background: #303237; }
+.nr-slide figcaption { padding: 5px 3px 0; color: #eee4ce; font: 12px/1.4 "Courier New", monospace; }
+.nr-label { color: #873c40; letter-spacing: .08em; text-transform: uppercase; }
+.nr-page h2 { margin: 4px 0 10px; font: bold clamp(24px,4cqi,34px)/1.07 Georgia, serif; color: #392d2a; }
+.nr-page details { margin-top: 10px; border-block-start: 1px dotted #ada395; padding-top: 6px; }
+.nr-page summary { cursor: pointer; color: #762e34; font-weight: bold; }
+.nr-page details p { margin-top: 5px; }
+.nr-section { margin-top: 23px; padding-top: 14px; border-top: 3px double #9e9689; }
+.nr-film { margin-top: 10px; padding: 7px; border: 1px solid #303237; background: #303237; }
+.nr-frames { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); color: #faf0d7; text-align: center; padding-top: 5px; }
+.nr-projects { display: grid; grid-template-columns: .8fr 1.2fr; align-items: start; gap: 18px; }
+.nr-projects ul { margin: 8px 0 0; padding-left: 20px; }
+.nr-projects li + li { margin-top: 5px; }
+.nr-book form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+.nr-book label { display: grid; gap: 3px; flex: 1 1 110px; }
+.nr-book label:nth-child(2) { flex-grow: 3; }
+.nr-book input, .nr-book button { min-width: 0; padding: 7px; font: inherit; border: 1px solid #7b6f63; }
+.nr-book button { cursor: pointer; color: #fff7de; background: #752e32; }
+.nr-book [data-notes] { overflow-wrap: anywhere; }
+.nr-book [data-notes] p { margin: 6px 0; }
+.nr-foot { background: #e9e0cb; border-top: 1px solid #b0a898; padding: 10px 15px; text-align: center; }
+.nr-foot nav { margin-bottom: 6px; }
+.nr-page :is(a,summary,input,button):focus-visible { outline: 2px solid #a2494e; outline-offset: 2px; }
+@container (max-width: 545px) {
+    .nr-feature, .nr-projects { grid-template-columns: 1fr; }
+}
+</style>
 </head>
-<body class="nilered-xeocities-body">
-    <div class="nilered-xeocities-container">
-        <div class="nilered-xeocities-header">
-            <h1 class="nilered-xeocities-title">NileRed's Chemistry Corner</h1>
-            <div class="nilered-xeocities-subtitle">Where Science Meets Curiosity</div>
+<body>
+<main class="nr-page">
+  <div class="nr-sheet">
+    <header class="nr-mast">
+      <div class="nr-tile" aria-label="Bismuth, element 83"><span>83</span><b>Bi</b></div>
+      <div><h1>NileRed’s Chemistry Corner</h1><p>Where Science Meets Curiosity</p></div>
+    </header>
+    <nav class="nr-nav" aria-label="Lab notebook">
+      <a href="#nr-bismuth">Bismuth</a><a href="#nr-reaction">Reaction strip</a><a href="#nr-projects">Bench notes</a><a href="#nr-book">Guestbook</a>
+    </nav>
+    <div class="nr-content">
+      <section class="nr-feature" id="nr-bismuth">
+        <figure class="nr-slide">
+          <img src="./assets/interwebs/nr-xeocities/images/bismuth-slide.webp" width="680" height="510" alt="An iridescent bismuth crystal with nested, stair-stepped hollows">
+          <figcaption>Bismuth · lab-grown hopper crystal</figcaption>
+        </figure>
+        <div>
+          <span class="nr-label">Latest experiment</span><h2>A staircase in a piece of bismuth</h2>
+          <p>The part I keep coming back to is the hollow in the middle. Pick a corner and follow it inward. Each ledge looks like a smaller copy of the one above it.</p>
+          <details><summary>Why do the steps form?</summary><p>As a hopper crystal grows, its edges build up faster than the centers of its faces. The middle lags behind and leaves those terraces.</p></details>
+          <details><summary>Where does the rainbow come from?</summary><p>A thin oxide film forms on the metal. Light reflects from both surfaces of the film. Its thickness determines which colors reinforce each other on the way back to your eye.</p></details>
         </div>
-
-        <div class="nilered-xeocities-warning">
-            ⚠️ SAFETY FIRST: All experiments shown here are performed in a proper lab setting with appropriate safety equipment. 
-            Do not attempt to recreate these experiments without proper training and facilities! ⚠️
+      </section>
+      <section class="nr-section" id="nr-reaction">
+        <span class="nr-label">Reaction strip</span><h2>The Briggs–Rauscher oscillator</h2>
+        <p>One beaker, three appearances. Just when the liquid looks dark enough to hide the back of the glass, it clears and the cycle starts over.</p>
+        <figure class="nr-film">
+          <img loading="lazy" src="./assets/interwebs/nr-xeocities/images/oscillator-strip.webp" width="900" height="300" alt="Three illustrated views of a beaker containing colorless, amber, then blue-black liquid">
+          <figcaption class="nr-frames"><span>1 · Clear</span><span>2 · Amber</span><span>3 · Blue-black</span></figcaption>
+        </figure>
+        <details><summary>Read the color changes</summary><p>Free iodine gives the liquid its amber color. An iodine–starch complex gives it the deep blue. As iodine is consumed, the color fades. The sequence can repeat several times before the reaction runs down.</p></details>
+      </section>
+      <section class="nr-section nr-projects" id="nr-projects">
+        <figure class="nr-slide">
+          <img loading="lazy" src="./assets/interwebs/nr-xeocities/images/copper-slide.webp" width="480" height="360" alt="Faceted blue copper sulfate crystals in a shallow glass dish">
+          <figcaption>Copper sulfate · crystal growth study</figcaption>
+        </figure>
+        <div><span class="nr-label">On the bench</span><h2>Current projects</h2>
+          <p>I’ve left the copper sulfate dish on the same square of my notebook so I can sketch the biggest crystal from the same angle each time.</p>
+          <ul><li>Caffeine from coffee beans</li><li>Indigo dye and the color of the first swatch</li><li>Artificial vanilla flavor and the compound behind its scent</li></ul>
         </div>
-
-        <div class="nilered-xeocities-section">
-            <h2>Latest Experiment: Making Bismuth Crystals</h2>
-            <div class="nilered-xeocities-experiment">
-                <img src="./assets/interwebs/nr-xeocities/images/bismuth.png" alt="Bismuth crystal formation" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='Bismuth Crystal Formation<br>(Image not found)'">
-                <p>After melting down some Pepto-Bismol tablets and extracting the bismuth, 
-                I was able to create these beautiful iridescent crystals through careful temperature control 
-                and cooling. The geometric patterns are a natural result of the crystal structure!</p>
-                
-                <div class="nilered-xeocities-reactions">
-                    C₇H₅BiO₄ + 2NaOH → BiONO₃ + 2H₂O<br>
-                    2BiONO₃ + 3H₂ → 2Bi + 2HNO₃ + 2H₂O
-                </div>
-            </div>
-        </div>
-
-        <div class="nilered-xeocities-section">
-            <h2>Current Projects</h2>
-            <ul>
-                <li>Extracting caffeine from coffee beans</li>
-                <li>Growing copper sulfate crystals</li>
-                <li>Synthesizing indigo dye</li>
-                <li>Making artificial vanilla flavor</li>
-            </ul>
-        </div>
-
-        <div class="nilered-xeocities-section">
-            <h2>Featured Reactions</h2>
-            <div class="nilered-xeocities-experiment">
-                <h3>The Briggs-Rauscher Oscillating Reaction</h3>
-                <p>Watch as the solution oscillates between clear, amber, and deep blue! 
-                This fascinating reaction demonstrates chemical oscillators and non-linear chemical dynamics.</p>
-                <div class="nilered-xeocities-molecule">
-                    Key reagents: H₂O₂, KIO₃, malonic acid, Mn²⁺
-                </div>
-            </div>
-        </div>
-
-        <div class="nilered-xeocities-webring">
-            🧪 Proud member of the Xeocities Chemistry Webring! 🧪
-            <div class="nilered-xeocities-nav">
-                <a href="cat-xeocities.ex">← Previous</a>
-                <a href="javascript:void(0)">Random</a>
-                <a href="craftzone-xeocities.ex">Next →</a>
-            </div>
-        </div>
-
-        <div style="text-align: center;">
-            <div class="nilered-xeocities-counter">Visitors: 51,337</div>
-        </div>
-
-        <div class="nilered-xeocities-footer">
-            <p>Made with HTML, CSS, and lots of lab equipment</p>
-            <p>Best viewed in Snoogle Browser at 800x600</p>
-            <p class="nilered-xeocities-update">Last updated: When the last reaction stopped bubbling</p>
-        </div>
+      </section>
+      <section class="nr-section nr-book" id="nr-book" data-xe-book="nr">
+        <h2>Lab guestbook</h2><p>Which specimen would you put under the lens next?</p>
+        <div data-notes></div>
+        <form>
+          <label>Screen name <input name="nickname" maxlength="32" required></label>
+          <label>Your note <input name="note" maxlength="180" required></label>
+          <button type="submit">Sign guestbook</button>
+        </form>
+        <output role="status"></output>
+        <script src="../xeocities-guestbook.js"></script>
+      </section>
     </div>
+    <footer class="nr-foot">
+      <nav aria-label="Xeocities webring"><a href="cat-xeocities.ex">← Whiskers’ World</a> · Xeocities Chemistry Webring · <a href="craftzone-xeocities.ex">CraftZone →</a></nav>
+      Lab demonstrations require proper facilities, equipment, and training.<br>
+      Visitors 51,337 · Best viewed in Snoogle at 800×600<br>
+      Last updated when the last reaction stopped bubbling
+    </footer>
+  </div>
+</main>
 </body>
 </html>

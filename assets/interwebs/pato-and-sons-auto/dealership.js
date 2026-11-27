@@ -251,7 +251,7 @@ var PatoAuto = (function() {
         if (statusBadge) badges += statusBadge;
 
         return '<div class="pato-card" data-action="view-detail" data-vehicle-id="' + vehicle.id + '">' +
-            '<img class="pato-card-image" src="' + vehicle.image + '" alt="' + vehicle.name + '">' +
+            '<img class="pato-card-image" loading="lazy" decoding="async" src="' + vehicle.image + '" alt="' + vehicle.name + '">' +
             '<div class="pato-card-body">' +
                 '<div class="pato-card-name">' + vehicle.name + '</div>' +
                 '<div class="pato-card-meta">' +

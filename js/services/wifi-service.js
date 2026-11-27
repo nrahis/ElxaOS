@@ -640,9 +640,7 @@ class WiFiService {
                     <button class="wifi-btn-connect" id="passwordConnectBtn">Connect</button>
                     <button class="wifi-btn-secondary" id="passwordCancelBtn">Cancel</button>
                 </div>
-                <div class="wifi-password-hint">
-                    ${ElxaIcons.renderAction('information')} Hint: Try common passwords like "password123" or "admin2024"
-                </div>
+                <details class="wifi-password-hint elxa-login-hint"><summary>Give a hint</summary><div class="hint-answer"></div></details>
             </div>
         `;
 
@@ -656,6 +654,7 @@ class WiFiService {
         var win = document.getElementById('window-' + windowId);
         if (!win) return;
 
+        ElxaLoginHints.bind(win.querySelector('.elxa-login-hint'), () => 'Password: ' + network.password);
         var passwordInput = win.querySelector('#networkPassword');
         if (passwordInput) passwordInput.focus();
 

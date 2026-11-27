@@ -6,10 +6,17 @@ window.SquigglyStore = {
     cart: [],           // [{product, quantity}]
     activeDept: 'all',  // current department filter
 
-    init: function() {
+    init: function(productId) {
+        const product = productId && this._findProduct(productId);
+        if (product) this.activeDept = product.department;
         this.renderDepartments();
         this.renderProducts();
         this.renderCart();
+        if (product) {
+            const card = document.getElementById('sq-product-' + product.id);
+            card?.querySelector('button')?.focus({ preventScroll: true });
+            card?.scrollIntoView({ block: 'nearest' });
+        }
     },
 
     // ===== SERVICE HELPERS =====
@@ -49,6 +56,14 @@ window.SquigglyStore = {
     },
 
     // ===== PRODUCTS =====
+    _productImage: function(id) {
+        return './assets/interwebs/squiggly/products/' + id + '.webp';
+    },
+
+    _addButtonLabel: function(quantity) {
+        return quantity > 0 ? '<span class="mdi mdi-cart-check"></span> ' + quantity + ' in cart' : '<span class="mdi mdi-cart-plus"></span> Add';
+    },
+
     renderProducts: function() {
         var container = document.getElementById('sqProducts');
         if (!container) return;
@@ -67,11 +82,11 @@ window.SquigglyStore = {
                 tag = '<span class="sq-tag ' + p.tags[0] + '">' + p.tags[0] + '</span>';
             }
             var btnClass = cartQty > 0 ? 'sq-add-btn in-cart' : 'sq-add-btn';
-            var btnText = cartQty > 0 ? '<span class="mdi mdi-cart-check"></span> ' + cartQty + ' in cart' : '<span class="mdi mdi-cart-plus"></span> Add';
+            var btnText = this._addButtonLabel(cartQty);
 
-            html += '<div class="sq-product-card">';
+            html += '<div class="sq-product-card" id="sq-product-' + p.id + '">';
             html += tag;
-            html += '<div class="sq-product-icon"><span class="mdi ' + p.icon + '"></span></div>';
+            html += '<img class="sq-product-photo" src="' + this._productImage(p.id) + '" width="320" height="320" loading="lazy" decoding="async" alt="">';
             html += '<div class="sq-product-name">' + p.name + '</div>';
             html += '<div class="sq-product-brand">' + p.brand + '</div>';
             html += '<div class="sq-product-desc">' + p.description + '</div>';
@@ -86,6 +101,16 @@ window.SquigglyStore = {
     },
 
     // ===== CART MANAGEMENT =====
+    _refreshCart: function(productId) {
+        this.renderCart();
+        var button = document.getElementById('sq-product-' + productId)?.querySelector('.sq-add-btn');
+        if (button) {
+            var quantity = this.getCartQty(productId);
+            button.classList.toggle('in-cart', quantity > 0);
+            button.innerHTML = this._addButtonLabel(quantity);
+        }
+    },
+
     getCartQty: function(productId) {
         for (var i = 0; i < this.cart.length; i++) {
             if (this.cart[i].product.id === productId) return this.cart[i].quantity;
@@ -106,14 +131,12 @@ window.SquigglyStore = {
         for (var i = 0; i < this.cart.length; i++) {
             if (this.cart[i].product.id === productId) {
                 this.cart[i].quantity++;
-                this.renderCart();
-                this.renderProducts();
+                this._refreshCart(productId);
                 return;
             }
         }
         this.cart.push({ product: product, quantity: 1 });
-        this.renderCart();
-        this.renderProducts();
+        this._refreshCart(productId);
     },
 
     changeQty: function(productId, delta) {
@@ -123,8 +146,7 @@ window.SquigglyStore = {
                 if (this.cart[i].quantity <= 0) {
                     this.cart.splice(i, 1);
                 }
-                this.renderCart();
-                this.renderProducts();
+                this._refreshCart(productId);
                 return;
             }
         }
@@ -172,6 +194,7 @@ window.SquigglyStore = {
             var item = this.cart[i];
             var lineTotal = (item.product.price * item.quantity * 2).toFixed(2);
             html += '<div class="sq-cart-item">';
+            html += '<img class="sq-cart-photo" src="' + this._productImage(item.product.id) + '" width="34" height="34" decoding="async" alt="">';
             html += '<div class="sq-cart-item-info">';
             html += '<div class="sq-cart-item-name">' + item.product.name + '</div>';
             html += '<div class="sq-cart-item-price">\u00A7' + lineTotal + '</div>';
@@ -226,7 +249,7 @@ window.SquigglyStore = {
                                 unitPrice: item.product.price,
                                 brand: item.product.brand,
                                 giftable: true,
-                                image: null
+                                image: self._productImage(item.product.id)
                             }, item.quantity);
                         } catch (err) {
                             console.warn('[Squiggly] Could not add item:', item.product.name, err);
@@ -304,7 +327,7 @@ window.SquigglyStore = {
 // ===== AUTO-INIT =====
 (function() {
     if (typeof SQUIGGLY_PRODUCTS !== 'undefined') {
-        SquigglyStore.init();
+        SquigglyStore.init(document.currentScript?.snoogleProduct);
     } else {
         console.warn('[Squiggly] Product catalog not loaded');
     }

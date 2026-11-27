@@ -24,6 +24,7 @@ class ElxaOS {
         this.financeNotificationService = new FinanceNotificationService(this.eventBus);
         this.employmentService = new EmploymentService(this.eventBus, this.registry);
         this.installerService = new InstallerService(this.eventBus, this.fileSystem, this.windowManager, this, this.registry);
+        this.sssteamActivity = new SssteamActivity(this.eventBus, this.registry);
         this.adService = AdService;
         AdService.init(this.eventBus);
         this.musicService = new MusicService(this.eventBus);
@@ -194,7 +195,10 @@ class ElxaOS {
             const programInfo = this.installedPrograms[programId];
             if (programInfo) {
                 const game = new SimpleGame(this.windowManager, programInfo.gameData);
-                game.launch(programInfo);
+                const windowId = game.launch(programInfo);
+                if (windowId && this.windowManager.windows.has(windowId)) {
+                    this.sssteamActivity.trackLaunch(programInfo, windowId);
+                }
                 return;
             }
         }

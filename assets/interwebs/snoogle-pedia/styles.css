@@ -1,0 +1,82 @@
+.spd {
+    --ink: #242b2a;
+    --teal: #245d5a;
+    --link: #185e76;
+    --line: #cfcec4;
+    container-type: inline-size;
+    min-height: 100%;
+    padding: 0 5%;
+    background: #fcfbf6;
+    color: var(--ink);
+    font: 15px/1.55 Georgia, "Times New Roman", serif;
+    text-align: left;
+}
+.spd, .spd * { box-sizing: border-box; }
+.spd [hidden] { display: none !important; }
+.spd :is(h1,h2,h3,p,figure,dl,dd) { margin: 0; }
+.spd :is(h1,h2,h3) { color: var(--ink); font-family: Georgia, serif; font-weight: 400; line-height: 1.15; }
+.spd a { color: var(--link); text-decoration: underline; text-underline-offset: .15em; }
+.spd a:hover { color: #933e2d; }
+.spd :is(a,button,input,summary):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.spd-mast, .spd-sheet { max-width: 1000px; margin: auto; }
+.spd-mast {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 23px 0 18px; border-bottom: 3px double var(--teal);
+}
+.spd .spd-brand { display: inline-flex; align-items: center; gap: 10px; color: #233c3a; text-decoration: none; }
+.spd-brand strong { display: block; font: small-caps 34px/.98 Georgia, serif; letter-spacing: -.04em; }
+.spd-brand small { display: block; margin-top: 4px; font: 12px/1.2 Georgia, serif; letter-spacing: .035em; }
+.spd-globe {
+    position: relative; isolation: isolate; display: grid; place-items: center; overflow: hidden;
+    width: 45px; height: 45px; border: 1px solid var(--teal); border-radius: 50%;
+    color: var(--teal); background: #ecf0e6; font: italic bold 33px Georgia, serif;
+}
+.spd-globe::before, .spd-globe::after { content: ""; position: absolute; z-index: -1; inset: -2px 10px; border: 1px solid #9cae9e; border-radius: 50%; transform: rotate(23deg); }
+.spd-globe::after { inset: 12px -3px; }
+.spd form { display: flex; flex: 1 1 210px; max-width: 355px; min-width: 0; }
+.spd form input, .spd form button { height: 36px; font: 14px "Segoe UI", sans-serif; border: 1px solid #85978f; border-radius: 0; }
+.spd form input { width: 0; flex: 1; padding: 0 10px; color: var(--ink); background: #fff; }
+.spd form button { padding: 0 15px; border-color: var(--teal); background: var(--teal); color: white; cursor: pointer; }
+.spd-nav, .spd-label, .spd-foot, .spd-toc, .spd-status, .spd-index dd, .spd-reader footer { font-family: "Segoe UI", sans-serif; }
+.spd-nav { display: flex; align-items: baseline; gap: 9px; padding: 13px 0; color: #565e5a; font-size: 12px; }
+.spd-nav button { margin-left: auto; background: transparent; border: 0; padding: 3px; color: var(--link); font: inherit; cursor: pointer; text-decoration: underline; }
+.spd .spd-label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); font-weight: 700; }
+.spd-feature { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: clamp(16px,4cqw,46px); padding: 20px 0 26px; }
+.spd-feature h1 { margin: 5px 0 13px; font-size: clamp(43px,8cqw,78px); letter-spacing: -.05em; }
+.spd-feature p:not(.spd-label) { font-size: clamp(16px,2.5cqw,20px); }
+.spd-read { display: inline-block; margin-top: 13px; font-weight: bold; }
+.spd-feature img { display: block; width: 100%; height: auto; max-height: 255px; object-fit: cover; border: 1px solid #98a595; padding: 4px; background: #fff; }
+.spd-feature figcaption { text-align: right; color: #545e57; font: italic 12px/1.6 Georgia, serif; }
+.spd-index { padding: 16px 0; border-top: 2px solid var(--teal); }
+.spd-index h2 { font-size: 24px; }
+.spd-index dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin-top: 8px; }
+.spd-index dl div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.spd-index dt { font-size: 18px; }
+.spd-index dd { color: #525b55; font-size: 12px; }
+.spd-foot, .spd-reader footer { margin-top: 20px; padding: 12px 0 18px; border-top: 1px solid var(--line); font-size: 12px; color: #515a54; }
+.spd-foot span { padding: 0 5px; }
+.spd-reader { max-width: 78ch; margin: 10px auto 0; }
+.spd-reader h1 { margin: 6px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: clamp(32px,6cqw,54px); overflow-wrap: anywhere; }
+.spd-toc { background: #f1f2e9; border-left: 3px solid #779388; font-size: 13px; padding: 8px 14px; margin-bottom: 18px; }
+.spd-toc summary { cursor: pointer; font-weight: 600; color: var(--teal); }
+.spd-toc ol { margin: 7px 0 2px; padding-left: 22px; }
+.spd-content { line-height: 1.65; font-size: 16px; overflow-wrap: anywhere; }
+.spd-content p { margin: .7em 0; }
+.spd-content h2 { margin: 1.25em 0 .4em; border-bottom: 1px solid var(--line); padding-bottom: .2em; font-size: 25px; }
+.spd-content :is(h3,h4,h5,h6) { margin: 1em 0 .3em; }
+.spd-content :is(ul,ol) { padding-left: 1.65em; }
+.spd-content img { max-width: 100%; height: auto; }
+.spd-content figure { width: fit-content; margin: 1em 0; }
+.spd-content figcaption { font-size: 13px; }
+.spd-content table, .spd-content pre { display: block; max-width: 100%; overflow: auto; }
+.spd-content table { border-collapse: collapse; font-size: 14px; }
+.spd-content :is(td,th) { border: 1px solid var(--line); padding: 4px 7px; }
+.spd-content th { background: #edefe6; }
+.spd-status { padding: 10px 14px; border-left: 3px solid var(--teal); background: #eef2eb; font-size: 14px; }
+@container (max-width: 490px) {
+    .spd-mast { gap: 12px; }
+    .spd form { flex-basis: 100%; max-width: none; }
+    .spd-feature { grid-template-columns: 1fr; gap: 14px; padding-top: 8px; }
+    .spd-feature img { max-height: 175px; }
+    .spd-index dl { grid-template-columns: 1fr; }
+}

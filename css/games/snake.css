@@ -1,564 +1,208 @@
-/* =================================
-   ELXA SNAKE GAME - Unique CSS Classes
-   No conflicts with other project components
-================================= */
-
-/* Main Container */
-.elxa-snake-game-container {
-    display: flex;
-    flex-direction: column;
+/* The orchard cabinet uses the same ink, paper and apple colors as its Sssteam box art. */
+.window:has(.cs-game) > .window-content {
+    padding: 0;
+    overflow: auto;
+}
+.cs-game, .cs-game * { box-sizing: border-box; }
+.cs-game {
+    --ink: #173e2d;
+    --paper: #fff2c7;
+    --lime: #d9ec75;
+    --edge: #aaab76;
     height: 100%;
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-    font-family: 'Segoe UI', Tahoma, sans-serif;
-    color: #ffffff;
-    position: relative;
-    border-radius: 8px;
-    overflow: hidden;
+    min-height: 280px;
+    color: var(--ink);
+    background: #e7e3bd;
+    container-type: inline-size;
+    font: 14px/1.35 'Trebuchet MS', Tahoma, sans-serif;
+    user-select: none;
 }
-
-/* Subtle background animation */
-.elxa-snake-game-container::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: 
-        radial-gradient(circle at 20% 20%, rgba(74, 158, 255, 0.05) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(116, 185, 255, 0.05) 0%, transparent 50%),
-        radial-gradient(circle at 40% 60%, rgba(74, 158, 255, 0.03) 0%, transparent 50%);
-    animation: elxa-snake-subtle-shimmer 12s ease-in-out infinite;
-    pointer-events: none;
-    z-index: 0;
+.cs-game [hidden] { display: none; }
+.cs-cabinet {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(167px, 29%, 260px);
+    gap: 10px 14px;
+    padding: 14px 14px 0;
+    height: 100%;
+    min-height: 370px;
+    background: linear-gradient(110deg, #f6f0d3, #dad8af);
 }
-
-@keyframes elxa-snake-subtle-shimmer {
-    0%, 100% { opacity: 0.1; transform: scale(1); }
-    50% { opacity: 0.3; transform: scale(1.02); }
-}
-
-.elxa-snake-game-container > * {
-    position: relative;
-    z-index: 1;
-}
-
-/* =================================
-   HEADER SECTION
-================================= */
-.elxa-snake-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 20px;
-    background: linear-gradient(45deg, #1a1a2e, #16213e);
-    border-bottom: 2px solid #4a9eff;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-    flex-shrink: 0;
-}
-
-.elxa-snake-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: bold;
-    font-size: 18px;
-    background: linear-gradient(45deg, #4a9eff, #74b9ff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-.elxa-snake-stats {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.elxa-snake-stat-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 6px 12px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
-    border: 1px solid rgba(74, 158, 255, 0.4);
-    border-radius: 8px;
-    min-width: 60px;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(5px);
-}
-
-.elxa-snake-stat-item:hover {
-    border-color: #4a9eff;
-    transform: translateY(-1px);
-}
-
-.elxa-snake-stat-label {
-    font-size: 10px;
-    color: #cccccc;
-    margin-bottom: 2px;
-}
-
-.elxa-snake-score-value,
-.elxa-snake-high-score-value,
-.elxa-snake-speed-value {
-    font-size: 14px;
-    font-weight: bold;
-    color: #4a9eff;
-    text-shadow: 0 0 5px rgba(74, 158, 255, 0.3);
-    transition: all 0.3s ease;
-}
-
-.elxa-snake-score-updated {
-    animation: elxa-snake-score-glow 0.8s ease-out;
-}
-
-@keyframes elxa-snake-score-glow {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.2); filter: brightness(1.5); }
-    100% { transform: scale(1); }
-}
-
-/* =================================
-   GAME AREA
-================================= */
-.elxa-snake-game-area {
-    flex: 1;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+.cs-stage {
     min-height: 0;
-    overflow: hidden;
+    min-width: 0;
+    display: grid;
+    place-items: center;
+    container-type: size;
+    background: repeating-linear-gradient(135deg, #234633 0 2px, #284b38 2px 4px);
+    border: 4px solid #173a2a;
+    box-shadow: 1px 2px #fff8d5, inset 0 0 0 2px #63734b;
 }
-
-/* =================================
-   START SCREEN
-================================= */
-.elxa-snake-game-start-screen {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.cs-board {
+    position: relative;
+    width: calc(min(100cqw, 100cqh) - 14px);
+    aspect-ratio: 1;
+    border: 1px solid #799154;
+    box-shadow: 0 0 0 3px #173b2c;
+    background: #204b37;
+}
+.cs-board canvas {
+    display: block;
     width: 100%;
     height: 100%;
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.3), rgba(255, 255, 255, 0.05));
-    border-radius: 12px;
-    border: 2px solid rgba(74, 158, 255, 0.3);
-    backdrop-filter: blur(10px);
+    image-rendering: pixelated;
+    touch-action: none;
+    outline: none;
 }
-
-.elxa-snake-start-content {
+.cs-card {
+    position: absolute;
+    bottom: 7%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92%;
+    padding: 14px clamp(12px, 4cqw, 28px);
+    border: 2px solid #183e2d;
+    box-shadow: 3px 4px 0 #122f24, inset 0 0 0 3px var(--paper), inset 0 0 0 4px #c3ba8e;
+    background: var(--paper);
     text-align: center;
-    padding: 30px;
-    max-width: 400px;
 }
-
-.elxa-snake-start-content h3 {
-    color: #4a9eff;
-    font-size: 24px;
-    margin-bottom: 20px;
-    text-shadow: 0 0 10px rgba(74, 158, 255, 0.3);
+.cs-card h2 {
+    margin: 0;
+    font: bold clamp(22px, 7cqw, 34px)/1 Georgia, serif;
+    letter-spacing: -.045em;
+    color: var(--ink);
 }
-
-.elxa-snake-instructions {
-    margin-bottom: 25px;
-    text-align: left;
-}
-
-.elxa-snake-instructions p {
-    margin: 8px 0;
-    font-size: 14px;
-    color: #e0e0ff;
-    line-height: 1.5;
-}
-
-.elxa-snake-instructions strong {
-    color: #4a9eff;
-    font-size: 16px;
-}
-
-.elxa-snake-start-btn {
-    padding: 15px 30px;
-    background: linear-gradient(135deg, #4a9eff, #74b9ff);
-    border: 2px solid #4a9eff;
-    border-radius: 25px;
-    color: white;
-    font-size: 16px;
+.cs-card p { margin: 7px 0 12px; font-size: 13px; color: #344e37; }
+.cs-pace {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 12px;
     font-weight: bold;
+}
+.cs-pace select {
+    padding: 3px 6px;
+    border: 1px solid #607859;
+    border-radius: 3px;
+    background: #fff9df;
+    color: var(--ink);
+    font: inherit;
     cursor: pointer;
-    transition: all 0.3s ease;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
-    box-shadow: 0 4px 15px rgba(74, 158, 255, 0.3);
 }
-
-.elxa-snake-start-btn:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 25px rgba(74, 158, 255, 0.4);
-    background: linear-gradient(135deg, #74b9ff, #4a9eff);
+.cs-pace select:focus-visible { outline: 2px solid #eb7947; outline-offset: 2px; }
+.cs-game button {
+    appearance: none;
+    border: 1px solid #2d5137;
+    border-radius: 3px;
+    background: #f6efcd;
+    color: var(--ink);
+    box-shadow: 0 2px 0 #758363;
+    cursor: pointer;
+    font: bold 13px/1 'Trebuchet MS', sans-serif;
+    touch-action: manipulation;
 }
-
-.elxa-snake-start-btn:active {
-    transform: translateY(-1px);
-}
-
-/* =================================
-   CANVAS CONTAINER
-================================= */
-.elxa-snake-canvas-container {
-    position: relative;
+.cs-game button:hover:enabled { background: #e6eda3; }
+.cs-game button:active:enabled { translate: 0 1px; box-shadow: none; }
+.cs-game button:focus-visible { outline: 2px solid #eb7947; outline-offset: 2px; }
+.cs-game button:disabled { opacity: .48; cursor: default; }
+.cs-card button { padding: 8px 12px; }
+.cs-card [data-action="primary"] { background: #294e35; color: #fff4c4; box-shadow: 0 2px 0 #102f23; }
+.cs-card [data-action="primary"]:hover { background: #3b6545; }
+.cs-panel {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, #0f1419, #1a1a2e);
-    border-radius: 12px;
-    padding: 20px;
-    border: 2px solid rgba(74, 158, 255, 0.3);
-}
-
-.elxa-snake-canvas {
-    border: 3px solid #4a9eff;
-    border-radius: 8px;
-    box-shadow: 
-        0 0 20px rgba(74, 158, 255, 0.3),
-        inset 0 0 20px rgba(74, 158, 255, 0.1);
-    background: #2a2a2a;
-    transition: all 0.3s ease;
-}
-
-.elxa-snake-canvas:hover {
-    box-shadow: 
-        0 0 25px rgba(74, 158, 255, 0.4),
-        inset 0 0 25px rgba(74, 158, 255, 0.15);
-}
-
-/* Game Overlay (Pause screen) */
-.elxa-snake-game-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(10px);
-    border-radius: 12px;
-    z-index: 10;
-}
-
-.elxa-snake-overlay-content {
-    text-align: center;
-    padding: 30px;
-    background: linear-gradient(135deg, rgba(74, 158, 255, 0.2), rgba(74, 158, 255, 0.1));
-    border: 2px solid #4a9eff;
-    border-radius: 15px;
-}
-
-.elxa-snake-pause-message {
-    font-size: 28px;
-    color: #4a9eff;
-    margin-bottom: 15px;
-    text-shadow: 0 0 10px rgba(74, 158, 255, 0.3);
-    font-weight: bold;
-}
-
-.elxa-snake-resume-hint {
-    font-size: 14px;
-    color: #e0e0ff;
-    opacity: 0.9;
-}
-
-/* =================================
-   GAME OVER SCREEN
-================================= */
-.elxa-snake-game-over-screen {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.9);
-    backdrop-filter: blur(10px);
-    padding: 20px;
-    border-radius: 12px;
-}
-
-.elxa-snake-game-over-content {
-    background: linear-gradient(135deg, rgba(255, 0, 0, 0.2), rgba(255, 0, 0, 0.1));
-    border: 3px solid #ff6b6b;
-    border-radius: 20px;
-    padding: 30px;
-    text-align: center;
-    max-width: 400px;
-    animation: elxa-snake-game-over-shake 0.8s ease-out;
-}
-
-@keyframes elxa-snake-game-over-shake {
-    0% { transform: rotate(-2deg); }
-    25% { transform: rotate(2deg); }
-    50% { transform: rotate(-1deg); }
-    75% { transform: rotate(1deg); }
-    100% { transform: rotate(0deg); }
-}
-
-.elxa-snake-game-over-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-}
-
-.elxa-snake-game-over-content h3 {
-    color: #ff6b6b;
-    font-size: 24px;
-    margin-bottom: 20px;
-    text-shadow: 0 0 10px rgba(255, 107, 107, 0.3);
-}
-
-.elxa-snake-final-stats {
-    margin-bottom: 25px;
-}
-
-.elxa-snake-final-stats p {
-    margin: 8px 0;
-    font-size: 16px;
-    color: #ffffff;
-}
-
-.elxa-snake-final-score {
-    color: #4a9eff;
-    font-weight: bold;
-    font-size: 20px;
-    text-shadow: 0 0 8px rgba(74, 158, 255, 0.3);
-}
-
-.elxa-snake-score-message {
-    color: #ffff00;
-    font-weight: bold;
-    margin-top: 8px;
-    text-shadow: 0 0 8px rgba(255, 255, 0, 0.3);
-}
-
-.elxa-snake-high-score-notice {
-    background: linear-gradient(135deg, #ffd700, #ffff00);
-    color: #000;
-    padding: 10px 20px;
-    border-radius: 15px;
-    margin: 15px 0;
-    font-weight: bold;
-    font-size: 16px;
-    animation: elxa-snake-celebration-pulse 1s ease-in-out infinite;
-}
-
-@keyframes elxa-snake-celebration-pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-}
-
-.elxa-snake-game-over-actions {
-    display: flex;
+    flex-direction: column;
     gap: 12px;
+    min-width: 0;
     justify-content: center;
+}
+.cs-cover {
+    display: block;
+    width: 100%;
+    max-height: 40%;
+    object-fit: contain;
+    background: #084523;
+    border: 3px solid var(--ink);
+    box-shadow: 0 2px 0 #fff9dc;
+}
+.cs-display {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 10px 13px;
+    border: 3px double #638064;
+    background: #173d2f;
+    color: var(--paper);
+}
+.cs-display div { min-width: 0; }
+.cs-display dt, .cs-legend b {
+    font: bold 10px/1.2 'Trebuchet MS', sans-serif;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.cs-display dt { color: #d4dcb2; }
+.cs-display dd {
+    margin: 1px 0 0;
+    font: bold 18px/1.1 Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+}
+.cs-main-score { grid-column: 1 / -1; padding-bottom: 8px; margin-bottom: 7px; border-bottom: 1px dashed #607859; }
+.cs-main-score dd { color: var(--lime); font-size: 38px; line-height: 1; }
+.cs-pad {
+    display: grid;
+    grid-template: repeat(2, 27px) / repeat(3, 34px);
+    justify-content: center;
+    gap: 3px;
+    margin-block: auto;
+}
+.cs-pad button { background: #405d43; color: var(--paper); border-color: #213e2e; box-shadow: 0 2px 0 #203727; }
+.cs-pad button:hover:enabled { background: #587646; }
+.cs-pad button:disabled { opacity: .66; }
+.cs-pad [data-dir="up"] { grid-column: 2; }
+.cs-pad [data-dir="left"] { grid-column: 1; }
+.cs-switches { display: flex; gap: 6px; }
+.cs-switches button { flex: 1; padding: 7px 3px; }
+.cs-legend {
+    grid-column: 1 / -1;
+    display: flex;
     flex-wrap: wrap;
-}
-
-/* =================================
-   CONTROLS SECTION
-================================= */
-.elxa-snake-controls {
-    display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 12px 20px;
-    background: linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.3));
-    border-top: 1px solid rgba(74, 158, 255, 0.3);
-    flex-shrink: 0;
-}
-
-.elxa-snake-control-section {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
-
-.elxa-snake-game-btn {
-    padding: 8px 16px;
-    background: linear-gradient(135deg, #4a9eff, #74b9ff);
-    border: 2px solid #4a9eff;
-    border-radius: 15px;
-    color: white;
+    justify-content: center;
+    gap: 5px 18px;
+    min-height: 34px;
+    padding: 6px 0;
+    border-top: 2px solid #a2aa80;
+    color: #3e5541;
     font-size: 12px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
 }
-
-.elxa-snake-game-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(74, 158, 255, 0.4);
-    background: linear-gradient(135deg, #74b9ff, #4a9eff);
+.cs-legend b { letter-spacing: .04em; color: #224631; }
+.cs-touch-hint { display: none; }
+@media (pointer: coarse) {
+    .cs-legend > span { display: none; }
+    .cs-legend .cs-touch-hint { display: inline; }
 }
-
-.elxa-snake-game-btn:active {
-    transform: translateY(0);
-}
-
-.elxa-snake-control-hints {
-    display: flex;
-    gap: 12px;
-    font-size: 10px;
-    color: #cccccc;
-    align-items: center;
-}
-
-.elxa-snake-control-hint {
-    background: rgba(255, 255, 255, 0.1);
-    padding: 4px 8px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    white-space: nowrap;
-}
-
-/* Action Buttons (for game over, etc.) */
-.elxa-snake-action-btn {
-    padding: 12px 24px;
-    background: linear-gradient(135deg, #4a9eff, #74b9ff);
-    border: 2px solid #4a9eff;
-    border-radius: 20px;
-    color: white;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
-    min-width: 120px;
-}
-
-.elxa-snake-action-btn:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 30px rgba(74, 158, 255, 0.4);
-    background: linear-gradient(135deg, #74b9ff, #4a9eff);
-}
-
-.elxa-snake-action-btn:active {
-    transform: translateY(-1px);
-}
-
-/* =================================
-   RESPONSIVE DESIGN
-================================= */
-@media (max-width: 768px) {
-    .elxa-snake-header {
-        flex-direction: column;
-        gap: 12px;
-        padding: 12px;
-    }
-    
-    .elxa-snake-stats {
+@container (max-width: 520px) {
+    .cs-cabinet {
+        grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+        min-height: 370px;
         gap: 8px;
+        padding: 8px 8px 0;
     }
-    
-    .elxa-snake-stat-item {
-        min-width: 50px;
-        padding: 4px 8px;
+    .cs-panel {
+        grid-row: 1;
+        display: grid;
+        grid-template: auto auto / minmax(0, 1fr) minmax(0, 1.65fr);
+        gap: 5px 8px;
     }
-    
-    .elxa-snake-game-area {
-        padding: 15px;
-    }
-    
-    .elxa-snake-canvas-container {
-        padding: 15px;
-    }
-    
-    .elxa-snake-canvas {
-        max-width: calc(100vw - 80px);
-        max-height: calc(100vh - 250px);
-    }
-    
-    .elxa-snake-controls {
-        flex-direction: column;
-        gap: 12px;
-    }
-    
-    .elxa-snake-control-hints {
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-    
-    .elxa-snake-game-over-content {
-        margin: 0 10px;
-        padding: 20px;
-    }
-    
-    .elxa-snake-game-over-actions {
-        flex-direction: column;
-    }
-    
-    .elxa-snake-action-btn {
-        width: 100%;
-    }
+    .cs-cover { grid-row: 1 / 3; max-height: 98px; height: 100%; }
+    .cs-display { grid-template-columns: 1.4fr 1fr 1fr; gap: 5px; align-items: end; padding: 6px; }
+    .cs-main-score { grid-column: auto; border: 0; padding: 0; margin: 0; }
+    .cs-main-score dd { font-size: 23px; }
+    .cs-display dd { font-size: 16px; }
+    .cs-pad { display: none; }
+    .cs-legend { min-height: 27px; gap: 4px 10px; }
 }
-
-@media (max-width: 480px) {
-    .elxa-snake-game-container {
-        font-size: 14px;
-    }
-    
-    .elxa-snake-title {
-        font-size: 16px;
-    }
-    
-    .elxa-snake-canvas {
-        max-width: calc(100vw - 60px);
-        max-height: calc(100vh - 220px);
-    }
-    
-    .elxa-snake-start-content {
-        padding: 20px;
-    }
-    
-    .elxa-snake-start-content h3 {
-        font-size: 20px;
-    }
-}
-
-/* =================================
-   ACCESSIBILITY & PREFERENCES
-================================= */
-@media (prefers-reduced-motion: reduce) {
-    .elxa-snake-game-container::before,
-    .elxa-snake-score-updated,
-    .elxa-snake-high-score-notice,
-    .elxa-snake-game-over-content {
-        animation: none !important;
-    }
-    
-    * {
-        transition: none !important;
-    }
-}
-
-@media (prefers-contrast: high) {
-    .elxa-snake-game-container {
-        background: #000;
-        color: #fff;
-    }
-    
-    .elxa-snake-header,
-    .elxa-snake-controls {
-        background: #333;
-        border-color: #fff;
-    }
-    
-    .elxa-snake-canvas {
-        border-color: #fff;
-        box-shadow: none;
-    }
+@container (max-height: 270px) {
+    .cs-card { bottom: 4%; padding: 8px 12px; }
+    .cs-card p { margin: 4px 0 6px; }
 }

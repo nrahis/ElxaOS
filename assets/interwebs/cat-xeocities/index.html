@@ -1,317 +1,124 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <style>
-        /* Reset and isolate styles */
-        .whiskers-world-homepage-body {
-            background: #000080 !important;
-            color: #ff69b4 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            padding: 20px !important;
-            margin: 0 !important;
-            background-image: repeating-linear-gradient(45deg, #000080 0%, #000090 10%, #000080 20%) !important;
-            box-sizing: border-box !important;
-            min-height: 100vh !important;
-            line-height: 1.2 !important;
-            font-size: 14px !important;
-        }
-        
-        .whiskers-world-homepage-body * {
-            box-sizing: border-box !important;
-        }
-
-        .whiskers-world-homepage-container {
-            max-width: 800px !important;
-            margin: 0 auto !important;
-            background: rgba(255, 255, 255, 0.9) !important;
-            border: 5px groove #ff00ff !important;
-            padding: 20px !important;
-            position: relative !important;
-            display: block !important;
-            font-family: "Comic Sans MS", cursive !important;
-        }
-
-        .whiskers-world-homepage-header {
-            text-align: center !important;
-            animation: whiskers-world-rainbowText 3s infinite !important;
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-
-        @keyframes whiskers-world-rainbowText {
-            0% { color: #ff0000 !important; }
-            33% { color: #00ff00 !important; }
-            66% { color: #0000ff !important; }
-            100% { color: #ff0000 !important; }
-        }
-
-        .whiskers-world-homepage-title {
-            font-size: 48px !important;
-            text-shadow: 3px 3px #000 !important;
-            margin: 0 0 10px 0 !important;
-            color: #ff0000 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            font-weight: bold !important;
-            line-height: 1.1 !important;
-            padding: 0 !important;
-        }
-
-        .whiskers-world-homepage-subtitle {
-            color: #ff1493 !important;
-            font-style: italic !important;
-            border-top: 2px dashed #ff69b4 !important;
-            border-bottom: 2px dashed #ff69b4 !important;
-            border-left: none !important;
-            border-right: none !important;
-            padding: 10px !important;
-            margin: 10px 0 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            background: transparent !important;
-        }
-
-        .whiskers-world-homepage-section {
-            background: #fff !important;
-            border: 3px double #ff69b4 !important;
-            margin: 20px 0 !important;
-            padding: 15px !important;
-            font-family: "Comic Sans MS", cursive !important;
-            color: #000080 !important;
-        }
-
-        .whiskers-world-homepage-section h2 {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #000080 !important;
-            margin: 0 0 10px 0 !important;
-            padding: 0 !important;
-            font-size: 18px !important;
-            font-weight: bold !important;
-        }
-
-        .whiskers-world-homepage-section p {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #000080 !important;
-            margin: 10px 0 !important;
-            padding: 0 !important;
-            line-height: 1.4 !important;
-            font-size: 14px !important;
-        }
-
-        .whiskers-world-homepage-marquee {
-            background: #000 !important;
-            color: #0f0 !important;
-            padding: 10px !important;
-            margin: 10px 0 !important;
-            text-align: center !important;
-            font-family: "Courier New", monospace !important;
-            border: none !important;
-            font-size: 14px !important;
-        }
-
-        .whiskers-world-homepage-kitties {
-            display: grid !important;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
-            gap: 15px !important;
-            margin: 20px 0 !important;
-            padding: 0 !important;
-        }
-
-        .whiskers-world-homepage-kitty {
-            text-align: center !important;
-            border: 2px solid #ff69b4 !important;
-            padding: 10px !important;
-            background: #ffe1f4 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            color: #000080 !important;
-        }
-
-        .whiskers-world-homepage-kitty img {
-            max-width: 100% !important;
-            height: auto !important;
-            display: block !important;
-            margin: 0 auto 5px auto !important;
-        }
-
-        .whiskers-world-homepage-kitty p {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #000080 !important;
-            margin: 5px 0 0 0 !important;
-            padding: 0 !important;
-            font-size: 12px !important;
-        }
-
-        .whiskers-world-homepage-guestbook {
-            background: #eee !important;
-            border: 2px solid #000 !important;
-            padding: 10px !important;
-            margin: 20px 0 !important;
-            font-family: "Courier New", monospace !important;
-            color: #000080 !important;
-        }
-
-        .whiskers-world-homepage-guestbook h3 {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #000080 !important;
-            margin: 0 0 10px 0 !important;
-            padding: 0 !important;
-            font-size: 16px !important;
-        }
-
-        .whiskers-world-homepage-guestbook-entry {
-            border-bottom: 1px dotted #666 !important;
-            border-top: none !important;
-            border-left: none !important;
-            border-right: none !important;
-            padding: 5px 0 !important;
-            margin: 0 !important;
-            font-family: "Courier New", monospace !important;
-            color: #000080 !important;
-            font-size: 12px !important;
-        }
-
-        .whiskers-world-homepage-counter {
-            text-align: right !important;
-            font-family: "Digital", monospace !important;
-            color: #00f !important;
-            background: #000 !important;
-            display: inline-block !important;
-            padding: 3px 8px !important;
-            border: 2px inset #666 !important;
-            margin: 0 !important;
-            font-size: 12px !important;
-        }
-
-        .whiskers-world-homepage-banner {
-            text-align: center !important;
-            margin: 20px 0 !important;
-            padding: 10px !important;
-            background: #ff69b4 !important;
-            color: white !important;
-            border: 2px dashed yellow !important;
-            font-family: "Comic Sans MS", cursive !important;
-            font-size: 14px !important;
-        }
-
-        .whiskers-world-homepage-webring {
-            border: 2px solid #000 !important;
-            padding: 10px !important;
-            margin: 20px 0 !important;
-            text-align: center !important;
-            background: #f0f0f0 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            color: #000080 !important;
-        }
-
-        .whiskers-world-homepage-links {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 10px !important;
-            justify-content: center !important;
-            margin: 20px 0 !important;
-            padding: 0 !important;
-        }
-
-        .whiskers-world-homepage-link {
-            background: #ff69b4 !important;
-            color: white !important;
-            padding: 5px 10px !important;
-            text-decoration: none !important;
-            border: 2px outset #ff1493 !important;
-            margin: 0 !important;
-            display: inline-block !important;
-            font-family: "Comic Sans MS", cursive !important;
-            font-size: 12px !important;
-        }
-
-        .whiskers-world-homepage-footer {
-            text-align: center !important;
-            font-size: 12px !important;
-            color: #666 !important;
-            margin-top: 20px !important;
-            font-family: "Comic Sans MS", cursive !important;
-            padding: 0 !important;
-        }
-
-        .whiskers-world-homepage-footer p {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #666 !important;
-            margin: 5px 0 !important;
-            padding: 0 !important;
-            font-size: 12px !important;
-        }
-    </style>
+<meta charset="utf-8">
+<title>Whiskers' World</title>
+<style>
+.ww-page {
+    container-type: inline-size;
+    min-height: 100%;
+    padding: 16px 12px;
+    color: #241e43;
+    font: 15px/1.45 Verdana, sans-serif;
+    background-color: #32274f;
+    background-image: radial-gradient(#9d83bb 1px, transparent 1px);
+    background-size: 12px 12px;
+}
+.ww-page, .ww-page * { box-sizing: border-box; }
+.ww-window { max-width: 900px; margin: auto; border: 3px outset #d9cdeb; background: #f5effa; box-shadow: 5px 5px 0 #150f2e; }
+.ww-bar, .ww-foot, .ww-log summary, .ww-tag, .ww-nav { font: bold 12px/1.5 "Courier New", monospace; }
+.ww-bar { padding: 4px 10px; background: #292147; color: #fff; border-bottom: 1px solid #8d7caa; }
+.ww-hero {
+    padding: 18px clamp(15px, 4cqi, 34px);
+    color: #fff9ec;
+    background: radial-gradient(circle at 90% 20%, #8160a4 0 1.5px, transparent 2px) 0 0 / 22px 22px, #493266;
+}
+.ww-hero h1 { margin: 0; font: 900 clamp(36px, 7.5cqi, 70px)/1.07 "Arial Black", Verdana, sans-serif; letter-spacing: -.055em; color: #ffdf93; text-shadow: 3px 3px 0 #7e3b6b; }
+.ww-hero p { margin: 4px 0 0; font: italic 17px Georgia, serif; }
+.ww-nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 7px 16px; background: #e4d7ec; border-bottom: 1px solid #9986aa; }
+.ww-page a { color: #4f3376; text-underline-offset: 3px; }
+.ww-page a:focus-visible, .ww-page summary:focus-visible { outline: 2px solid #764276; outline-offset: 2px; }
+.ww-content { padding: 15px clamp(12px, 3cqi, 26px) 22px; }
+.ww-page h2 { color: #40285b; font: bold 23px/1.2 "Trebuchet MS", sans-serif; margin: 18px 0 10px; }
+.ww-letter { max-width: 76ch; margin: 0 0 12px; }
+.ww-roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.ww-id { overflow: hidden; padding: 8px; border: 1px solid #67577e; border-radius: 9px; background: #fdf7e9; box-shadow: 2px 3px 0 #bfb0ce; }
+.ww-slot { width: 30px; height: 5px; margin: 0 auto 6px; border-radius: 8px; background: #847590; box-shadow: inset 1px 1px 2px #3e334b; }
+.ww-tag { padding: 2px 6px; color: #352740; background: #e7aad2; text-transform: uppercase; letter-spacing: .09em; }
+.ww-id:nth-child(2) .ww-tag { background: #a5d2be; }
+.ww-id:nth-child(3) .ww-tag { background: #efcc80; }
+.ww-id img { display: block; width: 100%; aspect-ratio: 1.75; height: auto; object-fit: cover; }
+.ww-id h3 { font: bold 23px/1.15 "Trebuchet MS", sans-serif; margin: 8px 4px 0; color: #322343; }
+.ww-role { margin: 2px 4px 8px; font: bold 13px/1.4 "Courier New", monospace; }
+.ww-log { padding: 6px 4px 1px; border-top: 1px dashed #ac93ae; }
+.ww-log summary { color: #55316d; cursor: pointer; text-decoration: underline; }
+.ww-log p { font: 14px/1.45 Verdana, sans-serif; margin: 6px 0; }
+.ww-guest { margin-top: 21px; border: 1px solid #9383a7; background: #fffafc; }
+.ww-guest h2 { padding: 6px 10px; margin: 0; background: #e4d7ec; font-size: 18px; }
+.ww-guest p { margin: 0 10px; padding: 7px 0; font-size: 13px; }
+.ww-guest p + p { border-top: 1px dotted #bcadbf; }
+.ww-guest b { color: #63366c; }
+.ww-foot { padding: 12px; text-align: center; background: #e3d9eb; }
+.ww-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-bottom: 8px; }
+.ww-count { padding: 2px 5px; color: #b7edc9; background: #292741; letter-spacing: .12em; }
+@container (max-width: 525px) {
+    .ww-roster { grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); }
+}
+</style>
 </head>
-<body class="whiskers-world-homepage-body">
-    <div class="whiskers-world-homepage-container">
-        <div class="whiskers-world-homepage-header">
-            <h1 class="whiskers-world-homepage-title">🐱 Whiskers' World 🐱</h1>
-            <div class="whiskers-world-homepage-subtitle">~*~*~ The Purrfect Snakesian Cat Page ~*~*~</div>
+<body>
+<main class="ww-page">
+  <div class="ww-window">
+    <div class="ww-bar">KittyLuver427’s home directory</div>
+    <header class="ww-hero">
+      <h1>Whiskers’ World</h1>
+      <p>~*~ The Purrfect Snakesian Cat Page ~*~</p>
+    </header>
+    <nav class="ww-nav" aria-label="Whiskers’ World homepage">
+      <a href="#ww-roster">Meet my kitties</a><a href="#ww-visitors">Guestbook</a><a href="#ww-ring">Webring</a>
+    </nav>
+    <div class="ww-content">
+      <p class="ww-letter">Hiii! I'm Marina Scales (yes, like snake scales!). I'm the Professional Cat Integration Specialist at Snake-E Corp. That means I keep the office cats happy and well-fed. Mr. Snake-E is actually a huge cat lover. He has a staff badge, so I made the cats some too!</p>
+      <section id="ww-roster">
+        <h2>Cat Division staff badges</h2>
+        <div class="ww-roster">
+          <article class="ww-id">
+            <div class="ww-slot" aria-hidden="true"></div>
+            <div class="ww-tag">Motor pool</div>
+            <img src="./assets/interwebs/cat-xeocities/images/denali.png" width="512" height="288" alt="Denali Jr., a brown tabby lounging on the painted line of a parking space">
+            <h3>Denali Jr.</h3><p class="ww-role">Parking supervisor</p>
+            <details class="ww-log"><summary>Marina’s incident report</summary>
+              <p>Named after Mr. Snake-E’s car! On Monday somebody called, “Who left Denali in my spot?” I went down with the spare keys. I should have brought the treats.</p>
+            </details>
+          </article>
+          <article class="ww-id">
+            <div class="ww-slot" aria-hidden="true"></div>
+            <div class="ww-tag">Tech support</div>
+            <img src="./assets/interwebs/cat-xeocities/images/binary.png" width="512" height="288" alt="Binary, a black cat resting her paws across a beige computer keyboard">
+            <h3>Binary</h3><p class="ww-role">Keyboard tester</p>
+            <details class="ww-log"><summary>Marina’s incident report</summary>
+              <p>She's a computer cat! She sent payroll a message that just said “;;;;;;;;;;;;;;;;”. They wrote back to ask how many hours that was.</p>
+            </details>
+          </article>
+          <article class="ww-id">
+            <div class="ww-slot" aria-hidden="true"></div>
+            <div class="ww-tag">Reception</div>
+            <img src="./assets/interwebs/cat-xeocities/images/pixel.png" width="512" height="288" alt="Pixel, a ginger kitten curled up on the open visitor ledger beside the reception bell">
+            <h3>Pixel</h3><p class="ww-role">Visitor check-in</p>
+            <details class="ww-log"><summary>Marina’s incident report</summary>
+              <p>Remy's favorite! He waited twenty minutes to sign in because Pixel fell asleep on the visitor book. He says he was only nine minutes late before that.</p>
+            </details>
+          </article>
         </div>
-
-        <div class="whiskers-world-homepage-marquee">
-            ⭐ Welcome to my homepage! I'm KittyLuver427 from Snakesia! ⭐
-        </div>
-
-        <div class="whiskers-world-homepage-banner">
-            💖 Proud employee of Snake-E Corp's Cat Division! 💖
-        </div>
-
-        <div class="whiskers-world-homepage-section">
-            <h2>🌟 About Me 🌟</h2>
-            <p>Hiii! I'm Marina Scales (yes, like snake scales XD). I work at Snake-E Corp as a Professional Cat Integration Specialist! 
-            That means I help make sure all the office cats are happy and well-fed. Mr. Snake-E is actually a huge cat lover 
-            (bet you didn't know that!).</p>
-        </div>
-
-        <div class="whiskers-world-homepage-section">
-            <h2>👑 Meet My Kitties! 👑</h2>
-            <div class="whiskers-world-homepage-kitties">
-                <div class="whiskers-world-homepage-kitty">
-                    <img src="./assets/interwebs/cat-xeocities/images/denali.png" alt="Denali Jr. the cat" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='Denali Jr.<br>(Image not found)'">
-                    <p>Denali Jr.<br>(Named after Mr. Snake-E's car!)</p>
-                </div>
-                <div class="whiskers-world-homepage-kitty">
-                    <img src="./assets/interwebs/cat-xeocities/images/binary.png" alt="Binary the cat" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='Binary<br>(Image not found)'">
-                    <p>Binary<br>(She's a computer cat!)</p>
-                </div>
-                <div class="whiskers-world-homepage-kitty">
-                    <img src="./assets/interwebs/cat-xeocities/images/pixel.png" alt="Pixel the cat" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='Pixel<br>(Image not found)'">
-                    <p>Pixel<br>(Remy's favorite!)</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="whiskers-world-homepage-guestbook">
-            <h3>📝 Recent Guestbook Entries 📝</h3>
-            <div class="whiskers-world-homepage-guestbook-entry">
-                "Cute cats! Love the Snakesian Fold breed!" - Mrs_Snake_E
-            </div>
-            <div class="whiskers-world-homepage-guestbook-entry">
-                "Binary looks just like my cat from ElxaOS 95!" - RemyVexin
-            </div>
-            <div class="whiskers-world-homepage-guestbook-entry">
-                "Great job with the office cats!" - Snake_E_CEO
-            </div>
-        </div>
-
-        <div class="whiskers-world-homepage-webring">
-            🌐 Proud member of the Snakesian Xeocities Webring! 🌐
-            <div class="whiskers-world-homepage-links">
-                <a href="ms-xeocities.ex" class="whiskers-world-homepage-link">← Previous</a>
-                <a href="javascript:void(0)" class="whiskers-world-homepage-link">Random</a>
-                <a href="nr-xeocities.ex" class="whiskers-world-homepage-link">Next →</a>
-            </div>
-        </div>
-
-        <div style="text-align: center;">
-            <span class="whiskers-world-homepage-counter">Visitors: 13,337</span>
-        </div>
-
-        <div class="whiskers-world-homepage-footer">
-            <p>Made with 💖 using ElxaOS Notepad</p>
-            <p>Last updated: Snakesian Date 13/13/2025</p>
-            <p>Best viewed in Snoogle Browser at 800x600</p>
-            <p>Contact me on SnakeBook @KittyLuver427</p>
-        </div>
+      </section>
+      <section id="ww-visitors" class="ww-guest">
+        <h2>Recent guestbook entries</h2>
+        <p><b>Mrs_Snake_E</b> &nbsp; Cute cats! Love the Snakesian Fold breed!</p>
+        <p><b>RemyVexin</b> &nbsp; Binary looks just like my cat from ElxaOS 95!</p>
+        <p><b>Snake_E_CEO</b> &nbsp; Great job with the office cats!</p>
+      </section>
     </div>
+    <footer class="ww-foot" id="ww-ring">
+      Snakesian Xeocities Webring
+      <nav aria-label="Snakesian Xeocities Webring">
+        <a href="ms-xeocities.ex">← Mrs. Snake-E’s Corner</a>
+        <a href="chi-corner-xeocities.ex">Chi-Chi’s Chihuahua Corner</a>
+        <a href="nr-xeocities.ex">Chemistry Corner →</a>
+      </nav>
+      Visitors <span class="ww-count">13,337</span> · SnakeBook @KittyLuver427<br>
+      Made with love in ElxaOS Notepad · Best viewed in Snoogle at 800×600
+    </footer>
+  </div>
+</main>
 </body>
 </html>

@@ -56,8 +56,8 @@
         return '<span class="mdi mdi-' + name + '"></span>';
     }
 
-    function getImagePath(filename) {
-        return './assets/interwebs/fashionco/images/' + filename;
+    function getImagePath(filename, subfolder = '') {
+        return './assets/interwebs/fashionco/images/' + subfolder + filename;
     }
 
     function getCartCount() {
@@ -97,7 +97,7 @@
             var hero = p.variants[0];
             var variantCount = p.variants.length;
             html += '<div class="fc-card" data-action="open-detail" data-product="' + p.id + '">';
-            html += '<img class="fc-card-image" src="' + getImagePath(hero.image) + '" alt="' + p.name + '" loading="lazy">';
+            html += '<img class="fc-card-image" src="' + getImagePath(hero.image, 'cards/') + '" alt="' + p.name + '" loading="lazy">';
             html += '<div class="fc-card-info">';
             html += '<p class="fc-card-name">' + p.name + '</p>';
             html += '<p class="fc-card-price">' + snakes(p.price) + '</p>';
@@ -157,7 +157,7 @@
             var v = selectedProduct.variants[i];
             var activeClass = (i === selectedVariantIndex) ? ' active' : '';
             thumbsHtml += '<div class="fc-variant-thumb' + activeClass + '" data-action="select-variant" data-index="' + i + '">';
-            thumbsHtml += '<img src="' + getImagePath(v.image) + '" alt="' + v.color + '" loading="lazy">';
+            thumbsHtml += '<img src="' + getImagePath(v.image, 'swatches/') + '" alt="' + v.color + '" loading="lazy">';
             thumbsHtml += '</div>';
         }
         document.getElementById('fc-variant-thumbs').innerHTML = thumbsHtml;
@@ -285,7 +285,7 @@
         for (var i = 0; i < cart.length; i++) {
             var item = cart[i];
             html += '<div class="fc-cart-item">';
-            html += '<img class="fc-cart-item-img" src="' + getImagePath(item.image) + '" alt="">';
+            html += '<img class="fc-cart-item-img" src="' + getImagePath(item.image, 'swatches/') + '" alt="">';
             html += '<div class="fc-cart-item-info">';
             html += '<div class="fc-cart-item-name">' + item.name + '</div>';
             html += '<div class="fc-cart-item-color">' + item.color + '</div>';
@@ -331,6 +331,7 @@
                             elxaOS.inventoryService.addItems(item.variantId, {
                                 name: item.name + ' (' + item.color + ')',
                                 subcategory: 'fashion',
+                                image: getImagePath(item.image),
                                 unitPrice: item.price,
                                 giftable: item.giftable,
                                 metadata: item.metadata
@@ -556,6 +557,7 @@
     // ==========================================
 
     renderGrid();
+    if (document.currentScript?.snoogleProduct) openDetail(document.currentScript.snoogleProduct);
     console.log('🐍 Scales & Tails Fashion Co. loaded — ' + FASHION_PRODUCTS.length + ' products, ' +
         FASHION_PRODUCTS.reduce(function(sum, p) { return sum + p.variants.length; }, 0) + ' variants');
 

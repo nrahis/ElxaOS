@@ -1252,18 +1252,15 @@ class WidgetService {
         return null;
     }
 
-    _musicArtHtml(album, cssClass) {
+    _musicArtHtml(album, cssClass, size) {
         if (!album) {
             return '<div class="' + cssClass + ' music-widget-art-empty">' +
                 '<span class="mdi mdi-music-note"></span>' +
             '</div>';
         }
-        const coverPath = './assets/music/' + album.folder + '/cover.png';
         return '<div class="' + cssClass + '" style="background:' + album.heroColor + ';position:relative;overflow:hidden">' +
             '<span class="mdi ' + album.icon + '"></span>' +
-            '<img src="' + coverPath + '" ' +
-                'onerror="this.style.display=\'none\'" ' +
-                'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit">' +
+            snakeTunesCoverImage(album, size) +
         '</div>';
     }
 
@@ -1445,7 +1442,7 @@ class WidgetService {
 
         return '<div class="' + rootCls + '" id="' + instanceId + '-mw">' +
             '<div class="music-widget-row">' +
-                this._musicArtHtml(album, 'music-widget-art-medium') +
+                this._musicArtHtml(album, 'music-widget-art-medium', 96) +
                 '<div class="music-widget-info">' +
                     '<div class="music-widget-title">' + this._escMusic(snap.track.title) + '</div>' +
                     '<div class="music-widget-artist">' + this._escMusic(album ? album.artist : '') + '</div>' +
@@ -1468,7 +1465,7 @@ class WidgetService {
             : '';
 
         return '<div class="music-widget music-widget-large" id="' + instanceId + '-mw">' +
-            this._musicArtHtml(album, 'music-widget-art-large') +
+            this._musicArtHtml(album, 'music-widget-art-large', 384) +
             '<div class="music-widget-info music-widget-info-center">' +
                 '<div class="music-widget-title">' + this._escMusic(snap.track.title) + '</div>' +
                 '<div class="music-widget-artist">' + this._escMusic(album ? album.artist : '') + '</div>' +

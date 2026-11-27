@@ -160,10 +160,10 @@ const ELXAOS_DEFAULT_FILES = [
         name: 'Target Game.abby',
         content: JSON.stringify({
             id: 'target_game',
-            name: 'Target Game',
-            description: 'A fun clicking game where you try to hit as many targets as possible!',
+            name: 'Target Practice',
+            description: 'Pop boardwalk bullseyes and chase a personal best in 30 seconds.',
             icon: ElxaIcons.renderAction('install'),
-            version: '1.0',
+            version: '2.0',
             author: 'ElxaOS Games',
             gameData: { type: 'target_game', difficulty: 'normal' }
         })

@@ -13,6 +13,55 @@ class SodaSplitScene {
         this.sky.width = canvas.width;
         this.sky.height = canvas.height;
         this.sprites = new Map();
+        this.capSprite = this.makeCap();
+        this.hazards = new Map();
+    }
+
+    makeCap() {
+        const sprite = document.createElement('canvas');
+        sprite.width = sprite.height = 80;
+        const c = sprite.getContext('2d');
+        c.translate(40, 40);
+        c.beginPath();
+        for (let i = 0; i < 32; i++) {
+            const a = Math.PI * i / 16, r = i % 2 ? 30 : 36;
+            const x = Math.cos(a) * r, y = Math.sin(a) * r;
+            if (i === 0) c.moveTo(x, y);
+            else c.lineTo(x, y);
+        }
+        c.closePath();
+        c.lineJoin = 'round'; c.lineWidth = 3;
+        c.fillStyle = '#ffc74e'; c.fill();
+        c.strokeStyle = '#793f32'; c.stroke();
+        c.beginPath(); c.arc(0, 0, 24, 0, Math.PI * 2);
+        c.fillStyle = '#fff3a5'; c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(6, -19); c.lineTo(-13, 3); c.lineTo(-2, 3);
+        c.lineTo(-6, 18); c.lineTo(14, -5); c.lineTo(3, -5); c.closePath();
+        c.fillStyle = '#ac4b2c'; c.fill();
+        return sprite;
+    }
+
+    bottleCap(lane, z) {
+        const c = this.ctx, p = this.point(lane, z);
+        const size = 58 * p.scale;
+        c.fillStyle = '#7e522d40'; c.beginPath();
+        c.ellipse(p.x, p.y, size * .35, size * .10, 0, 0, Math.PI * 2); c.fill();
+        c.drawImage(this.capSprite, p.x - size / 2, p.y - size * 1.13, size, size);
+    }
+
+    fizzTrail(lane, distance) {
+        const c = this.ctx, p = this.point(lane, 0);
+        const phase = this.reducedMotion.matches ? 0 : distance * 2;
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+            const t = (i / 10 + phase) - Math.floor(i / 10 + phase);
+            const x = p.x + (i % 2 ? 1 : -1) * (10 + t * 35);
+            const y = p.y + 60 * t;
+            const r = 2 + (1 - t) * 5;
+            c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2);
+        }
+        c.fillStyle = '#ffdd65'; c.fill();
+        c.lineWidth = 1.5; c.strokeStyle = '#bc7839'; c.stroke();
     }
 
     setSky(stage) {
@@ -21,6 +70,9 @@ class SodaSplitScene {
             ['#ffd4b7', '#fff1ce', '#fbacae', '#e67e91', '#dd647f'],
             ['#c1ead2', '#fff4be', '#d0df8e', '#a8c67a', '#79b196'],
             ['#c8d8ff', '#ffe2e9', '#b5b1ec', '#958cc7', '#777ab7'],
+            ['#ffc68c', '#ffebaa', '#e6a05e', '#c4774d', '#974f38'],
+            ['#a4e5ec', '#effff1', '#a8d7d5', '#81becb', '#e4fff4'],
+            ['#ffa8a4', '#ffe2bd', '#cb888d', '#a26478', '#854857'],
             ['#b1b8fc', '#ffeedb', '#e0abdf', '#a58ccc', '#766eb1']
         ];
         const [top, bottom, far, near, sprinkles] = skies[stage];
@@ -40,6 +92,27 @@ class SodaSplitScene {
             c.lineTo(810,446); c.closePath(); c.fill();
         };
         hills(156,far,[[60,40,135,136],[230,57,299,139],[384,88,452,141],[550,51,628,130],[750,45,815,140]]);
+        // Course landmarks are baked into the sky once per selection.
+        if (stage === 3) {
+            for (const [x, y, w] of [[22,91,113],[119,114,83],[554,103,122],[687,77,70]]) {
+                c.fillStyle = '#b56946'; c.beginPath(); c.moveTo(x-15,168);
+                c.lineTo(x+8,y+8); c.lineTo(x+12,y); c.lineTo(x+w-12,y);
+                c.lineTo(x+w,y+33); c.lineTo(x+w+12,168); c.fill();
+                c.fillStyle = '#edab6b'; c.fillRect(x+12,y,w-24,7);
+            }
+        } else if (stage === 4) {
+            for (const [x,y,w] of [[78,42,115],[191,76,90],[570,58,125],[719,32,110]]) {
+                c.fillStyle = '#69a8bd'; c.beginPath(); c.moveTo(x-w,174); c.lineTo(x,y); c.lineTo(x+w,174); c.fill();
+                c.fillStyle = '#edfff8'; c.beginPath(); c.moveTo(x-w*.4,y+(174-y)*.4); c.lineTo(x,y);
+                c.lineTo(x+w*.4,y+(174-y)*.4); c.lineTo(x+6,y+24); c.lineTo(x-10,y+32); c.fill();
+            }
+        } else if (stage === 5) {
+            for (const [x,y] of [[18,91],[109,102],[590,88],[681,108]]) {
+                c.fillStyle = '#94566c'; c.fillRect(x,y,66,76); c.fillRect(x+11,y-34,12,34);
+                c.fillStyle = '#6e465f'; c.fillRect(x+8,y-35,18,5); c.fillRect(x-3,y,72,6);
+                c.fillStyle = '#ffe4a2'; for (let i=0;i<4;i++) c.fillRect(x+7+i*14,y+14,8,12);
+            }
+        }
         hills(189,near,[[55,74,130,166],[229,126,312,163],[427,123,530,167],[644,74,718,155],[771,108,814,150]]);
         c.lineWidth = 3; c.lineCap = 'round';
         for (let i=0;i<68;i++) {
@@ -99,18 +172,19 @@ class SodaSplitScene {
         this.sprites.set(power,img); return img;
     }
 
-    jelly(lane,z,power,size,pulse=0,squash=0) {
+    jelly(lane,z,power,size,pulse=0,squash=0,lift=0) {
         const c=this.ctx, p=this.point(lane,z), w=size*p.scale;
         c.fillStyle='#79587038'; c.beginPath(); c.ellipse(p.x,p.y,w*.55,w*.13,0,0,Math.PI*2); c.fill();
         if (this.reducedMotion.matches) squash = 0;
         else squash += Math.sin(pulse*Math.PI*2)*pulse*.13;
         const h=w*(1-squash);
-        c.drawImage(this.cube(power),p.x-w*(1+squash)/2,p.y-h+3*p.scale,w*(1+squash),h);
+        c.drawImage(this.cube(power),p.x-w*(1+squash)/2,p.y-h+3*p.scale-lift,w*(1+squash),h);
     }
 
     playerJelly(lane, power, size, game) {
+        const lift = game.course.jump ? game.jumpHeight() * (this.reducedMotion.matches ? 48 : 86) : 0;
         if (!game.mergeTime || this.reducedMotion.matches) {
-            this.jelly(lane, 0, power, size, game.bounce);
+            this.jelly(lane, 0, power, size, game.bounce, 0, lift);
             return;
         }
         const elapsed = 0.42 - game.mergeTime;
@@ -119,12 +193,12 @@ class SodaSplitScene {
             const t = elapsed / 0.14;
             const gap = size / 151 * 0.33 * (1 - t);
             const small = size * (0.74 + 0.08 * t);
-            this.jelly(lane - gap, 0, power - 1, small, 0, 0.16 * t);
+            this.jelly(lane - gap, 0, power - 1, small, 0, 0.16 * t, lift);
             this.jelly(lane + gap, 0, power - 1, small, 0, 0.16 * t);
         } else {
             const t = (elapsed - 0.14) / 0.28;
             const squash = 0.28 * Math.cos(t * Math.PI * 2) * (1 - t) ** 2;
-            this.jelly(lane, 0, power, size, 0, squash);
+            this.jelly(lane, 0, power, size, 0, squash, lift);
         }
     }
 
@@ -139,11 +213,82 @@ class SodaSplitScene {
         c.restore(); c.strokeStyle='#713f53'; c.lineWidth=3;c.beginPath();c.roundRect(-46,-51,92,40,6);c.stroke();c.restore();
     }
 
+    hazardSprite(kind) {
+        if (this.hazards.has(kind)) return this.hazards.get(kind);
+        const img = document.createElement('canvas');
+        img.width = 120; img.height = 100;
+        const c = img.getContext('2d');
+        c.translate(60,85);
+        c.lineWidth = 3; c.lineJoin = 'round';
+        const oval = (x,y,rx,ry,fill,stroke) => {
+            c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+            c.fillStyle = fill; c.fill();
+            if (stroke) { c.strokeStyle = stroke; c.stroke(); }
+        };
+        if (kind === 'ice') {
+            oval(0,0,46,9,'#548b9d66');
+            for (const [x,h,w] of [[-24,40,18],[21,47,20],[0,70,24]]) {
+                c.beginPath(); c.moveTo(x-w,-3); c.lineTo(x+4,-h); c.lineTo(x+w,-3);
+                c.closePath(); c.fillStyle='#cbfff7'; c.fill(); c.strokeStyle='#366a82'; c.stroke();
+                c.beginPath(); c.moveTo(x+4,-h+6); c.lineTo(x+w-3,-4); c.lineTo(x+3,-6);
+                c.fillStyle='#69bbcf'; c.fill();
+            }
+        } else if (kind === 'vent') {
+            oval(0,0,55,12,'#b3663f','#713e34');
+            oval(0,-4,48,8,'#753f34');
+            for (const [x,h,r] of [[-22,24,12],[0,42,15],[22,30,10]]) {
+                oval(x,-h/2-5,r,h/2+1,'#ffb646');
+                oval(x-3,-h-14,5,6,'#ffdc77','#aa622c');
+                oval(x-2,-h/2-8,3,h/3,'#fff0a4');
+            }
+        } else {
+            oval(0,-1,51,13,'#814558','#57374b');
+            oval(0,-8,48,14,'#d24b65','#67344c');
+            oval(0,-10,36,9,'#ffac9d');
+            c.fillStyle='#6e344a'; c.font='bold 15px Trebuchet MS, sans-serif';
+            c.textAlign='center'; c.fillText(kind === 'plate1' ? '1' : '2',0,-5);
+        }
+        this.hazards.set(kind,img);
+        return img;
+    }
+
+    hazard(kind,lane,z) {
+        const p = this.point(lane,z), s = p.scale;
+        this.ctx.drawImage(this.hazardSprite(kind), p.x-60*s, p.y-85*s, 120*s, 100*s);
+    }
+
+    plates(split,z,kind) {
+        if (z < -.2) return;
+        if (split) { this.hazard(kind,-1,z); this.hazard(kind,1,z); }
+        else this.hazard(kind,0,z);
+    }
+
+    drawObstacle(obstacle,z,engaged) {
+        const entry = z - SodaSplit.entryLead;
+        if (obstacle.family === 'jump') {
+            this.strip(-1.55,1.55,z-.07,z+.06,'#945132');
+            for (let lane=-1;lane<=1;lane++) this.hazard('vent',lane,z);
+            for (let i=0;i<3;i++) this.strip(-1.55,1.55,entry+i*.09,entry+i*.09+.045,'#e8ad32');
+        } else if (obstacle.family === 'ice') {
+            this.strip(-1.56,1.56,entry,z+.06,'#aedfe7');
+            this.strip(-1.56,1.56,entry,entry+.035,'#478397');
+            for (const lane of [-1,0,1]) {
+                if ((lane !== 0) === obstacle.split) this.strip(lane-.035,lane+.035,entry,z,'#fff');
+                else this.hazard('ice',lane,z);
+            }
+        } else {
+            const light = engaged ? '#ffb83d' : '#914d5f';
+            this.strip(-1.5,-1.44,entry,z,light); this.strip(1.44,1.5,entry,z,light);
+            this.plates(obstacle.split,z,'plate2');
+            this.plates(!obstacle.split,entry,'plate1');
+        }
+    }
+
     draw(game) {
         const c=this.ctx, {rows}=game.course;
         c.drawImage(this.sky,0,0);
-        this.strip(-1.72,1.72,-.22,80,'#ec6582');
-        this.strip(-1.60,1.60,-.22,80,'#fff5d6');
+        this.strip(-1.72,1.72,-.22,80,game.rush ? '#df922a' : '#ec6582');
+        this.strip(-1.60,1.60,-.22,80,game.rush ? '#ffe6a0' : '#fff5d6');
         this.strip(-.51,-.49,-.22,80,'#ead9bd'); this.strip(.49,.51,-.22,80,'#ead9bd');
         const scroll = game.distance * 4;
         for (let i=0;i<=32;i++) {
@@ -169,7 +314,14 @@ class SodaSplitScene {
             if(kind==='one') this.jelly(0,z,power,84);
             else if(kind==='pair') {this.jelly(-1,z,power-1,68);this.jelly(1,z,power-1,68);}
             else if(kind==='fork') this.barrier(0,z);
-            else {this.barrier(-1,z);this.barrier(1,z);}
+            else if(kind==='narrow') {this.barrier(-1,z);this.barrier(1,z);}
+            else this.drawObstacle(SodaSplit.obstacles[kind],z,i === 0 && game.entered && game.state !== 'retry');
+            const lane = game.capLane(game.row + i);
+            if (lane != null && (i > 0 || !game.capPassed)) this.bottleCap(lane, z - .5);
+        }
+        if (game.rush) {
+            this.fizzTrail(-game.spread, game.distance);
+            if (game.spread > .08) this.fizzTrail(game.spread, game.distance);
         }
         if(game.split || game.spread>.08) {
             const size=96-20*game.spread;

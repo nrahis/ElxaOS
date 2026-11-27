@@ -1,309 +1,92 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <style>
-        /* Reset and isolate styles */
-        .chi-corner-homepage-body {
-            background: #ff9966 !important;
-            color: #663300 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            padding: 20px !important;
-            margin: 0 !important;
-            background-image: repeating-linear-gradient(45deg, #ff9966 0%, #ffcc99 10%, #ff9966 20%) !important;
-            box-sizing: border-box !important;
-            min-height: 100vh !important;
-            line-height: 1.2 !important;
-            font-size: 14px !important;
-        }
-        
-        .chi-corner-homepage-body * {
-            box-sizing: border-box !important;
-        }
-
-        .chi-corner-homepage-container {
-            max-width: 800px !important;
-            margin: 0 auto !important;
-            background: rgba(255, 255, 255, 0.9) !important;
-            border: 5px ridge #cc6600 !important;
-            padding: 20px !important;
-            position: relative !important;
-            display: block !important;
-            font-family: "Comic Sans MS", cursive !important;
-        }
-
-        .chi-corner-homepage-header {
-            text-align: center !important;
-            animation: chi-corner-wobble 2s infinite !important;
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-
-        @keyframes chi-corner-wobble {
-            0% { transform: rotate(0deg) !important; }
-            25% { transform: rotate(-2deg) !important; }
-            75% { transform: rotate(2deg) !important; }
-            100% { transform: rotate(0deg) !important; }
-        }
-
-        .chi-corner-homepage-title {
-            font-size: 48px !important;
-            text-shadow: 2px 2px #ffcc99 !important;
-            margin: 0 0 10px 0 !important;
-            color: #cc3300 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            font-weight: bold !important;
-            line-height: 1.1 !important;
-            padding: 0 !important;
-        }
-
-        .chi-corner-homepage-subtitle {
-            color: #994c00 !important;
-            font-style: italic !important;
-            border-top: 2px dotted #cc6600 !important;
-            border-bottom: 2px dotted #cc6600 !important;
-            border-left: none !important;
-            border-right: none !important;
-            padding: 10px !important;
-            margin: 10px 0 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            background: transparent !important;
-        }
-
-        .chi-corner-homepage-section {
-            background: #fff9f2 !important;
-            border: 3px double #cc6600 !important;
-            margin: 20px 0 !important;
-            padding: 15px !important;
-            font-family: "Comic Sans MS", cursive !important;
-            color: #663300 !important;
-        }
-
-        .chi-corner-homepage-section h2 {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #663300 !important;
-            margin: 0 0 10px 0 !important;
-            padding: 0 !important;
-            font-size: 18px !important;
-            font-weight: bold !important;
-        }
-
-        .chi-corner-homepage-section p {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #663300 !important;
-            margin: 10px 0 !important;
-            padding: 0 !important;
-            line-height: 1.4 !important;
-            font-size: 14px !important;
-        }
-
-        .chi-corner-homepage-marquee {
-            background: #663300 !important;
-            color: #ffcc99 !important;
-            padding: 10px !important;
-            margin: 10px 0 !important;
-            text-align: center !important;
-            font-family: "Courier New", monospace !important;
-            border: none !important;
-            font-size: 14px !important;
-        }
-
-        .chi-corner-homepage-puppies {
-            display: grid !important;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
-            gap: 15px !important;
-            margin: 20px 0 !important;
-            padding: 0 !important;
-        }
-
-        .chi-corner-homepage-puppy {
-            text-align: center !important;
-            border: 2px solid #cc6600 !important;
-            padding: 10px !important;
-            background: #fff5e6 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            color: #663300 !important;
-        }
-
-        .chi-corner-homepage-puppy img {
-            max-width: 100% !important;
-            height: auto !important;
-            display: block !important;
-            margin: 0 auto 5px auto !important;
-        }
-
-        .chi-corner-homepage-puppy p {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #663300 !important;
-            margin: 5px 0 0 0 !important;
-            padding: 0 !important;
-            font-size: 12px !important;
-        }
-
-        .chi-corner-homepage-guestbook {
-            background: #fff5e6 !important;
-            border: 2px solid #663300 !important;
-            padding: 10px !important;
-            margin: 20px 0 !important;
-            font-family: "Courier New", monospace !important;
-            color: #663300 !important;
-        }
-
-        .chi-corner-homepage-guestbook h3 {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #663300 !important;
-            margin: 0 0 10px 0 !important;
-            padding: 0 !important;
-            font-size: 16px !important;
-        }
-
-        .chi-corner-homepage-guestbook-entry {
-            border-bottom: 1px dotted #994c00 !important;
-            border-top: none !important;
-            border-left: none !important;
-            border-right: none !important;
-            padding: 5px 0 !important;
-            margin: 0 !important;
-            font-family: "Courier New", monospace !important;
-            color: #663300 !important;
-            font-size: 12px !important;
-        }
-
-        .chi-corner-homepage-counter {
-            text-align: right !important;
-            font-family: "Digital", monospace !important;
-            color: #cc3300 !important;
-            background: #fff5e6 !important;
-            display: inline-block !important;
-            padding: 3px 8px !important;
-            border: 2px inset #cc6600 !important;
-            margin: 0 !important;
-            font-size: 12px !important;
-        }
-
-        .chi-corner-homepage-banner {
-            text-align: center !important;
-            margin: 20px 0 !important;
-            padding: 10px !important;
-            background: #cc6600 !important;
-            color: white !important;
-            border: 2px dashed #ffcc99 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            font-size: 14px !important;
-        }
-
-        .chi-corner-homepage-webring {
-            border: 2px solid #663300 !important;
-            padding: 10px !important;
-            margin: 20px 0 !important;
-            text-align: center !important;
-            background: #fff5e6 !important;
-            font-family: "Comic Sans MS", cursive !important;
-            color: #663300 !important;
-        }
-
-        .chi-corner-homepage-link {
-            background: #cc6600 !important;
-            color: white !important;
-            padding: 5px 10px !important;
-            text-decoration: none !important;
-            border: 2px outset #994c00 !important;
-            margin: 0 5px !important;
-            display: inline-block !important;
-            font-family: "Comic Sans MS", cursive !important;
-            font-size: 12px !important;
-        }
-
-        .chi-corner-homepage-footer {
-            text-align: center !important;
-            font-size: 12px !important;
-            color: #994c00 !important;
-            margin-top: 20px !important;
-            font-family: "Comic Sans MS", cursive !important;
-            padding: 0 !important;
-        }
-
-        .chi-corner-homepage-footer p {
-            font-family: "Comic Sans MS", cursive !important;
-            color: #994c00 !important;
-            margin: 5px 0 !important;
-            padding: 0 !important;
-            font-size: 12px !important;
-        }
-    </style>
+<meta charset="utf-8">
+<title>Chi-Chi’s Chihuahua Corner</title>
+<style>
+.chi-page { container-type: inline-size; min-height: 100%; }
+.chi-page, .chi-page * { box-sizing: border-box; }
+.chi-page figure { margin: 0; }
+.chi-page img { display: block; width: 100%; height: auto; }
+.chi-page a { text-underline-offset: 3px; }
+.chi-page :is(a, input, button, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.chi-book form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 12px; }
+.chi-book label { display: grid; flex: 1 1 115px; gap: 3px; font-size: 13px; }
+.chi-book label:nth-child(2) { flex-grow: 3; }
+.chi-book input, .chi-book button { min-width: 0; max-width: 100%; font: inherit; padding: 6px 8px; border: 1px solid currentColor; }
+.chi-book button { cursor: pointer; }
+.chi-book [data-notes] { overflow-wrap: anywhere; }
+.chi-book output { display: block; font-size: 13px; }
+.chi-page {
+    padding: 15px 12px;
+    color: #513540;
+    font: 16px/1.48 Georgia, serif;
+    background: repeating-linear-gradient(110deg, #b87f85 0 2px, #d8adb0 2px 8px, #ecd0c6 8px 10px);
+}
+.chi-album { max-width: 850px; margin: auto; padding: clamp(14px, 4cqi, 34px); border: 1px solid #9c6e66; background: #fff5e1; box-shadow: 4px 4px 0 #805254; }
+.chi-head { border-top: 1px dashed #a16f72; border-bottom: 3px double #af7376; text-align: center; padding: 12px 0; }
+.chi-head small, .chi-foot, .chi-nav { font: bold 12px/1.55 Verdana, sans-serif; }
+.chi-head small { letter-spacing: .11em; color: #73505d; }
+.chi-page h1 { color: #8d3a4d; margin: 4px 0; font: italic bold clamp(35px, 6.7cqi, 63px)/1.02 Georgia, serif; }
+.chi-head p { margin: 3px 0; font-style: italic; }
+.chi-nav, .chi-foot nav { display: flex; justify-content: center; gap: 8px 19px; flex-wrap: wrap; }
+.chi-nav { margin: 8px 0 14px; }
+.chi-page a { color: #763047; }
+.chi-page h2 { font: italic bold 26px/1.2 Georgia, serif; margin: 14px 0 10px; color: #743146; }
+.chi-intro { max-width: 70ch; margin: 12px auto; }
+.chi-prints { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; align-items: start; padding: 14px 3px 11px; }
+.chi-page .chi-print { position: relative; background: #fffdf5; border: 1px solid #c8b6a7; box-shadow: 2px 3px 1px #8c6d614a; padding: 7px; transform: rotate(-2deg); }
+.chi-print:nth-child(2) { margin-top: 8px; transform: rotate(2deg); }
+.chi-print::before { content: ""; position: absolute; top: -7px; left: 35%; width: 32%; height: 15px; background: #e3c78eaa; transform: rotate(-6deg); }
+.chi-print img { aspect-ratio: 4/3; object-fit: cover; }
+.chi-print b { display: block; font: bold 22px/1.3 "Segoe Print", Georgia, serif; color: #773c50; }
+.chi-print figcaption { padding: 6px 3px 3px; font: italic 14px/1.45 Georgia, serif; }
+.chi-book { margin: 17px 0; border-top: 3px double #af7376; padding-top: 3px; }
+.chi-book p { margin: 4px 0; }
+.chi-book button { background: #794057; color: #fff3e2; }
+.chi-foot { padding-top: 11px; border-top: 1px dashed #a16f72; text-align: center; }
+.chi-foot nav { margin: 4px 0; }
+@container (max-width: 525px) {
+    .chi-prints { grid-template-columns: minmax(0, 360px); justify-content: center; gap: 18px; }
+}
+</style>
 </head>
-<body class="chi-corner-homepage-body">
-    <div class="chi-corner-homepage-container">
-        <div class="chi-corner-homepage-header">
-            <h1 class="chi-corner-homepage-title">🐕 Chi-Chi's Chihuahua Corner 🐕</h1>
-            <div class="chi-corner-homepage-subtitle">~*~*~ The Tiniest Dogs with the BIGGEST Hearts! ~*~*~</div>
-        </div>
-
-        <div class="chi-corner-homepage-marquee">
-            ⭐ Welcome to my homepage! I'm ChiLover98 from Snakesia! ⭐
-        </div>
-
-        <div class="chi-corner-homepage-banner">
-            💝 Proud member of the Snakesian Chihuahua Club! 💝
-        </div>
-
-        <div class="chi-corner-homepage-section">
-            <h2>🌟 About Me 🌟</h2>
-            <p>Heyyyy! I'm Sarah Scales (yes, another Scales! I'm Mr. Snake-E's niece XD). 
-            I'm totally obsessed with chihuahuas and have been breeding them for 3 years! 
-            My chi-babies are the cutest things ever!!!</p>
-        </div>
-
-        <div class="chi-corner-homepage-section">
-            <h2>👑 Meet My Chi-Babies! 👑</h2>
-            <div class="chi-corner-homepage-puppies">
-                <div class="chi-corner-homepage-puppy">
-                    <img src="./assets/interwebs/chi-xeocities/images/tinychi.png" alt="Taco the chihuahua" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='Taco<br>(Image not found)'">
-                    <p>Taco<br>(He's such a tiny boy!)</p>
-                </div>
-                <div class="chi-corner-homepage-puppy">
-                    <img src="./assets/interwebs/chi-xeocities/images/queenchi.png" alt="Bella the chihuahua" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='Bella<br>(Image not found)'">
-                    <p>Bella<br>(Queen of the house!)</p>
-                </div>
-                <div class="chi-corner-homepage-puppy">
-                    <img src="./assets/interwebs/chi-xeocities/images/pixelchi.png" alt="Pixel Jr. the chihuahua" onerror="this.style.display='none'; this.nextElementSibling.innerHTML='Pixel Jr.<br>(Image not found)'">
-                    <p>Pixel Jr.<br>(Named after my cousin's cat!)</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="chi-corner-homepage-guestbook">
-            <h3>📝 Recent Guestbook Entries 📝</h3>
-            <div class="chi-corner-homepage-guestbook-entry">
-                "Your chihuahuas are adorable! Love the matching sweaters!" - ChiMom445
-            </div>
-            <div class="chi-corner-homepage-guestbook-entry">
-                "Taco looks just like my Burrito!" - SnakesianPupLover
-            </div>
-            <div class="chi-corner-homepage-guestbook-entry">
-                "Such cuties! When's the next litter?" - TinyDogFan2025
-            </div>
-        </div>
-
-        <div class="chi-corner-homepage-webring">
-            🌐 Proud member of the Snakesian Pet Lovers Webring! 🌐
-            <div>
-                <a href="cat-xeocities.ex" class="chi-corner-homepage-link">← Previous</a>
-                <a href="javascript:void(0)" class="chi-corner-homepage-link">Random</a>
-                <a href="snakereptiles-xeocities.ex" class="chi-corner-homepage-link">Next →</a>
-            </div>
-        </div>
-
-        <div style="text-align: center;">
-            <span class="chi-corner-homepage-counter">Visitors: 8,442</span>
-        </div>
-
-        <div class="chi-corner-homepage-footer">
-            <p>Made with 💝 using ElxaOS Notepad</p>
-            <p>Last updated: Snakesian Date 12/13/2025</p>
-            <p>Best viewed in Snoogle Browser at 800x600</p>
-            <p>Contact me on SnakeBook @ChiLover98</p>
-            <p>~*~ No chihuahuas were harmed in the making of this website ~*~</p>
-        </div>
-    </div>
+<body>
+<main class="chi-page">
+  <div class="chi-album">
+    <header class="chi-head">
+      <small>ChiLover98’s personal photo album</small>
+      <h1>Chi-Chi’s Chihuahua Corner</h1>
+      <p>The tiniest dogs with the BIGGEST hearts!</p>
+    </header>
+    <nav class="chi-nav" aria-label="Album contents"><a href="#chi-sweaters">Sweater day</a><a href="#chi-book">Guestbook</a><a href="#chi-ring">Pet lovers webring</a></nav>
+    <p class="chi-intro">Heyyyy! I'm Sarah Scales (yes, another Scales! Mr. Snake-E is my uncle). I've been breeding chihuahuas for three years. The Snakesian Chihuahua Club asked for ONE picture of my chi-babies in their matching sweaters. Wait till you see what I had to work with.</p>
+    <section id="chi-sweaters"><h2>Sweater day, take three</h2>
+      <div class="chi-prints">
+        <figure class="chi-print"><img src="./assets/interwebs/chi-xeocities/images/taco-sweater.webp" width="520" height="390" alt="Taco, a tiny chocolate chihuahua, in his striped sweater on the lawn"><figcaption><b>Taco</b>I rolled his sleeves up twice. He took four steps and I had to do them again.</figcaption></figure>
+        <figure class="chi-print"><img src="./assets/interwebs/chi-xeocities/images/bella-sweater.webp" width="520" height="390" alt="Bella, an ivory chihuahua in a matching sweater, perched on her couch cushion"><figcaption><b>Bella</b>Queen of the house. I carried the cushion outside for the group photo. She went inside to find another one.</figcaption></figure>
+        <figure class="chi-print"><img src="./assets/interwebs/chi-xeocities/images/pixel-jr-sweater.webp" width="520" height="390" alt="Pixel Jr., a longhaired fawn chihuahua in stripes, running across the grass"><figcaption><b>Pixel Jr.</b>Named after my cousin’s cat! This is what happens when the person holding the camera also has the treats.</figcaption></figure>
+      </div>
+    </section>
+    <section id="chi-book" class="chi-book" data-xe-book="chi">
+      <h2>Notes in my guestbook</h2>
+      <div data-notes></div>
+      <p><strong>ChiMom445</strong> — Your chihuahuas are adorable! Love the matching sweaters!</p>
+      <p><strong>SnakesianPupLover</strong> — Taco looks just like my Burrito!</p>
+      <p><strong>TinyDogFan2025</strong> — Such cuties! When’s the next litter?</p>
+      <form>
+        <label>Screen name <input name="nickname" maxlength="32" required></label>
+        <label>Your note <input name="note" maxlength="180" required></label>
+        <button type="submit">Sign guestbook</button>
+      </form>
+      <output role="status"></output>
+      <script src="../xeocities-guestbook.js"></script>
+    </section>
+    <footer class="chi-foot" id="chi-ring">Snakesian Pet Lovers Webring
+      <nav aria-label="Neighboring sites"><a href="cat-xeocities.ex">Visit Marina’s cats</a><a href="ms-xeocities.ex">Visit Mrs. Snake-E’s garden</a></nav>
+      Visitors 8,442 · SnakeBook @ChiLover98 · Made in ElxaOS Notepad
+    </footer>
+  </div>
+</main>
 </body>
 </html>

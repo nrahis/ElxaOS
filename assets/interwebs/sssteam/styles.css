@@ -1,24 +1,14 @@
 /* ===== SSSTEAM STORE — Steam-inspired dark theme ===== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-.sssteam-body {
-    margin: 0 !important;
-    padding: 0 !important;
-    font-family: 'Inter', 'Segoe UI', Arial, sans-serif !important;
-    background: #1b2838 !important;
-    color: #c7d5e0 !important;
-    font-size: 13px !important;
-    line-height: 1.5 !important;
-    min-height: 100vh !important;
-    width: 100% !important;
+.sssteam-root, .sssteam-root *, .sssteam-root *::before, .sssteam-root *::after {
+    box-sizing: border-box;
 }
-
-.sssteam-body * { box-sizing: border-box; }
 
 .sssteam-root {
     container: sssteam / inline-size;
     background: #1b2838 !important;
-    min-height: 100vh !important;
+    min-height: 100%;
     width: 100% !important;
     color: #c7d5e0;
     font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
@@ -62,6 +52,9 @@
     gap: 4px;
 }
 .sst-nav-link {
+    border: 0;
+    background: transparent;
+    font-family: inherit;
     color: #b8b6b4;
     text-decoration: none;
     font-size: 13px;
@@ -339,53 +332,29 @@
     color: #8f98a0;
 }
 
-/* Buy box */
-.sst-buy-box {
-    background: rgba(0,0,0,0.25);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 4px;
-    padding: 16px;
-    margin-top: 8px;
+/* Purchase shelf below the game's artwork. */
+.sst-acquire {
+    margin: 14px 0 22px;
+    color: #dce8f0;
+    background: linear-gradient(110deg, #344d5f, #293d4c 68%, #253643);
+    box-shadow: inset 0 1px #ffffff14;
 }
-.sst-buy-price {
-    font-size: 22px;
-    font-weight: 700;
-    color: #beee11;
-    margin-bottom: 10px;
+.sst-acquire-main, .sst-acquire-extra, .sst-acquire-controls { display: flex; align-items: center; flex-wrap: wrap; }
+.sst-acquire-main { justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.sst-acquire h2 { margin: 0; color: #fff; font: 500 19px/1.3 'Segoe UI', sans-serif; }
+.sst-acquire-controls { padding: 3px; background: #121922; gap: 10px; border-radius: 2px; }
+.sst-acquire-controls span { padding: 0 3px 0 8px; font-size: 13px; }
+.sst-acquire-extra { justify-content: flex-end; gap: 16px; padding: 6px 16px; background: #192531; }
+.sst-acquire-extra button { background: transparent; color: #a6c4d7; border: 0; padding: 3px 0; font: inherit; cursor: pointer; }
+.sst-acquire-extra button:hover { color: white; text-decoration: underline; }
+.sst-client-btn {
+    border: 0; border-radius: 2px; padding: 8px 18px; background: linear-gradient(105deg, #317eb1, #2865a5);
+    color: #eff9ff; font: 600 14px/1.3 'Segoe UI', sans-serif; cursor: pointer;
 }
-.sst-buy-price.free { color: #a4d007; }
-.sst-buy-btn {
-    width: 100%;
-    padding: 10px 16px;
-    border: none;
-    border-radius: 2px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: filter 0.15s;
-}
-.sst-buy-btn:hover { filter: brightness(1.15); }
-.sst-buy-btn-purchase {
-    background: linear-gradient(to right, #75b022, #588a1b);
-    color: #d2efa9;
-}
-.sst-buy-btn-install {
-    background: linear-gradient(to right, #4a9bd9, #2f7bbf);
-    color: #d6f0ff;
-}
-.sst-buy-btn-installed {
-    background: #3a5a3a;
-    color: #8ab88a;
-    cursor: default;
-}
-.sst-buy-btn-installed:hover { filter: none; }
-.sst-buy-btn-owned {
-    background: #3a4a5a;
-    color: #8ab8c8;
-    cursor: default;
-}
-.sst-buy-btn-owned:hover { filter: none; }
+.sst-client-btn.sst-positive { color: #edffd4; background: linear-gradient(105deg, #688c19, #416619); }
+.sst-client-btn.sst-secondary { color: #d2dae1; background: #35414e; }
+.sst-client-btn:hover { filter: brightness(1.15); }
+.sst-client-btn:focus-visible, .sst-inst-close:focus-visible { outline: 2px solid #a2daf7; outline-offset: 2px; }
 
 /* Description & Reviews */
 .sst-detail-body {
@@ -498,47 +467,6 @@
 
 /* --- LIBRARY VIEW --- */
 .sst-library { display: none; }
-.sst-library-empty {
-    text-align: center;
-    padding: 60px 20px;
-    color: #556772;
-}
-.sst-library-empty-icon { font-size: 48px; margin-bottom: 12px; }
-
-.sst-library-item {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    background: rgba(0,0,0,0.15);
-    border: 1px solid rgba(255,255,255,0.04);
-    border-radius: 4px;
-    padding: 12px 16px;
-    margin-bottom: 6px;
-    cursor: pointer;
-    transition: background 0.15s;
-}
-.sst-library-item:hover {
-    background: rgba(103,193,245,0.08);
-}
-.sst-library-icon {
-    font-size: 28px;
-    width: 40px;
-    text-align: center;
-}
-.sst-library-info { flex: 1; }
-.sst-library-name {
-    font-size: 14px;
-    font-weight: 600;
-    color: #fff;
-}
-.sst-library-status {
-    font-size: 11px;
-    color: #8f98a0;
-}
-.sst-library-status.installed { color: #a4d007; }
-.sst-library-status.owned { color: #67c1f5; }
-.sst-library-status.not-installed { color: #8f98a0; }
-
 /* --- Screenshots section --- */
 .sst-screenshots {
     margin-top: 16px;
@@ -577,379 +505,170 @@
 /* --- Utility --- */
 .sst-hidden { display: none !important; }
 
-/* --- Library action buttons --- */
-.sst-library-action {
-    background: none;
-    border: 1px solid rgba(255,255,255,0.1);
-    color: #8f98a0;
-    font-size: 12px;
-    padding: 6px 12px;
-    border-radius: 3px;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-.sst-library-action:hover {
-    border-color: rgba(255,255,255,0.2);
-    color: #fff;
-}
-.sst-library-action-install {
-    border-color: rgba(74,155,217,0.4);
-    color: #67c1f5;
-}
-.sst-library-action-install:hover {
-    background: rgba(74,155,217,0.15);
-    border-color: #67c1f5;
-    color: #fff;
-}
-.sst-library-action-uninstall:hover {
-    border-color: #c44;
-    color: #f66;
-    background: rgba(204,68,68,0.1);
-}
-
-/* --- Detail uninstall button --- */
-.sst-buy-btn-uninstall {
-    background: transparent;
-    color: #8f98a0;
-    border: 1px solid rgba(255,255,255,0.1);
-    margin-top: 6px;
-    font-size: 12px;
-}
-.sst-buy-btn-uninstall:hover {
-    color: #f66;
-    border-color: #c44;
-    background: rgba(204,68,68,0.1);
-    filter: none;
-}
-
-/* ===== SSSTEAM INSTALLER DIALOGS ===== */
-
-.sst-inst-overlay {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 99999;
-    background: rgba(0, 0, 0, 0);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.3s ease;
-}
-.sst-inst-overlay.sst-inst-visible {
-    background: rgba(0, 0, 0, 0.7);
-}
-.sst-inst-overlay.sst-inst-visible .sst-inst-dialog {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-}
-
+/* The library client keeps the game's artwork on screen for the whole install. */
 .sst-inst-dialog {
-    width: 480px;
-    max-width: 90vw;
-    max-height: 85vh;
-    background: #1e2a3a;
-    border-radius: 8px;
-    border: 1px solid rgba(103, 193, 245, 0.2);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(103, 193, 245, 0.08);
-    overflow: hidden;
-    transform: translateY(30px) scale(0.95);
-    opacity: 0;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    margin: auto;
+    width: min(480px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid #415364;
+    border-top: 3px solid #60b6e8;
+    color: #cad6df;
+    background: #222d39;
+    box-shadow: 0 16px 64px #0008;
+    color-scheme: dark;
+    font: 14px/1.45 'Segoe UI', Arial, sans-serif;
+    text-align: left;
 }
-.sst-inst-dialog-sm {
-    width: 400px;
+.sst-inst-dialog::backdrop { background: rgb(8 14 22 / 66%); }
+.sst-inst-chrome { display: flex; align-items: center; gap: 12px; padding: 6px 14px; background: #171e27; font-size: 12px; }
+.sst-inst-chrome b { color: #d9e4ed; letter-spacing: .1em; }
+.sst-inst-chrome span { border-left: 1px solid #485461; padding-left: 12px; color: #afc2d1; }
+.sst-inst-close { margin-left: auto; padding: 1px 7px; background: transparent; border: 0; color: #cfdae2; font: 21px/1.2 Arial, sans-serif; cursor: pointer; }
+.sst-inst-close:hover { background: #384654; }
+.sst-inst-close:disabled { opacity: .3; cursor: default; }
+.sst-inst-banner { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(118px, 28vh, 175px); }
+.sst-inst-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.sst-inst-banner::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg,#111c28 0%, #111c28ee 11%, #101b2890 48%, transparent 80%); }
+.sst-inst-heading { display: flex; gap: 13px; align-items: center; padding: 14px 20px; }
+.sst-inst-heading h2 { margin: 0; font: 600 24px/1.15 'Segoe UI', sans-serif; color: white; }
+.sst-inst-heading span { font-size: 12px; color: #c1d0dd; }
+.sst-inst-heading .sst-inst-icon { flex: none; display: grid; place-items: center; font-size: 42px; line-height: 1; }
+.sst-inst-icon img { display: block; border-radius: 3px; }
+.sst-inst-panel { padding: 17px 20px 20px; }
+.sst-inst-panel h3 { margin: 0 0 12px; font: 500 18px/1.3 'Segoe UI', sans-serif; color: #f4f8fa; }
+.sst-inst-panel p { margin: 0; color: #bed0df; }
+.sst-inst-panel dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; padding-top: 12px; border-top: 1px solid #47535e; }
+.sst-inst-panel dt { color: #abbcca; font-size: 12px; }
+.sst-inst-panel dd { margin: 3px 0 0; font-size: 14px; color: white; }
+.sst-inst-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; background: #1b232d; }
+.sst-inst-actions[hidden] { display: none; }
+.sst-transfer { display: flex; gap: 12px; align-items: center; margin: 8px 0 12px; color: #71c8fa; }
+.sst-transfer progress { flex: 1; width: 0; height: 8px; border: 0; accent-color: #53ace4; }
+.sst-transfer progress::-webkit-progress-bar { background: #111c26; }
+.sst-transfer progress::-webkit-progress-value { background: #53ace4; }
+.sst-transfer b { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Sssteam presentation of the shared ElxaCorp payment form. */
+.elxa-payment-modal.sst-checkout {
+    --ink: #e5eef5; --muted: #b2c2cf; --border: #465b6c; --blue: #69bbeb;
+    font: 14px/1.45 'Segoe UI', Arial, sans-serif;
+    color-scheme: dark;
+}
+.sst-checkout .elxa-payment-dialog { border: 1px solid #42586b; border-top: 3px solid #66b9e9; border-radius: 1px; background: #1f2c39; }
+.sst-checkout .elxa-payment-header { align-items: center; padding: 8px 16px; border-color: #374756; background: #171e27; box-shadow: none; }
+.sst-checkout .elxa-payment-tab { align-items: center; position: static; padding: 0; border: 0; background: transparent; }
+.sst-checkout .elxa-payment-wordmark { color: #eef4f9; font: 700 15px/1.4 'Segoe UI', sans-serif; letter-spacing: .1em; }
+.sst-checkout .elxa-payment-tab h2 { color: #b1c1ce; border-color: #485461; font-weight: 500; }
+.sst-checkout .elxa-payment-close { margin: 0; color: #c3d5e1; }
+.sst-checkout .elxa-payment-close:hover { background: #344553; border-color: #526271; }
+.sst-checkout .elxa-payment-content { background: linear-gradient(120deg,#273a4a,#202b38 66%); }
+.sst-checkout .elxa-payment-order-summary, .sst-checkout .elxa-payment-receipt {
+    display: block; background: #17222c; border: 1px solid #354c5e; padding: 14px;
+    box-shadow: none; border-radius: 0; color: var(--ink);
+}
+.sst-checkout .elxa-payment-order-summary > img {
+    display: block; width: calc(100% + 28px); margin: -14px -14px 13px; aspect-ratio: 16/9; object-fit: cover;
+}
+.sst-checkout .elxa-payment-order-summary h3, .sst-checkout .elxa-payment-receipt h3 { color: #81c6ef; margin: 0 0 6px; }
+.sst-checkout .elxa-payment-product-name, .sst-checkout .elxa-payment-order-total strong,
+.sst-checkout .elxa-payment-success h2, .sst-checkout .elxa-payment-processing h3 { font-family: 'Segoe UI', sans-serif; color: #fff; }
+.sst-checkout .elxa-payment-order-total { margin-top: 10px; padding-top: 9px; border-top: 1px solid #3b4c5b; text-align: left; }
+.sst-checkout .elxa-payment-order-total, .sst-checkout .elxa-payment-order-number, .sst-checkout .elxa-payment-receipt-line span:first-child { color: var(--muted); }
+.sst-checkout .elxa-payment-order-number { margin-top: 8px; }
+.sst-checkout .elxa-payment-method-option { background: #233240; border-color: #485a69; border-radius: 2px; }
+.sst-checkout .elxa-payment-method-option:hover { border-color: #8699a8; }
+.sst-checkout .elxa-payment-method-option:has(:checked) { background: #2b4355; border-color: #67afd9; box-shadow: inset 3px 0 #67bde9; }
+.sst-checkout .elxa-payment-method-option:has(:disabled) { background: #202a33; }
+.sst-checkout .elxa-payment-method-copy .elxa-payment-balance { color: #a4d58b; }
+.sst-checkout .elxa-payment-method-copy .elxa-payment-insufficient { color: #ffb59d; }
+.sst-checkout .elxa-payment-field :is(input, select), .sst-checkout .elxa-payment-cc-select { color: var(--ink); background: #17212b; border-color: #627687; }
+.sst-checkout .elxa-payment-section, .sst-checkout .elxa-payment-receipt-line { border-color: #40515f; }
+.sst-checkout .elxa-payment-buttons { background: #171f29; border-color: #394956; box-shadow: none; }
+.sst-checkout .elxa-payment-btn { color: #dce5ec; border: 0; background: #35414e; box-shadow: none; border-radius: 2px; padding: 8px 14px; }
+.sst-checkout .elxa-payment-buttons .elxa-payment-btn-primary { background: linear-gradient(105deg,#688c19,#416619); color: #edffd4; }
+.sst-checkout .elxa-payment-success-content > img { display: block; width: 138px; max-height: 80px; object-fit: cover; margin: 0 auto 12px; }
+.sst-checkout .elxa-payment-success-content > .sst-client-btn { margin-left: 8px; }
+@media (max-width: 560px) {
+    .sst-checkout .elxa-payment-order-summary { display: grid; grid-template-columns: 70px 1fr; gap: 2px 12px; }
+    .sst-checkout .elxa-payment-order-summary > img { grid-row: 1 / 5; width: 70px; margin: 0; align-self: center; }
+    .sst-checkout .elxa-payment-order-summary > :not(img) { grid-column: 2; grid-row: auto; margin: 0; }
+    .sst-checkout .elxa-payment-order-total { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; }
+    .sst-checkout .elxa-payment-order-total strong { font-size: 17px; }
 }
 
-/* Header */
-.sst-inst-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 18px;
-    background: linear-gradient(135deg, #171d2b, #1b2838);
-    border-bottom: 1px solid rgba(103, 193, 245, 0.15);
+/* Library uses the available width of the Snoogle window, including narrow windows. */
+.sssteam-root[data-view="library"] .sst-main { padding: 0; max-width: 1240px; }
+.sst-lib-shell {
+    display: grid; grid-template-columns: clamp(150px, 23%, 226px) minmax(0, 1fr);
+    min-height: 440px; background: #202e3c; color: #dce7ef;
+    font: 14px/1.45 'Segoe UI', Arial, sans-serif;
 }
-.sst-inst-header-icon {
-    font-size: 20px;
+.sst-lib-shell button, .sst-lib-empty button { font-family: inherit; cursor: pointer; }
+.sst-lib-shell button:focus-visible, .sst-lib-empty button:focus-visible { outline: 2px solid #9ed9ff; outline-offset: -2px; }
+.sst-lib-rail { padding: 14px 0; background: #171f29; border-right: 1px solid #101923; }
+.sst-lib-rail h2 { display: flex; align-items: center; justify-content: space-between; color: #b4c9d7; font: 600 13px/1.4 'Segoe UI', sans-serif; margin: 0; padding: 0 13px 12px; }
+.sst-lib-rail h2 span { font-size: 11px; color: #99adbf; }
+.sst-lib-list { display: grid; align-content: start; overflow: auto; scrollbar-width: thin; }
+.sst-lib-list button {
+    display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 10px;
+    border: 0; border-left: 3px solid transparent; color: #bcc9d3; background: transparent;
+    font: 13px/1.3 'Segoe UI', sans-serif; text-align: left;
 }
-.sst-inst-header-icon .mdi {
-    color: #67c1f5;
+.sst-lib-list button:hover { color: white; background: #263849; }
+.sst-lib-list button[aria-current=true] { border-color: #71c6f8; background: linear-gradient(90deg,#35536d,#2a3d50); color: white; }
+.sst-lib-list-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; font-size: 24px; }
+.sst-lib-list-icon img { display: block; border-radius: 2px; }
+.sst-lib-page { min-width: 0; background: linear-gradient(145deg,#2c3f51,#1e2a37 80%); }
+.sst-lib-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; height: clamp(150px, 25cqw, 280px); overflow: hidden; }
+.sst-lib-hero > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.sst-lib-hero::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(0deg,rgba(13,23,33,.94),transparent 80%), linear-gradient(90deg,rgba(13,23,33,.36),transparent 65%);
 }
-.sst-inst-header-danger .sst-inst-header-icon .mdi {
-    color: #ff6b6b;
+.sst-lib-title { padding: 16px clamp(15px, 3cqw, 34px); color: white; }
+.sst-lib-title h2 { margin: 3px 0 0; font: 650 clamp(23px, 4cqw, 42px)/1.1 'Segoe UI', sans-serif; letter-spacing: -.035em; text-shadow: 0 1px 5px #0009; }
+.sst-lib-title span { color: #e0ecf2; font-size: 12px; text-shadow: 0 1px 3px #000; }
+.sst-lib-launchbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(14px,3cqw,32px);
+    padding: 13px clamp(15px, 3cqw, 34px); background: #26323f; border-bottom: 1px solid #17212a;
 }
-.sst-inst-header-text {
-    font-size: 13px;
-    font-weight: 700;
-    color: #67c1f5;
-    letter-spacing: 1.5px;
-    flex: 1;
+.sst-lib-launch {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-width: 104px; padding: 8px 18px; border-radius: 2px; border: 0;
+    font: 650 16px/1.4 'Segoe UI', sans-serif; color: white; background: linear-gradient(100deg,#277faa,#285e9c);
 }
-.sst-inst-header-danger {
-    border-bottom-color: rgba(255, 80, 80, 0.25);
-}
-.sst-inst-header-danger .sst-inst-header-text {
-    color: #ff6b6b;
-}
-.sst-inst-close {
-    background: none;
-    border: none;
-    color: #556;
-    font-size: 22px;
-    cursor: pointer;
-    padding: 0 4px;
-    line-height: 1;
-    transition: color 0.15s;
-}
-.sst-inst-close:hover { color: #fff; }
-
-/* Body */
-.sst-inst-body {
-    padding: 24px;
-}
-
-/* Info screen */
-.sst-inst-info {
-    display: flex;
-    gap: 18px;
-    margin-bottom: 24px;
-}
-.sst-inst-game-icon {
-    width: 72px;
-    height: 72px;
-    background: linear-gradient(135deg, #2a3a52, #1b2838);
-    border-radius: 10px;
-    border: 1px solid rgba(103, 193, 245, 0.15);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
-    flex-shrink: 0;
-}
-.sst-inst-game-details {
-    flex: 1;
-    min-width: 0;
-}
-.sst-inst-game-name {
-    font-size: 18px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 6px;
-}
-.sst-inst-game-meta {
-    display: flex;
-    gap: 12px;
-    font-size: 11px;
-    color: #8f98a0;
-    margin-bottom: 8px;
-}
-.sst-inst-game-meta span {
-    background: rgba(255,255,255,0.05);
-    padding: 2px 8px;
-    border-radius: 3px;
-}
-.sst-inst-game-desc {
-    font-size: 12px;
-    color: #acb2b8;
-    line-height: 1.5;
-}
-
-/* Action buttons */
-.sst-inst-actions {
-    display: flex;
-    gap: 10px;
-}
-.sst-inst-btn {
-    flex: 1;
-    padding: 12px 16px;
-    border: none;
-    border-radius: 4px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: filter 0.15s, transform 0.1s;
-}
-.sst-inst-btn:hover { filter: brightness(1.12); }
-.sst-inst-btn:active { transform: scale(0.98); }
-.sst-inst-btn-go {
-    background: linear-gradient(135deg, #5cb85c, #449d44);
-    color: #fff;
-}
-.sst-inst-btn-cancel {
-    background: rgba(255,255,255,0.08);
-    color: #acb2b8;
-}
-.sst-inst-btn-cancel:hover { color: #fff; }
-.sst-inst-btn-danger {
-    background: linear-gradient(135deg, #d9534f, #c9302c);
-    color: #fff;
-}
-
-/* Progress bar */
-.sst-inst-progress {
-    text-align: center;
-}
-.sst-inst-progress-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #fff;
-    margin-bottom: 20px;
-}
-.sst-inst-bar-track {
-    width: 100%;
-    height: 28px;
-    background: #0e1721;
-    border-radius: 14px;
-    overflow: hidden;
-    position: relative;
-    border: 1px solid rgba(103, 193, 245, 0.12);
-}
-.sst-inst-bar-fill {
-    height: 100%;
-    width: 0;
-    background: linear-gradient(90deg, #3a7bd5, #67c1f5, #beee11);
-    border-radius: 14px;
-    transition: width 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    box-shadow: 0 0 12px rgba(103, 193, 245, 0.3);
-    position: relative;
-}
-.sst-inst-bar-fill::after {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: repeating-linear-gradient(
-        -45deg,
-        transparent,
-        transparent 8px,
-        rgba(255,255,255,0.08) 8px,
-        rgba(255,255,255,0.08) 16px
-    );
-    animation: sst-inst-stripe 0.6s linear infinite;
-    border-radius: 14px;
-}
-@keyframes sst-inst-stripe {
-    0% { background-position: 0 0; }
-    100% { background-position: 22.6px 0; }
-}
-.sst-inst-bar-fill-danger {
-    background: linear-gradient(90deg, #c9302c, #d9534f, #e87c79);
-    box-shadow: 0 0 12px rgba(217, 83, 79, 0.3);
-}
-
-.sst-inst-bar-pct {
-    font-size: 14px;
-    font-weight: 700;
-    color: #67c1f5;
-    margin-top: 10px;
-    font-variant-numeric: tabular-nums;
-}
-.sst-inst-step {
-    margin-top: 16px;
-    font-size: 13px;
-    color: #acb2b8;
-    min-height: 24px;
-}
-.sst-inst-step-icon {
-    font-size: 15px;
-}
-.sst-inst-step-icon .mdi {
-    color: #67c1f5;
-}
-
-/* Success screen */
-.sst-inst-success {
-    text-align: center;
-    padding: 8px 0;
-}
-.sst-inst-success-burst {
-    margin-bottom: 16px;
-    animation: sst-inst-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@keyframes sst-inst-pop {
-    0% { transform: scale(0.5); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
-}
-.sst-inst-success-icon {
-    font-size: 56px;
-}
-.sst-inst-success-icon .mdi {
-    color: #beee11;
-}
-.sst-inst-success-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #beee11;
-    margin-bottom: 12px;
-}
-.sst-inst-success-game {
-    font-size: 16px;
-    color: #fff;
-    margin-bottom: 10px;
-}
-.sst-inst-success-game-icon {
-    font-size: 18px;
-}
-.sst-inst-success-msg {
-    font-size: 13px;
-    color: #acb2b8;
-    margin-bottom: 6px;
-}
-.sst-inst-success-tip {
-    font-size: 11px;
-    color: #67c1f5;
-    margin-bottom: 20px;
-}
-.sst-inst-success-tip .mdi {
-    color: inherit;
-}
-.sst-inst-btn .mdi {
-    color: inherit;
-    pointer-events: none;
-}
-
-/* Error screen */
-.sst-inst-error {
-    text-align: center;
-    padding: 16px 0;
-}
-.sst-inst-error-icon {
-    font-size: 48px;
-    margin-bottom: 12px;
-}
-.sst-inst-error-icon .mdi {
-    color: #ff6b6b;
-}
-.sst-inst-error-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: #ff6b6b;
-    margin-bottom: 8px;
-}
-.sst-inst-error-msg {
-    font-size: 13px;
-    color: #acb2b8;
-    margin-bottom: 20px;
-}
-
-/* Uninstall confirm */
-.sst-inst-uninstall-confirm {
-    text-align: center;
-    margin-bottom: 24px;
-}
-.sst-inst-uninstall-icon {
-    font-size: 48px;
-    margin-bottom: 12px;
-    opacity: 0.7;
-}
-.sst-inst-uninstall-msg {
-    font-size: 15px;
-    color: #e0e0e0;
-    margin-bottom: 8px;
-}
-.sst-inst-uninstall-note {
-    font-size: 11px;
-    color: #8f98a0;
+.sst-lib-launch.play { background: linear-gradient(105deg,#648e19,#3e7419); }
+.sst-lib-launch:hover { filter: brightness(1.15); }
+.sst-lib-launch.play i { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 9px solid white; }
+.sst-lib-launch.install i { width: 12px; height: 14px; background: currentColor; clip-path: polygon(35% 0,65% 0,65% 44%,100% 44%,50% 80%,0 44%,35% 44%,35% 0,0 90%,100% 90%,100% 100%,0 100%,0 90%); }
+.sst-lib-shell dl { display: flex; flex-wrap: wrap; gap: 8px clamp(12px, 2.7cqw, 27px); margin: 0; }
+.sst-lib-shell dt, .sst-lib-body h3 { font: 600 10px/1.5 'Segoe UI', sans-serif; letter-spacing: .09em; text-transform: uppercase; color: #a8bece; }
+.sst-lib-shell dd { margin: 1px 0 0; font-size: 14px; font-weight: 600; color: #e6f1f8; font-variant-numeric: tabular-nums; }
+.sst-lib-body { display: grid; gap: 14px; padding: 18px clamp(15px, 3cqw, 34px); }
+.sst-lib-body h3 { margin: 0 0 6px; color: #9fcee9; }
+.sst-lib-body p { margin: 0; line-height: 1.55; color: #e2eaf1; }
+.sst-lib-meta { margin-top: 6px; color: #aebdca; font-size: 12px; }
+.sst-lib-records { border-left: 2px solid #4c90b8; padding: 10px 14px; background: #172634; }
+.sst-lib-gallery > div { display: flex; align-items: start; gap: 9px; overflow-x: auto; }
+.sst-lib-gallery figure { flex: 0 0 min(145px, 44%); margin: 0; }
+.sst-lib-gallery img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border: 1px solid #536271; }
+.sst-lib-gallery figcaption { color: #b2c3d0; font-size: 11px; padding-top: 3px; }
+.sst-lib-links { display: flex; gap: 16px; border-top: 1px solid #465361; padding-top: 8px; }
+.sst-lib-links button { border: 0; padding: 4px 0; color: #a5cdec; background: transparent; font-size: 12px; line-height: 1.4; }
+.sst-lib-links button:hover { color: white; text-decoration: underline; }
+.sst-lib-empty { padding: 45px 24px; text-align: center; color: #dce8f1; }
+.sst-lib-empty h2 { margin: 0; color: white; }
+.sst-lib-empty p { margin: 8px 0 16px; }
+@container sssteam (max-width: 540px) {
+    .sst-lib-shell { grid-template-columns: minmax(0,1fr); }
+    .sst-lib-rail { padding: 8px 0 0; border-right: 0; }
+    .sst-lib-rail h2 { justify-content: flex-start; gap: 7px; padding-bottom: 5px; }
+    .sst-lib-list { display: flex; }
+    .sst-lib-list button { flex: none; max-width: 170px; border: 0; border-bottom: 2px solid transparent; padding: 6px 9px; }
+    .sst-lib-list-icon { width: 20px; height: 20px; font-size: 20px; }
+    .sst-lib-hero { height: clamp(120px, 38cqw, 174px); }
+    .sst-lib-launchbar { gap: 10px 12px; }
+    .sst-lib-launch { min-width: 83px; padding: 7px 12px; }
 }

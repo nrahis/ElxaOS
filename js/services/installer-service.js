@@ -517,14 +517,12 @@ class InstallerService {
 }
 
 // =================================
-// SIMPLE PLACEHOLDER GAME (unchanged)
+// INSTALLED PROGRAM LAUNCHER
 // =================================
 class SimpleGame {
     constructor(windowManager, gameData = {}) {
         this.windowManager = windowManager;
         this.gameData = gameData;
-        this.score = 0;
-        this.gameActive = false;
     }
 
     launch(programInfo) {
@@ -669,196 +667,11 @@ class SimpleGame {
                 }
 
             case 'target_game':
-                // Launch Target game (existing implementation)
-                const windowId = `game-${programInfo.id}-${Date.now()}`;
-                const windowContent = this.createGameInterface();
-                
-                const window = this.windowManager.createWindow(
-                    windowId,
-                    `🎮 ${programInfo.name}`,
-                    windowContent,
-                    { width: '500px', height: '400px', x: '200px', y: '150px' }
-                );
-                
-                this.setupGameEvents(windowId);
-                return windowId;
+                return new TargetPractice(this.windowManager).launch();
 
             default:
                 ElxaUI.showMessage(`This desktop cannot launch ${programInfo.name}. Reload ElxaOS and try again.`, 'error');
                 return null;
         }
-    }
-
-    createGameInterface() {
-        return `
-            <div class="simple-game-container">
-                <div class="game-header">
-                    <div class="game-title">🎯 Click the Targets!</div>
-                    <div class="game-score">Score: <span class="score-value">0</span></div>
-                    <div class="game-timer">Time: <span class="timer-value">30</span>s</div>
-                </div>
-                
-                <div class="game-area">
-                    <div class="game-start-screen">
-                        <div class="start-message">
-                            <h3>🎮 Welcome to the Target Game!</h3>
-                            <p>Click the targets as fast as you can!</p>
-                            <p>You have 30 seconds - good luck!</p>
-                            <button class="start-game-btn">🚀 Start Game</button>
-                        </div>
-                    </div>
-                    
-                    <div class="game-play-area" style="display: none;">
-                        <!-- Targets will appear here -->
-                    </div>
-                    
-                    <div class="game-over-screen" style="display: none;">
-                        <div class="game-over-message">
-                            <h3>🎉 Game Over!</h3>
-                            <p>Your Score: <span class="final-score">0</span></p>
-                            <p class="score-message"></p>
-                            <button class="play-again-btn">🔄 Play Again</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
-
-    setupGameEvents(windowId) {
-        const window = document.getElementById(`window-${windowId}`);
-        const container = window.querySelector('.simple-game-container');
-        
-        const startBtn = container.querySelector('.start-game-btn');
-        const playAgainBtn = container.querySelector('.play-again-btn');
-        const gameArea = container.querySelector('.game-play-area');
-        const startScreen = container.querySelector('.game-start-screen');
-        const gameOverScreen = container.querySelector('.game-over-screen');
-
-        startBtn.addEventListener('click', () => {
-            this.startGame(container);
-        });
-
-        playAgainBtn.addEventListener('click', () => {
-            this.resetGame(container);
-        });
-    }
-
-    startGame(container) {
-        const startScreen = container.querySelector('.game-start-screen');
-        const gameArea = container.querySelector('.game-play-area');
-        const scoreElement = container.querySelector('.score-value');
-        const timerElement = container.querySelector('.timer-value');
-        
-        // Hide start screen, show game area
-        startScreen.style.display = 'none';
-        gameArea.style.display = 'block';
-        
-        // Reset game state
-        this.score = 0;
-        this.gameActive = true;
-        this.timeLeft = 30;
-        
-        scoreElement.textContent = this.score;
-        timerElement.textContent = this.timeLeft;
-        
-        // Start the timer
-        this.gameTimer = setInterval(() => {
-            this.timeLeft--;
-            timerElement.textContent = this.timeLeft;
-            
-            if (this.timeLeft <= 0) {
-                this.endGame(container);
-            }
-        }, 1000);
-        
-        // Start spawning targets
-        this.spawnTarget(container);
-        this.targetInterval = setInterval(() => {
-            if (this.gameActive) {
-                this.spawnTarget(container);
-            }
-        }, 1500);
-    }
-
-    spawnTarget(container) {
-        const gameArea = container.querySelector('.game-play-area');
-        const target = document.createElement('div');
-        target.className = 'game-target';
-        target.innerHTML = '🎯';
-        
-        // Random position
-        const maxX = gameArea.offsetWidth - 40;
-        const maxY = gameArea.offsetHeight - 40;
-        target.style.left = Math.random() * maxX + 'px';
-        target.style.top = Math.random() * maxY + 'px';
-        
-        // Target click handler
-        target.addEventListener('click', () => {
-            if (this.gameActive) {
-                this.score += 10;
-                container.querySelector('.score-value').textContent = this.score;
-                target.remove();
-                
-                // Visual feedback
-                target.innerHTML = '💥';
-                setTimeout(() => target.remove(), 200);
-            }
-        });
-        
-        gameArea.appendChild(target);
-        
-        // Remove target after 2 seconds if not clicked
-        setTimeout(() => {
-            if (target.parentNode) {
-                target.remove();
-            }
-        }, 2000);
-    }
-
-    endGame(container) {
-        this.gameActive = false;
-        clearInterval(this.gameTimer);
-        clearInterval(this.targetInterval);
-        
-        const gameArea = container.querySelector('.game-play-area');
-        const gameOverScreen = container.querySelector('.game-over-screen');
-        const finalScore = container.querySelector('.final-score');
-        const scoreMessage = container.querySelector('.score-message');
-        
-        // Clear remaining targets
-        gameArea.innerHTML = '';
-        
-        // Show game over screen
-        gameArea.style.display = 'none';
-        gameOverScreen.style.display = 'block';
-        
-        finalScore.textContent = this.score;
-        
-        // Score message
-        let message = '';
-        if (this.score >= 200) {
-            message = "🏆 Amazing! You're a target master!";
-        } else if (this.score >= 100) {
-            message = "🎉 Great job! Nice shooting!";
-        } else if (this.score >= 50) {
-            message = "👍 Not bad! Keep practicing!";
-        } else {
-            message = "🙂 Good try! Play again to improve!";
-        }
-        
-        scoreMessage.textContent = message;
-    }
-
-    resetGame(container) {
-        const startScreen = container.querySelector('.game-start-screen');
-        const gameOverScreen = container.querySelector('.game-over-screen');
-        
-        gameOverScreen.style.display = 'none';
-        startScreen.style.display = 'block';
-        
-        // Reset score display
-        container.querySelector('.score-value').textContent = '0';
-        container.querySelector('.timer-value').textContent = '30';
     }
 }

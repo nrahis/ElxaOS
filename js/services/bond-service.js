@@ -36,6 +36,36 @@ const REQUEST_EXPIRY_MESSAGES = 30; // request expires after this many messages
 // Characters that should NOT get bond tracking (automated/system contacts)
 const NON_BONDABLE_CHARACTERS = ['elxacorp_hr', 'elxacorp_it', 'elxacorp_news'];
 
+// Representative products for requests. The same vocabulary recognizes a player's older purchases.
+const GIFT_SHOPS = [
+    { name: 'Squiggly Wiggly', site: 'squiggly.ex', products: {
+        nuggets: 'fang-chicken-nuggets', cheese: 'hiss-brie-wedge', candy: 'sussy-gummy-snakes',
+        'energy drink': 'venom-original-6pk', protein: 'bite-protein-bar-6pk', vitamin: 'bite-vitamin-water',
+        chocolate: 'sussy-chocolate-bar', chips: 'squig-tortilla-chips', cereal: 'sussy-cat-cereal',
+        snacks: 'sussy-cheese-puffs', sussy: 'sussy-cat-cereal'
+    } },
+    { name: 'Scales & Tails', site: 'fashionco.ex', products: {
+        shorts: 'kickflip-shorts', shirt: 'weekend-tee', dress: 'storybook-dress', skirt: 'sunday-skirt',
+        tie: 'classic-knot', blazer: 'power-blazer', blouse: 'morning-light-blouse'
+    } },
+    { name: 'ElxaTech', site: 'elxatech.ex', products: {
+        phone: 'elxaphone-se', tablet: 'elxatab-se', laptop: 'elxabook-air', electronics: 'elxaphone-se'
+    } },
+    { name: 'Aquarium Gift Shop', site: 'aquarium.ex/gift-shop', products: {
+        animals: 'plush', baking: 'cutters', 'pocket lens': 'lens'
+    } },
+    { name: 'The Sussy Surplus', site: 'sussysurplus.ex', products: {
+        'cardboard box': 'small-box', 'sardines in oil': 'sardines', fish: 'sardines', 'desk pigeon': 'pigeon'
+    } },
+    { name: 'Scale Mail Stationery', site: 'scalemail.ex', products: {
+        'pressed flower': 'flower-card', unicorn: 'unicorn-stickers', 'executive pen': 'executive-pen'
+    } },
+    { name: 'Second Byte', site: 'secondbyte.ex', products: {
+        calculator: 'graphmaster', gamepad: 'redline', 'flip phone': 'coiltalk', 'ball mouse': 'clearclick'
+    } },
+    { name: 'SSSTEAM', site: 'sssteam.ex', products: { gaming: 'quacker_pond', game: 'quacker_pond' } }
+];
+
 class BondService {
     constructor(eventBus, registry) {
         this.eventBus = eventBus;
@@ -146,6 +176,7 @@ class BondService {
             this._data = { characters: {} };
             this._ready = true;
         }
+        this.eventBus.emit('bond.loaded');
     }
 
     async _save() {
@@ -275,6 +306,19 @@ class BondService {
         return this._getCharState(characterId);
     }
 
+    getGiftHistory() {
+        if (!this._ready) return null;
+        const gifts = [];
+        for (const [contactId, state] of Object.entries(this._data?.characters || {})) {
+            const history = state.giftHistory || [];
+            // Earlier saves have only a calendar date. Preserve their order within each contact.
+            for (let i = history.length - 1; i >= 0; i--) {
+                gifts.push({ ...history[i], contactId });
+            }
+        }
+        return gifts.sort((a, b) => (b.sentAt || b.date || '').localeCompare(a.sentAt || a.date || ''));
+    }
+
     /**
      * Get bond summary for all characters (for context builder).
      * @returns {Array<{ characterId, bond, tierName }>}
@@ -306,6 +350,7 @@ class BondService {
         if (!this._ensureReady() || !this.isBondable(characterId)) return;
         var state = this._getCharState(characterId);
         state.messageCount++;
+        this.checkRequestExpiry(characterId);
         this.incrementBond(characterId, BOND_PER_MESSAGE);
     }
 
@@ -326,42 +371,27 @@ class BondService {
         var matchType = 'none';
         var breakdown = [];
 
-        if (prefs) {
-            // Check dislikes first
-            var isDisliked = this._matchesPreference(prefs.dislikes, item);
-            if (isDisliked) {
-                matchType = 'disliked';
-                breakdown.push('Item is disliked (0 pts)');
-                return { points: 0, matchType, breakdown };
-            }
+        const liked = this._matchesPreference(prefs?.likes, item);
+        const disliked = this._matchesPreference(prefs?.dislikes, item);
+        if (wasRequest) {
+            points = 5;
+            matchType = 'request';
+            breakdown.push('Fulfilled request (+5)');
+        } else if (disliked === 'keyword' || (disliked === 'category' && !liked)) {
+            return { points: 0, matchType: 'disliked', breakdown: ['Item is disliked (0 pts)'] };
+        } else if (liked === 'keyword') {
+            points = 2;
+            matchType = 'liked';
+            breakdown.push('Matches a liked keyword (+2)');
+        } else if (liked === 'category' && !disliked) {
+            points = 1;
+            matchType = 'category';
+            breakdown.push('Matches a liked category (+1)');
+        }
 
-            // Check request fulfillment (highest base score)
-            if (wasRequest) {
-                points = 5;
-                matchType = 'request';
-                breakdown.push('Fulfilled request (+5)');
-            } else {
-                // Check keyword match (unprompted like)
-                var keywordMatch = this._matchesPreference(prefs.likes, item);
-                if (keywordMatch === 'keyword') {
-                    points = 2;
-                    matchType = 'liked';
-                    breakdown.push('Matches a liked keyword (+2)');
-                } else if (keywordMatch === 'category') {
-                    points = 1;
-                    matchType = 'category';
-                    breakdown.push('Matches a liked category (+1)');
-                }
-            }
-
-            // Favorite color bonus (check item name for color)
-            if (prefs.favoriteColor && points > 0) {
-                var nameLower = (item.name || '').toLowerCase();
-                if (nameLower.includes(prefs.favoriteColor.toLowerCase())) {
-                    points += 1;
-                    breakdown.push('Favorite color bonus (+1)');
-                }
-            }
+        if (points && prefs?.favoriteColor && (item.metadata?.color === prefs.favoriteColor.toLowerCase() || item.name.toLowerCase().includes(prefs.favoriteColor.toLowerCase()))) {
+            points++;
+            breakdown.push('Favorite color bonus (+1)');
         }
 
         // Price bonus (based on unitPrice in USD)
@@ -390,16 +420,8 @@ class BondService {
      */
     _matchesPreference(prefList, item) {
         if (!prefList || !prefList.length) return false;
-        var nameLower = (item.name || '').toLowerCase();
         var subcatLower = (item.subcategory || '').toLowerCase();
-
-        for (var pref of prefList) {
-            var kwLower = (pref.keyword || '').toLowerCase();
-            // Keyword match: item name contains the preference keyword
-            if (kwLower && nameLower.includes(kwLower)) {
-                return 'keyword';
-            }
-        }
+        if (prefList.some(pref => this.matchesGiftKeyword(item, pref.keyword))) return 'keyword';
 
         // Category match: item subcategory matches a preference category
         for (var pref of prefList) {
@@ -416,14 +438,18 @@ class BondService {
      * Record a gift given to a character.
      * Updates bond, gift history, emits events.
      */
-    recordGift(characterId, item, points, wasRequest) {
+    recordGift(characterId, item, points, wasRequest, enclosure = null) {
         if (!this._ensureReady() || !this.isBondable(characterId)) return;
         var state = this._getCharState(characterId);
 
         // Add to gift history
+        const sentAt = new Date().toISOString();
         state.giftHistory.push({
             itemName: item.name,
-            date: new Date().toISOString().split('T')[0],
+            messageIndex: state.messageCount,
+            date: sentAt.slice(0, 10),
+            sentAt,
+            ...(enclosure ? { enclosureName: enclosure.name } : {}),
             points: points,
             wasRequest: wasRequest
         });
@@ -504,7 +530,8 @@ class BondService {
         var prefs = this._preferences[characterId];
         if (!prefs || !prefs.likes || !prefs.likes.length) return null;
 
-        var likesList = prefs.likes.map(function(l) { return l.keyword; }).join(', ');
+        var likesList = prefs.likes.filter(like => this.getGiftShop(like.keyword)).map(like => like.keyword).join(', ');
+        if (!likesList) return '';
         var color = prefs.favoriteColor || 'none';
 
         return `SPECIAL INSTRUCTION FOR THIS MESSAGE ONLY:
@@ -515,7 +542,7 @@ Your favorite color: ${color}
 Make a natural, in-character request. Wrap the item keyword in square brackets like [energy drink] or [shorts].
 Keep it casual — don't beg, just mention you'd like something.
 Examples: "man im thirsty, i could really go for an [energy drink] rn"
-Only use ONE set of brackets for the main item.`;
+Use one exact keyword from your preferences inside the brackets.`;
     }
 
     /**
@@ -571,9 +598,31 @@ Only use ONE set of brackets for the main item.`;
         var request = this.getActiveRequest(characterId);
         if (!request) return false;
 
-        var nameLower = (item.name || '').toLowerCase();
-        var kwLower = (request.keyword || '').toLowerCase();
-        return nameLower.includes(kwLower);
+        return this.matchesGiftKeyword(item, request.keyword);
+    }
+
+    getGiftShop(keyword) {
+        for (const shop of GIFT_SHOPS) {
+            if (Object.hasOwn(shop.products, keyword)) {
+                return { name: shop.name, url: shop.site + '#product=' + shop.products[keyword] };
+            }
+        }
+        return null;
+    }
+
+    matchesGiftKeyword(item, keyword) {
+        const term = (keyword || '').trim().toLowerCase();
+        if (!term) return false;
+        const name = (item.name || '').toLowerCase();
+        const type = item.metadata?.type;
+        const id = item.metadata?.productId || item.itemId || '';
+        if (name.includes(term) || type === term || item.subcategory === term) return true;
+        if (term === 'game' && item.subcategory === 'gaming') return true;
+        if (term === 'shirt' && ['tee', 'polo'].includes(type)) return true;
+        if (term === 'energy drink' && /^venom-(original|mango)-/.test(id)) return true;
+        if (term === 'laptop' && id.startsWith('elxabook')) return true;
+        if (term === 'tablet' && id.startsWith('elxatab')) return true;
+        return GIFT_SHOPS.some(shop => Object.hasOwn(shop.products, term) && shop.products[term] === id);
     }
 
     /**
@@ -598,6 +647,14 @@ Only use ONE set of brackets for the main item.`;
 Your bond with ${userName || 'the user'} is ${bond}/100 (${tier.name}).
 ${tier.description}
 Adjust your warmth, openness, and familiarity accordingly.`;
+    }
+
+    getGiftToRecall(characterId) {
+        if (!this._ready || !this.isBondable(characterId)) return null;
+        const state = this._data.characters[characterId];
+        const gift = state?.giftHistory.at(-1);
+        // One opportunity, several messages later. Old saves without a message index are safe to skip.
+        return gift?.itemName && state.messageCount - gift.messageIndex === 4 ? gift : null;
     }
 
     /**

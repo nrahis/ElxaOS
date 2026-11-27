@@ -96,13 +96,13 @@
         }
     },
     "phones.ex": {
-        "title": "Phoneverse",
+        "title": "PhoneVerse",
         "type": "file",
         "path": "./assets/interwebs/phones/index.html",
         "css": "./assets/interwebs/phones/styles.css",
         "searchData": {
-            "keywords": ["phone", "phones", "cell", "mobile", "directory", "contacts", "business", "yellow pages", "phone numbers", "listings", "local"],
-            "description": "Complete phone directory for Snakesia. Find business and residential listings, along with local service information.",
+            "keywords": ["phone", "phones", "mobile", "handsets", "Android", "Pixel", "iOS", "iPhone", "ElxaPhone", "OS versions", "museum"],
+            "description": "Browse nine illustrated Android, iOS, and ElxaPhone OS releases from 2020 to 2023, or look up a phone model.",
             "category": "Utilities"
         }
     },
@@ -198,11 +198,11 @@
     "snakesia.gov.ex/mansion": {
         "title": "Official Website of Snakesia - Mansion Tours",
         "type": "file",
-        "path": "./assets/interwebs/snakesia-gov/mansion.html",
+        "path": "./assets/interwebs/snakesia-gov/index.html",
         "css": "./assets/interwebs/snakesia-gov/styles.css",
         "searchData": {
-            "keywords": ["mansion", "tours", "presidential", "palace", "history"],
-            "description": "Tour the famous Snakesian Presidential Mansion.",
+            "keywords": ["mansion", "tours", "Rita", "Snake-E", "garden", "Denali", "Remi"],
+            "description": "Explore Snake-E Mansion with Rita Marway, from the garden and vintage computers to the Denali garage.",
             "category": "Government"
         }
     },
@@ -215,6 +215,39 @@
             "keywords": ["maps", "geography", "locations", "navigation"],
             "description": "Interactive maps and geographic information for Snakesia.",
             "category": "Government"
+        }
+    },
+    "sussysurplus.ex": {
+        "title": "The Sussy Surplus — Snake Valley Warehouse",
+        "type": "file",
+        "path": "./assets/interwebs/sussy-surplus/index.html",
+        "css": "./assets/interwebs/sussy-surplus/styles.css",
+        "searchData": {
+            "keywords": ["sussy cat", "pushing cat", "sussy surplus", "warehouse", "sussy lair", "shopping", "gifts", "cardboard box", "sardines", "desk pigeon", "bubble wrap", "night shift"],
+            "description": "Inspect empty boxes, test the desk pigeon, or ring for service at a warehouse of uncertain ownership.",
+            "category": "Shopping"
+        }
+    },
+    "scalemail.ex": {
+        "title": "Scale Mail Stationery",
+        "type": "file",
+        "path": "./assets/interwebs/scale-mail/index.html",
+        "css": "./assets/interwebs/scale-mail/styles.css",
+        "searchData": {
+            "keywords": ["scale mail", "scalemail", "stationery", "stationary", "shop", "gift", "card", "pressed flower", "unicorn", "stickers", "executive pen", "personal note"],
+            "description": "Pick out a pressed-flower card, purple unicorn stickers or a fountain pen at the Snake Valley paper counter.",
+            "category": "Shopping"
+        }
+    },
+    "secondbyte.ex": {
+        "title": "Second Byte - Snake Valley Used Electronics",
+        "type": "file",
+        "path": "./assets/interwebs/second-byte/index.html",
+        "css": "./assets/interwebs/second-byte/styles.css",
+        "searchData": {
+            "keywords": ["secondbyte", "second byte", "used", "electronics", "shopping", "gift", "phones", "pagers", "flip phone", "laptop", "calculator", "gamepad", "camera", "pda", "music player", "ball mouse"],
+            "description": "Shop tested trade-ins from a Snake Valley repair counter. Inspect old phones, graphing calculators and cameras, or power up a bench demo.",
+            "category": "Shopping"
         }
     },
     "elxatech.ex": {
@@ -254,7 +287,7 @@
     },
 
     "pacman-xeocities.ex": {
-        "title": "PacMan Power! \ud83d\udc7b",
+        "title": "PacMan Power!",
         "type": "file",
         "path": "./assets/interwebs/pp-xeocities/index.html",
         "searchData": {
@@ -288,8 +321,8 @@
         "type": "file",
         "path": "./assets/interwebs/nr-xeocities/index.html",
         "searchData": {
-            "keywords": ["NileRed", "chemistry", "experiment", "experiments", "science", "reaction", "reactions", "blue iodine", "crystal growing"],
-            "description": "Explore unique Snakesian chemical reactions and experiments. Features our special blue iodine and naturally-forming copper sulfate crystals!",
+            "keywords": ["NileRed", "chemistry", "experiment", "experiments", "science", "reaction", "reactions", "iodine", "bismuth", "copper sulfate", "Briggs-Rauscher", "crystal growing"],
+            "description": "Explore the lab notebook, from iridescent bismuth and blue copper sulfate crystals to the changing colors of the Briggs-Rauscher reaction.",
             "category": "Education"
         }
     },
@@ -372,7 +405,7 @@
         "title": "Sssteam - Game Store",
         "type": "file",
         "path": "./assets/interwebs/sssteam/index.html",
-        "css": "./assets/interwebs/sssteam/styles.css",
+        "css": "./assets/interwebs/sssteam/styles.css?v=library-checkout-2",
         "searchData": {
             "keywords": ["games", "game store", "steam", "sssteam", "download", "buy", "free games", "snake", "sussy cat", "mail room", "gaming", "install"],
             "description": "Your one-stop shop for ElxaOS games! Browse, buy, and install games from the Sssteam store. Featuring free-to-play titles and premium games from ElxaCorp Games Division.",
@@ -413,6 +446,17 @@
             "keywords": ["museum", "natural history", "fossils", "dinosaur", "geology", "minerals", "exhibits", "science", "heritage", "snake valley", "donate", "membership"],
             "description": "Snakesia's premier natural history museum. Explore ancient reptile fossils, geological wonders, wildlife dioramas, and more. Become a supporter to enjoy free admission and exclusive benefits.",
             "category": "Education"
+        }
+    },
+    "aquarium.ex/gift-shop": {
+        "title": "Snake Valley Aquarium Gift Shop",
+        "type": "file",
+        "path": "./assets/interwebs/aquarium/gift-shop.html",
+        "css": ["./assets/interwebs/aquarium/styles.css", "./assets/interwebs/aquarium/gift-shop.css"],
+        "searchData": {
+            "keywords": ["aquarium", "gift shop", "reef viewer", "coin press", "pressed penny", "aquarium souvenirs", "jellyfish plush", "penguin magnet", "postcard", "cookie cutters"],
+            "description": "Browse exhibit souvenirs, click through a six-photo reef reel and crank a copper coin at the Snake Valley Aquarium.",
+            "category": "Shopping"
         }
     },
     "aquarium.ex": {

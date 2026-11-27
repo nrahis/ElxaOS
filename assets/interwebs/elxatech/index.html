@@ -1,45 +1,18 @@
 <div class="et-root">
-
-    <!-- ===== HEADER ===== -->
-    <header class="et-header">
-        <div class="et-header-inner">
-            <div class="et-logo" data-action="home">
-                <span class="mdi mdi-chip"></span> ElxaTech
-            </div>
-            <nav class="et-nav">
-                <button class="et-nav-btn et-nav-active" id="etNavHome" data-action="home">
-                    <span class="mdi mdi-home"></span> Home
-                </button>
-                <button class="et-nav-btn" id="etNavCat-phones" data-action="category" data-cat="phones">
-                    <span class="mdi mdi-cellphone"></span> Phones
-                </button>
-                <button class="et-nav-btn" id="etNavCat-tablets" data-action="category" data-cat="tablets">
-                    <span class="mdi mdi-tablet"></span> Tablets
-                </button>
-                <button class="et-nav-btn" id="etNavCat-laptops" data-action="category" data-cat="laptops">
-                    <span class="mdi mdi-laptop"></span> Laptops
-                </button>
-                <button class="et-nav-btn" id="etNavCat-accessories" data-action="category" data-cat="accessories">
-                    <span class="mdi mdi-watch"></span> Accessories
-                </button>
-                <button class="et-nav-btn" id="etNavDevices" data-action="mydevices">
-                    <span class="mdi mdi-devices"></span> My Devices
-                </button>
-            </nav>
-        </div>
-    </header>
-
-    <!-- ===== CONTENT AREA ===== -->
-    <div class="et-content" id="etContent">
-        <!-- Rendered by JS -->
+<header class="et-header">
+    <div class="et-header-inner">
+        <button type="button" class="et-brand" data-action="home" id="etNavHome" aria-label="ElxaTech home"><span class="et-symbol" aria-hidden="true"></span>ElxaTech</button>
+        <nav class="et-nav" aria-label="Product families">
+            <button type="button" data-action="category" data-cat="phones">Phones</button>
+            <button type="button" data-action="category" data-cat="tablets">Tablets</button>
+            <button type="button" data-action="category" data-cat="laptops">Laptops</button>
+            <button type="button" data-action="category" data-cat="accessories">Accessories</button>
+        </nav>
+        <button type="button" class="et-account" data-action="mydevices">My devices</button>
     </div>
-
-    <!-- ===== FOOTER ===== -->
-    <footer class="et-footer">
-        <p>&copy; 2026 ElxaTech &mdash; A division of Elxa Corporation</p>
-        <p>ElxaCorp Tower, Downtown Snake Valley, Snakesia</p>
-    </footer>
-
+</header>
+<main class="et-content" id="etContent" tabindex="-1"></main>
+<footer class="et-footer"><strong>ElxaTech</strong><span>Elxa Corporation · Downtown Snake Valley, Snakesia</span></footer>
 </div>
 
 <script src="../../../js/services/payment-system.js"></script>

@@ -1,1285 +1,173 @@
-/* =================================
-   SUSSY CAT ADVENTURE - Cute Cozy Cartoon Style
-   Soft, rounded, playful — matching the splash art aesthetic
-================================= */
-
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
-
-/* =================================
-   ROOT VARIABLES
-================================= */
+/* Sussy Cat Adventure — the house, Pushing Cat's mission book, and the loot ledger. */
+.window-content:has(> .sussy-cat-container) { padding: 0; overflow: hidden; min-height: 0; }
 .sussy-cat-container {
-    --sussy-purple: #7c6bae;
-    --sussy-purple-dark: #5a4d8a;
-    --sussy-purple-light: #a99ad4;
-    --sussy-purple-soft: #e8e0f5;
-    --sussy-lavender: #c4b5e3;
-    --sussy-gold: #f5c842;
-    --sussy-gold-light: #ffe07a;
-    --sussy-mint: #7ed6a8;
-    --sussy-mint-dark: #4db882;
-    --sussy-pink: #e8a0b4;
-    --sussy-pink-dark: #d47a96;
-    --sussy-cream: #faf5ff;
-    --sussy-text: #3d3256;
-    --sussy-text-light: #6b5e85;
-    --sussy-shadow: rgba(90, 77, 138, 0.2);
-    --sussy-shadow-strong: rgba(90, 77, 138, 0.35);
-    --sussy-red: #e86b6b;
-    --sussy-red-glow: rgba(232, 107, 107, 0.5);
-}
-
-.sussy-cat-container {
-    font-family: 'Nunito', 'Segoe UI', sans-serif;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(160deg, #e8e0f5 0%, #d4c8eb 50%, #c4b5e3 100%);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-/* =================================
-   HEADER — Soft pill badges
-================================= */
-.sussy-cat-header {
-    background: linear-gradient(180deg, var(--sussy-purple) 0%, var(--sussy-purple-dark) 100%);
-    color: #ffffff;
-    padding: 8px 14px;
-    border-bottom: none;
-    box-shadow: 0 3px 12px var(--sussy-shadow-strong);
-    display: none;
-    border-radius: 0 0 16px 16px;
-}
-
-.sussy-cat-header.show {
-    display: block;
-}
-
-.sussy-cat-title {
-    display: none;
-}
-
-.sussy-cat-stats {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    font-weight: 700;
-    flex-wrap: wrap;
-}
-
-.sussy-score, .sussy-timer, .sussy-level, .sussy-points {
-    background: rgba(255,255,255,0.18);
-    color: #ffffff;
-    padding: 4px 10px;
-    border: none;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-    backdrop-filter: blur(4px);
-}
-
-.sussy-detection {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.sussy-detection-label {
-    font-size: 10px;
-    color: rgba(255,255,255,0.85);
-    font-weight: 600;
-}
-
-.sussy-detection-bar {
-    width: 64px;
-    height: 10px;
-    background: rgba(0,0,0,0.25);
-    border: none;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.sussy-detection-fill {
-    height: 100%;
-    background: var(--sussy-mint);
-    transition: width 0.3s ease, background 0.3s ease;
-    border-radius: 10px;
-}
-
-/* Music toggle in header */
-.sussy-music-toggle {
-    background: rgba(255,255,255,0.18);
-    color: #fff;
-    border: none;
-    border-radius: 20px;
-    padding: 4px 10px;
-    font-size: 10px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.2s;
-}
-
-.sussy-music-toggle:hover {
-    background: rgba(255,255,255,0.3);
-}
-
-.sussy-cat-game-area {
-    flex: 1;
+    --ink: #322234;
+    --plum: #392333;
+    --paper: #fff1ce;
+    --amber: #ffbd52;
+    --teal: #29625d;
+    --display: 'Cooper Black', Georgia, 'Times New Roman', serif;
+    --body: 'Trebuchet MS', 'Segoe UI', sans-serif;
     position: relative;
+    isolation: isolate;
+    container-type: size;
+    width: 100%; height: 100%; min-height: 0;
     overflow: hidden;
-}
-
-/* =================================
-   SPLASH SCREEN — Fullscreen, clean
-================================= */
-.sussy-cat-initial-screen {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    background: #d4c8eb;
-    padding: 0;
-    box-sizing: border-box;
-    z-index: 1000;
-}
-
-.sussy-initial-content {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    background: #d4c8eb;
-    box-sizing: border-box;
-}
-
-.sussy-initial-background {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url('../../assets/games/sussycat/ui/initial-screen-bg.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    opacity: 1;
-    z-index: 1;
-}
-
-.sussy-click-to-continue {
-    position: relative;
-    z-index: 2;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 700;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    background: var(--sussy-purple);
-    padding: 12px 28px;
-    border: none;
-    border-radius: 30px;
-    animation: sussyCuteGlow 2.5s infinite ease-in-out;
-    margin-top: 10%;
-    margin-bottom: auto;
-    letter-spacing: 0.5px;
-    box-shadow: 0 4px 16px var(--sussy-shadow-strong);
-}
-
-@keyframes sussyCuteGlow {
-    0%, 100% {
-        box-shadow: 0 4px 16px var(--sussy-shadow-strong), 0 0 0 0 rgba(124,107,174,0.4);
-        transform: translateY(0);
-    }
-    50% {
-        box-shadow: 0 6px 20px var(--sussy-shadow-strong), 0 0 0 8px rgba(124,107,174,0);
-        transform: translateY(-2px);
-    }
-}
-
-.sussy-initial-content:hover .sussy-click-to-continue {
-    background: var(--sussy-purple-light);
-    color: #fff;
-}
-
-/* =================================
-   LEVEL SELECT SCREEN — Card-based
-================================= */
-.sussy-cat-start-screen {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(160deg, #e8e0f5 0%, #d4c8eb 50%, #c4b5e3 100%);
-    color: var(--sussy-text);
-    padding: 20px;
-    box-sizing: border-box;
-}
-
-.sussy-start-content {
-    text-align: center;
-    max-width: 100%;
-    width: 100%;
-    max-height: 100%;
-    overflow-y: auto;
-    background: rgba(255,255,255,0.65);
-    backdrop-filter: blur(12px);
-    padding: 0 0 20px 0;
-    border: none;
-    border-radius: 20px;
-    box-shadow: 0 8px 32px var(--sussy-shadow);
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-}
-
-.sussy-start-content h2 {
-    font-size: 19px;
-    margin: 0;
-    padding: 18px 24px 0;
-    width: 100%;
-    box-sizing: border-box;
-    color: #fff;
-    font-weight: 800;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.15);
-    letter-spacing: 0;
-    background: linear-gradient(160deg, var(--sussy-purple) 0%, var(--sussy-purple-dark) 100%);
-    border-radius: 20px 20px 0 0;
-}
-
-.sussy-level-select {
-    margin-bottom: 0;
-    width: 100%;
-    background: linear-gradient(160deg, var(--sussy-purple) 0%, var(--sussy-purple-dark) 100%);
-    padding: 14px 24px 20px;
-    box-sizing: border-box;
-}
-
-.sussy-level-select h3 {
-    font-size: 14px;
-    margin-bottom: 12px;
-    color: rgba(255,255,255,0.9);
-    font-weight: 700;
-    letter-spacing: 0;
-    text-shadow: none;
-}
-
-.sussy-level-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 0;
-}
-
-.sussy-level-column {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.sussy-level-btn {
-    background: rgba(255,255,255,0.12);
-    color: #fff;
-    border: 2px solid rgba(255,255,255,0.2);
-    border-radius: 14px;
-    padding: 10px 14px 10px 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-family: inherit;
+    color: var(--ink);
+    background: var(--plum);
+    font: 15px/1.4 var(--body);
     text-align: left;
-    font-size: 11px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    min-height: 64px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    position: relative;
-    overflow: hidden;
-    backdrop-filter: blur(4px);
-    border-left: 4px solid var(--sussy-gold);
+    outline: 0;
+}
+.sussy-cat-container *, .sussy-cat-container *::after { box-sizing: border-box; }
+.sussy-cat-container :is(h1,h2,p,dl,dd) { margin: 0; }
+.sussy-cat-container button {
+    font: inherit; letter-spacing: normal; color: inherit; text-shadow: none; text-align: center;
+    cursor: pointer; min-width: 0; height: auto; margin: 0; min-height: 0;
+    border: 0; border-radius: 0; box-shadow: none;
+}
+.sussy-cat-container button:focus-visible { outline: 3px solid #df733d; outline-offset: -3px; }
+.sussy-cat-container button:disabled { opacity: .46; cursor: default; }
+.sussy-cat-container .sc-glyph { width: 1.1em; height: 1.1em; vertical-align: -.16em; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sc-cover {
+    height: 100%; display: flex; align-items: center; padding: 6%;
+    background: linear-gradient(90deg, #2b142fe0, #31152854 40%, transparent 68%), url('../../assets/games/sussycat/illustrated/cover.webp') center / cover;
+}
+.sc-cover-type { padding-bottom: 4%; }
+.sc-cover h1, .sc-book-cover h2 {
+    color: var(--paper); font: bold clamp(39px,10.5cqw,96px)/.89 var(--display);
+    letter-spacing: -.066em; text-shadow: 1px 3px #492532;
+}
+.sc-cover h1 em, .sc-book-cover em { font-size: .80em; color: var(--amber); }
+.sc-cover p { margin: 1.6em 0; color: #ffefd2; font-weight: 600; }
+.sussy-cat-container .sc-primary, .sussy-cat-container .sc-secondary {
+    min-height: 37px; padding: .62em 1.12em; font-weight: 800; border-radius: 5px; line-height: 1.2;
+}
+.sussy-cat-container .sc-primary {
+    background: var(--amber); color: #3a2132; border: 1px solid #b76531; box-shadow: 0 3px 0 #753b34;
+}
+.sc-primary .sc-glyph { margin-left: .55em; }
+.sussy-cat-container .sc-primary:hover { background: #ffd17c; }
+.sussy-cat-container .sc-secondary { background: #f4dfb4; color: var(--ink); border: 1px solid #c0a57d; }
+.sussy-cat-container .sc-secondary:hover { background: #ebce9c; }
+.sc-menu { height: 100%; display: grid; grid-template-columns: 33% 1fr; background: var(--paper); }
+.sc-book-cover {
+    padding: 14% 9%; border-right: 5px solid #a97949;
+    background: linear-gradient(180deg, #31172ff2, transparent 58%), url('../../assets/games/sussycat/illustrated/cover.webp') 71% center / auto 100%;
+}
+.sc-book-cover h2 { font-size: clamp(32px,5.5cqw,56px); }
+.sc-menu-body, .sc-paper-screen, .sc-pause {
+    background-color: #f9ebcb;
+    background-image: repeating-linear-gradient(0deg,transparent 0 22px,#ae8e6b1c 22px 23px);
+}
+.sc-menu-body { min-height: 0; overflow: auto; padding: clamp(16px,4cqw,38px); align-content: center; }
+.sc-menu-body h2, .sc-paper h2 {
+    font: bold clamp(26px,5cqw,48px)/1.04 var(--display); letter-spacing: -.055em;
+}
+.sc-missions { display: grid; gap: 6px; margin-top: 16px; }
+.sussy-cat-container .sc-mission {
+    display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px;
+    padding: 8px 13px 8px 9px; text-align: left; background: #fff9e9; border: 1px solid #ccaf85;
+    border-radius: 4px; box-shadow: 0 2px #cfb58e;
+}
+.sussy-cat-container .sc-mission:hover { border-color: #8c6459; background: #fffdf2; }
+.sc-number {
+    display: grid; place-items: center; width: 34px; height: 34px; background: #e8d7ae;
+    color: #694138; border-radius: 50%; font: italic bold 17px Georgia,serif;
+}
+.sc-mission:nth-child(n+4) .sc-number { color: #245955; background: #c9dbbf; }
+.sc-mission strong, .sc-mission small { display: block; }
+.sc-mission strong { font: bold clamp(15px,2.4cqw,21px)/1.13 Georgia,serif; }
+.sc-mission small { margin-top: 2px; font-size: 11px; color: #705746; }
+.sc-paper-screen, .sc-pause {
+    height: 100%; padding: clamp(12px,4cqw,36px); overflow: auto;
+    display: flex; background: linear-gradient(#321d329c,#28182ecf), url('../../assets/games/sussycat/illustrated/living.webp') center / cover;
+}
+.sc-paper { margin: auto; width: min(100%,510px); border-radius: 7px; padding: clamp(18px,4cqw,38px); background: var(--paper); border-top: 6px solid #d5904d; box-shadow: 0 8px 22px #25132570; }
+.sc-kicker, .sc-dashboard small { display: block; font: bold 10px/1.2 var(--body); text-transform: uppercase; letter-spacing: .13em; }
+.sc-kicker { color: #77513d; margin-bottom: 10px; }
+.sc-paper h2 + p { margin-top: 12px; }
+.sc-instructions { margin: 18px 0; border-block: 1px dashed #b79976; padding: 10px 0; }
+.sc-instructions p { position: relative; padding: 4px 0 4px 28px; font-size: 13px; }
+.sc-instructions .sc-glyph { position: absolute; left: 2px; color: var(--teal); font-size: 17px; }
+.sc-instructions b { color: #aa352b; }
+.sc-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sc-game { height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--paper); }
+.sc-dashboard { display: flex; gap: clamp(8px,2.4cqw,25px); align-items: center; background: var(--plum); color: var(--paper); padding: 10px 2.6%; }
+.sc-dashboard small { color: #e7c9a5; font-size: 9px; }
+.sc-dashboard strong { font: bold clamp(14px,2.8cqw,25px)/1.1 Georgia,serif; }
+.sc-mission-label { flex: 1; min-width: 0; }
+.sc-stat b { font-size: clamp(15px,2.8cqw,22px); font-variant-numeric: tabular-nums; }
+.sc-stat .sc-urgent { color: #ffae84; }
+.sussy-cat-container .sc-icon-btn {
+    flex: none; padding: 0; width: 31px; height: 31px; border: 1px solid #8a6979; border-radius: 50%;
+    font-size: 17px; color: var(--paper); background: #513746;
+}
+.sc-icon-btn[aria-pressed=false] { opacity: .62; }
+.sc-dashboard .sc-icon-btn + .sc-icon-btn { margin-left: -5px; }
+.sc-route { display: flex; align-items: stretch; padding-inline: 2%; background: #eddbb7; border-bottom: 2px solid #6a503a; }
+.sussy-cat-container .sc-route button {
+    display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; padding: 8px 3px;
+    font-weight: 700; white-space: nowrap; font-size: clamp(10px,1.75cqw,14px); background: transparent; color: #5f493e; border-bottom: 3px solid transparent;
+}
+.sussy-cat-container .sc-route button[aria-current=true] { color: #244e4d; border-color: #39766c; background: #fff4d8; }
+.sc-route small { background: #d7c5a6; border-radius: 8px; min-width: 15px; line-height: 15px; font-size: 10px; }
+.sc-world {
+    flex: 1; min-height: 0; position: relative; container-type: size; background-color: #886342;
+    background-position: center; background-size: 100% 100%; overflow: hidden; touch-action: manipulation; user-select: none; cursor: crosshair;
+}
+.sc-cat, .sc-pickup { position: absolute; background-repeat: no-repeat; }
+.sc-cat {
+    z-index: 2; width: min(12cqw,26cqh); aspect-ratio: 1; pointer-events: none;
+    background-image: url('../../assets/games/sussycat/illustrated/pushing-cat.webp'); background-size: 300% 200%;
+    filter: drop-shadow(0 2px 1px #39272c80);
+}
+.sc-pickup {
+    width: min(6.6cqw,14cqh); aspect-ratio: 1; transform: translate(-50%,-50%); cursor: pointer;
+    background-image: url('../../assets/games/sussycat/illustrated/finds.webp'); background-size: 500% 400%;
+    filter: drop-shadow(0 2px 1px #42313a8a);
+}
+.sc-hazard::after {
+    content: '!'; position: absolute; right: -3px; top: -4px; color: white; background: #9b2c28;
+    border: 1px solid #fff1ce; border-radius: 50%; width: 16px; height: 16px; text-align: center; font: bold 12px/14px var(--body);
+}
+.sc-power {
+    background: #653c57; color: #ffe39b; border: 2px solid #ffd77b; border-radius: 50%; display: grid; place-items: center; font-size: min(4cqw,9cqh);
+}
+.sc-controls { display: flex; align-items: center; gap: 8px; padding: 7px 2.6% 5px; border-top: 2px solid #664633; }
+.sc-sus { max-width: 300px; flex: 1; margin-right: auto; }
+.sc-sus label { display: flex; justify-content: space-between; font: bold 12px var(--body); }
+.sc-sus meter { display: block; appearance: none; height: 8px; width: 100%; margin-top: 4px; border: 0; border-radius: 8px; background: #d8c7a5; }
+.sc-sus meter::-webkit-meter-bar { height: 8px; border: 0; border-radius: 8px; background: #d8c7a5; }
+.sc-sus meter::-webkit-meter-optimum-value { background: #37766a; }
+.sc-sus .sc-danger::-webkit-meter-optimum-value { background: #b64636; }
+.sc-sus meter::-moz-meter-bar { background: #37766a; }
+.sussy-cat-container .sc-tool { padding: 5px 10px; border: 1px solid #b69b77; border-radius: 4px; background: #fff8e6; font-size: 13px; font-weight: bold; }
+.sussy-cat-container .sc-tool[aria-pressed=true] { color: #fff8de; background: var(--teal); }
+.sc-log { min-height: 24px; padding: 2px 2.6% 5px; color: #604737; font-size: 12px; }
+.sc-pause { position: absolute; inset: 0; z-index: 4; background: #302034bb; }
+.sc-pause .sc-paper { width: auto; }
+.sc-pause .sc-actions { margin-top: 20px; }
+.sc-report::after { content: ''; display: block; clear: both; }
+.sc-portrait { float: right; width: clamp(54px,13cqw,100px); height: 100px; object-fit: contain; margin: 0 0 10px 8px; }
+.sc-receipt { clear: both; padding-block: 12px; }
+.sc-receipt div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #bfa07d; }
+.sc-receipt div:last-child { font-weight: bold; border: none; }
+.sc-receipt dd { font-variant-numeric: tabular-nums; }
+@container (max-width: 510px) {
+    .sc-menu { grid-template-columns: 1fr; }
+    .sc-book-cover { display: none; }
+    .sc-dashboard { gap: 9px; }
+    .sc-dashboard small { letter-spacing: .04em; }
+    .sc-route .sc-glyph { display: none; }
+    .sc-controls { gap: 5px; }
+    .sc-log { font-size: 11px; }
+    .sc-cover { background-position: 57% center; }
+}
+@container (max-height: 390px) {
+    .sc-menu-body { align-content: start; }
+    .sc-dashboard { padding-block: 4px; }
+    .sc-route button { padding-block: 3px; }
+    .sc-cover p { margin-block: .8em; }
 }
 
-.sussy-level-btn:hover {
-    background: rgba(255,255,255,0.22);
-    border-color: rgba(255,255,255,0.35);
-    border-left-color: var(--sussy-gold-light);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-}
-
-.sussy-level-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.sussy-level-btn .level-title {
-    font-weight: 800;
-    font-size: 12px;
-    color: #fff;
-    margin-bottom: 1px;
-}
-
-.sussy-level-btn .level-desc {
-    font-size: 10px;
-    margin: 1px 0;
-    color: rgba(255,255,255,0.7);
-    font-weight: 600;
-}
-
-.sussy-level-btn .level-rooms {
-    font-size: 9px;
-    font-style: italic;
-    color: var(--sussy-gold-light);
-    font-weight: 600;
-}
-
-/* Divider between level grid and story */
-.sussy-story-divider {
-    width: 60px;
-    height: 3px;
-    background: var(--sussy-lavender);
-    border-radius: 3px;
-    margin: 16px auto;
-    opacity: 0.6;
-}
-
-/* Story box — two-column layout */
-.sussy-story {
-    font-size: 11px;
-    text-align: left;
-    background: transparent;
-    color: var(--sussy-text-light);
-    padding: 16px 24px 8px;
-    border: none;
-    border-radius: 0;
-    margin-bottom: 0;
-    line-height: 1.5;
-    box-shadow: none;
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-}
-
-.sussy-story-blurb {
-    flex: 1;
-    min-width: 0;
-}
-
-.sussy-story-blurb p {
-    margin: 0 0 8px 0;
-}
-
-.sussy-story-controls {
-    flex: 1;
-    min-width: 0;
-    background: rgba(124, 107, 174, 0.08);
-    border-radius: 12px;
-    padding: 10px 14px;
-}
-
-.sussy-story-controls p {
-    margin: 0 0 6px 0;
-}
-
-.sussy-story ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.sussy-story li {
-    margin: 4px 0;
-    color: var(--sussy-text-light);
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    font-size: 10px;
-}
-
-.sussy-story strong {
-    color: var(--sussy-purple-dark);
-}
-
-/* =================================
-   TUTORIAL POPUP — Soft card
-================================= */
-.sussy-tutorial-popup {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(90, 77, 138, 0.5);
-    backdrop-filter: blur(6px);
-    z-index: 1001;
-}
-
-.sussy-tutorial-content {
-    background: #fff;
-    color: var(--sussy-text);
-    padding: 24px;
-    border: none;
-    border-radius: 20px;
-    max-width: 400px;
-    text-align: center;
-    box-shadow: 0 12px 40px var(--sussy-shadow-strong);
-}
-
-.sussy-tutorial-title {
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--sussy-purple-dark);
-    margin-bottom: 12px;
-    text-shadow: none;
-}
-
-.sussy-tutorial-message {
-    font-size: 13px;
-    margin-bottom: 16px;
-    line-height: 1.5;
-    color: var(--sussy-text-light);
-    font-weight: 600;
-}
-
-.sussy-tutorial-ok {
-    background: var(--sussy-purple);
-    color: #fff;
-    border: none;
-    border-radius: 25px;
-    padding: 10px 24px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 12px var(--sussy-shadow);
-}
-
-.sussy-tutorial-ok:hover {
-    background: var(--sussy-purple-light);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px var(--sussy-shadow-strong);
-}
-
-.sussy-tutorial-ok:active {
-    transform: translateY(0);
-}
-
-/* =================================
-   PLAY AREA — Cozy game world
-================================= */
-.sussy-cat-play-area {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    flex-direction: column;
-    min-height: 350px;
-}
-
-.sussy-room-info {
-    background: rgba(255,255,255,0.85);
-    backdrop-filter: blur(8px);
-    color: var(--sussy-text);
-    padding: 8px 14px;
-    border-bottom: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    box-shadow: 0 2px 8px var(--sussy-shadow);
-}
-
-.sussy-current-room {
-    color: var(--sussy-purple-dark);
-    font-size: 13px;
-    font-weight: 800;
-}
-
-.sussy-room-hint {
-    color: var(--sussy-text-light);
-    font-style: italic;
-    font-weight: 600;
-    font-size: 10px;
-}
-
-.sussy-game-world {
-    flex: 1;
-    position: relative;
-    overflow: hidden;
-    background: var(--sussy-cream);
-    min-height: 300px;
-    height: 100%;
-    border: none;
-    border-radius: 0;
-}
-
-.sussy-room {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 100%;
-    display: none;
-    background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
-    /* Keep pixelated rendering for game sprites only, not on room container */
-}
-
-.sussy-room.active {
-    display: block;
-}
-
-.sussy-room-living {
-    background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
-    background-image: url('../../assets/games/sussycat/rooms/living-room-bg.png');
-    background-size: cover;
-    background-position: center;
-}
-
-.sussy-room-kitchen {
-    background: linear-gradient(135deg, #55a3ff 0%, #003d82 100%);
-    background-image: url('../../assets/games/sussycat/rooms/kitchen-bg.png');
-    background-size: cover;
-    background-position: center;
-}
-
-.sussy-room-bedroom {
-    background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
-    background-image: url('../../assets/games/sussycat/rooms/bedroom-bg.png');
-    background-size: cover;
-    background-position: center;
-}
-
-.sussy-room-bathroom {
-    background: linear-gradient(135deg, #81ecec 0%, #00b894 100%);
-    background-image: url('../../assets/games/sussycat/rooms/bathroom-bg.png');
-    background-size: cover;
-    background-position: center;
-}
-
-.sussy-room-bg {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 120px;
-    opacity: 0.2;
-    pointer-events: none;
-    z-index: 1;
-}
-
-/* Hide room emoji when background images are present */
-.sussy-room-living .sussy-room-bg,
-.sussy-room-kitchen .sussy-room-bg,
-.sussy-room-bedroom .sussy-room-bg,
-.sussy-room-bathroom .sussy-room-bg {
-    opacity: 0;
-}
-
-/* =================================
-   CAT SPRITE — Keep game rendering crisp
-================================= */
-.sussy-cat-sprite {
-    position: absolute;
-    left: 50px;
-    top: 50px;
-    width: 96px;
-    height: 96px;
-    z-index: 100;
-    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.25));
-    cursor: pointer;
-
-    /* Default emoji styling */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    color: #333;
-    background-color: rgba(255,255,255,0.8);
-    border-radius: 50%;
-    border: 2px solid #666;
-
-    /* Sprite sheet properties */
-    background-repeat: no-repeat;
-    image-rendering: pixelated;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: crisp-edges;
-    overflow: hidden;
-}
-
-.sussy-cat-sprite.has-cat-image {
-    background-color: transparent;
-    border: none;
-    color: transparent;
-    border-radius: 0;
-}
-
-/* Detection visual feedback on cat */
-.sussy-cat-sprite.sus-warning {
-    animation: susPulse 0.6s infinite ease-in-out;
-}
-
-.sussy-cat-sprite.sus-critical {
-    animation: susCritical 0.3s infinite;
-}
-
-@keyframes susPulse {
-    0%, 100% { filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.25)); }
-    50% { filter: drop-shadow(0 0 12px rgba(232, 107, 107, 0.7)) drop-shadow(0 0 4px rgba(232, 107, 107, 0.4)); }
-}
-
-@keyframes susCritical {
-    0%, 100% { filter: drop-shadow(0 0 10px rgba(232, 107, 107, 0.8)); transform: translateX(0); }
-    25% { transform: translateX(-2px); }
-    75% { transform: translateX(2px); }
-}
-
-/* Room detection overlay */
-.sussy-detection-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-    z-index: 95;
-    transition: background-color 0.4s ease;
-    background-color: transparent;
-    mix-blend-mode: multiply;
-}
-
-/* Sussy Lair entrance */
-.sussy-lair-entrance {
-    position: absolute;
-    bottom: 20px;
-    right: 20px;
-    z-index: 5;
-}
-
-.sussy-lair-icon {
-    background: rgba(124, 107, 174, 0.85);
-    color: white;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-    border: 2px solid rgba(255,255,255,0.4);
-    animation: sussyLairPulse 2.5s infinite ease-in-out;
-    position: relative;
-    font-family: inherit;
-    backdrop-filter: blur(4px);
-}
-
-@keyframes sussyLairPulse {
-    0%, 100% { box-shadow: 0 2px 10px var(--sussy-shadow); }
-    50% { box-shadow: 0 4px 20px var(--sussy-shadow-strong), 0 0 0 4px rgba(124,107,174,0.15); }
-}
-
-/* =================================
-   PLOT POINTS
-================================= */
-.sussy-plot-point {
-    position: absolute;
-    width: 28px;
-    height: 28px;
-    cursor: pointer;
-    z-index: 60;
-    transition: all 0.2s ease;
-    animation: sussyPlotGlow 2s infinite ease-in-out;
-    filter: drop-shadow(0 2px 6px rgba(245, 200, 66, 0.5));
-
-    font-size: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--sussy-gold);
-    background: radial-gradient(circle, rgba(245,200,66,0.7) 0%, rgba(245,200,66,0.15) 70%, transparent 100%);
-    border-radius: 50%;
-    border: 2px solid var(--sussy-gold);
-    box-shadow: 0 0 10px rgba(245,200,66,0.5);
-}
-
-@keyframes sussyPlotGlow {
-    0%, 100% {
-        transform: translateY(0px) scale(1);
-        box-shadow: 0 0 10px rgba(245,200,66,0.5);
-    }
-    50% {
-        transform: translateY(-4px) scale(1.1);
-        box-shadow: 0 0 20px rgba(245,200,66,0.8);
-    }
-}
-
-.sussy-plot-point:hover {
-    transform: scale(1.3) rotate(15deg);
-    filter: drop-shadow(0 3px 8px rgba(245,200,66,0.7));
-}
-
-/* =================================
-   ITEM SPRITES — Keep game rendering crisp
-================================= */
-.sussy-item {
-    position: absolute;
-    width: 48px;
-    height: 48px;
-    cursor: pointer;
-    z-index: 50;
-    transition: all 0.2s ease;
-    animation: sussyFloat 3s infinite ease-in-out;
-    filter: drop-shadow(1px 2px 4px rgba(0,0,0,0.2));
-
-    /* Default emoji styling */
-    font-size: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #333;
-    background: rgba(255,255,255,0.9);
-    border-radius: 50%;
-    border: 1px solid #ccc;
-
-    /* Image properties */
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    image-rendering: pixelated;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: crisp-edges;
-}
-
-.sussy-item.has-image {
-    background-color: transparent;
-    border: none;
-    color: transparent;
-    border-radius: 0;
-}
-
-/* Bad items — soft danger glow */
-.sussy-item-bad {
-    animation: sussyBadFloat 2s infinite ease-in-out !important;
-}
-
-@keyframes sussyBadFloat {
-    0%, 100% { transform: translateY(0px) scale(1); filter: drop-shadow(0 0 5px var(--sussy-red-glow)); }
-    50% { transform: translateY(-4px) scale(1.05); filter: drop-shadow(0 0 12px var(--sussy-red-glow)); }
-}
-
-@keyframes sussyFloat {
-    0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-5px) scale(1.05); }
-}
-
-.sussy-item:hover {
-    transform: scale(1.2) rotate(10deg);
-    filter: drop-shadow(2px 3px 6px rgba(0,0,0,0.3));
-}
-
-/* Message bar */
-.sussy-messages {
-    background: rgba(124, 107, 174, 0.9);
-    backdrop-filter: blur(8px);
-    color: white;
-    padding: 8px 14px;
-    border-top: none;
-    min-height: 30px;
-    display: flex;
-    align-items: center;
-    box-shadow: 0 -2px 8px var(--sussy-shadow);
-}
-
-.sussy-message {
-    font-size: 12px;
-    font-weight: 700;
-    transition: opacity 0.5s ease;
-    opacity: 1;
-}
-
-/* =================================
-   BUTTONS — Soft rounded pills
-================================= */
-.sussy-retro-btn {
-    background: var(--sussy-purple);
-    color: #fff;
-    border: none;
-    border-radius: 25px;
-    padding: 10px 20px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    letter-spacing: 0.3px;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 12px var(--sussy-shadow);
-    text-shadow: none;
-    margin: 4px;
-}
-
-.sussy-retro-btn:hover {
-    background: var(--sussy-purple-light);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px var(--sussy-shadow-strong);
-}
-
-.sussy-retro-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 8px var(--sussy-shadow);
-}
-
-/* =================================
-   TIME OUT SCREEN — Warm warning
-================================= */
-.sussy-cat-timeout-screen {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(160deg, #f5e6e9 0%, #ebd4d9 50%, #e0c0ca 100%);
-    color: var(--sussy-text);
-    padding: 20px;
-    box-sizing: border-box;
-}
-
-.sussy-timeout-content {
-    text-align: center;
-    max-width: 100%;
-    width: 100%;
-    max-height: 100%;
-    overflow-y: auto;
-    background: rgba(255,255,255,0.7);
-    backdrop-filter: blur(12px);
-    padding: 16px;
-    border: none;
-    border-radius: 20px;
-    box-shadow: 0 8px 32px rgba(212, 122, 150, 0.25);
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.sussy-timeout-icon {
-    width: 45%;
-    max-width: 280px;
-    aspect-ratio: 1;
-    height: auto;
-    margin: 0 auto -25px auto;
-    background-image: url('../../assets/games/sussycat/cat/pushing-cat-timeout.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    animation: sussyPout 3s infinite ease-in-out;
-    color: transparent;
-    font-size: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.sussy-timeout-icon.image-failed {
-    color: var(--sussy-pink-dark);
-    font-size: 48px;
-    background-image: none;
-}
-
-@keyframes sussyPout {
-    0%, 100% { transform: scale(1) rotate(-2deg); }
-    50% { transform: scale(1.1) rotate(2deg); }
-}
-
-.sussy-timeout-title {
-    font-size: 22px;
-    margin-bottom: 12px;
-    color: var(--sussy-pink-dark);
-    font-weight: 800;
-    text-shadow: none;
-}
-
-.sussy-timeout-message {
-    font-size: 14px;
-    margin-bottom: 20px;
-    line-height: 1.5;
-    color: var(--sussy-text-light);
-    max-width: 400px;
-    font-weight: 600;
-}
-
-.sussy-timeout-buttons {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    margin-top: 10px;
-    flex-wrap: wrap;
-}
-
-/* =================================
-   END SCREEN — Celebration
-================================= */
-.sussy-cat-end-screen {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(160deg, #e0f5e8 0%, #c8ebd4 50%, #b0e0c0 100%);
-    color: var(--sussy-text);
-    padding: 20px;
-    box-sizing: border-box;
-}
-
-.sussy-end-content {
-    text-align: center;
-    max-width: 100%;
-    width: 100%;
-    max-height: 100%;
-    overflow-y: auto;
-    background: rgba(255,255,255,0.7);
-    backdrop-filter: blur(12px);
-    padding: 28px;
-    border: none;
-    border-radius: 20px;
-    box-shadow: 0 8px 32px rgba(77, 184, 130, 0.2);
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.sussy-result-icon {
-    width: 72px;
-    height: 72px;
-    margin: 0 auto 14px auto;
-    background-image: url('../../assets/games/sussycat/ui/cat-logo.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    animation: sussyResult 2s infinite ease-in-out;
-    color: transparent;
-    font-size: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.sussy-result-icon.image-failed {
-    color: var(--sussy-text);
-    font-size: 48px;
-    background-image: none;
-}
-
-@keyframes sussyResult {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.15); }
-}
-
-.sussy-result-title {
-    font-size: 20px;
-    margin-bottom: 12px;
-    color: var(--sussy-mint-dark);
-    font-weight: 800;
-    text-shadow: none;
-}
-
-.sussy-result-message {
-    font-size: 13px;
-    margin-bottom: 16px;
-    line-height: 1.5;
-    color: var(--sussy-text-light);
-    font-weight: 600;
-}
-
-.sussy-final-score {
-    color: var(--sussy-purple-dark);
-    font-weight: 800;
-    font-size: 14px;
-}
-
-.sussy-total-score {
-    color: var(--sussy-purple-dark);
-    font-size: 17px;
-    font-weight: 800;
-}
-
-.sussy-time-bonus {
-    color: var(--sussy-mint-dark);
-    font-weight: 800;
-}
-
-/* Level progress cards */
-.sussy-level-progress {
-    background: rgba(255,255,255,0.5);
-    padding: 10px;
-    border: 2px solid rgba(126, 214, 168, 0.3);
-    border-radius: 14px;
-    margin-bottom: 16px;
-    font-size: 10px;
-    display: flex;
-    justify-content: space-around;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.progress-item {
-    text-align: center;
-    padding: 6px 8px;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.7);
-    flex: 1;
-    min-width: 75px;
-    border: 1px solid rgba(126, 214, 168, 0.3);
-    font-weight: 700;
-    color: var(--sussy-text-light);
-}
-
-.sussy-end-buttons {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-
-/* =================================
-   GAME-SCOPED MDI ICON STYLING
-   Makes MDI icons feel unique to the game
-================================= */
-
-/* Base inline icon — tinted, softly glowing */
-.sussy-cat-container .sc-i {
-    font-size: 1.1em;
-    vertical-align: -0.1em;
-    filter: drop-shadow(0 1px 3px rgba(124, 107, 174, 0.35));
-    transition: filter 0.2s ease;
-}
-
-/* Badge icon — small colored circle background (for story list, instructions) */
-.sussy-cat-container .sc-i-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    font-size: 13px;
-    margin-right: 6px;
-    vertical-align: -0.2em;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-    color: #fff;
-    background: var(--sussy-purple);
-}
-
-/* Color modifiers */
-.sussy-cat-container .sc-i--purple {
-    color: var(--sussy-purple);
-}
-
-.sussy-cat-container .sc-i--gold {
-    color: var(--sussy-gold);
-    filter: drop-shadow(0 1px 4px rgba(245, 200, 66, 0.4));
-}
-
-.sussy-cat-container .sc-i--mint {
-    color: var(--sussy-mint-dark);
-}
-
-.sussy-cat-container .sc-i--pink {
-    color: var(--sussy-pink-dark);
-}
-
-/* Badge color variants */
-.sussy-cat-container .sc-i-badge.sc-i--purple {
-    background: var(--sussy-purple);
-    color: #fff;
-}
-
-.sussy-cat-container .sc-i-badge.sc-i--gold {
-    background: var(--sussy-gold);
-    color: #fff;
-    filter: none;
-}
-
-.sussy-cat-container .sc-i-badge.sc-i--mint {
-    background: var(--sussy-mint);
-    color: #fff;
-}
-
-.sussy-cat-container .sc-i-badge.sc-i--pink {
-    background: var(--sussy-pink);
-    color: #fff;
-}
-
-/* Icons inside buttons get white color */
-.sussy-retro-btn .sc-i,
-.sussy-tutorial-ok .sc-i,
-.sussy-music-toggle .sc-i {
-    color: inherit;
-    filter: none;
-}
-
-/* Icons inside level buttons — keep gold visible, override purple to light */
-.sussy-level-btn .sc-i {
-    filter: none;
-}
-
-.sussy-level-btn .sc-i--purple {
-    color: var(--sussy-purple-light);
-}
-
-.sussy-level-btn .sc-i--gold {
-    color: var(--sussy-gold-light);
-    filter: drop-shadow(0 0 4px rgba(245, 200, 66, 0.4));
-}
-
-/* Icons inside the message bar — white with subtle glow */
-.sussy-messages .sc-i {
-    color: var(--sussy-gold-light);
-    filter: drop-shadow(0 0 4px rgba(255, 224, 122, 0.5));
-}
-
-/* Star icons in progress items */
-.progress-item .sc-i {
-    font-size: 1.2em;
-    filter: drop-shadow(0 1px 3px rgba(245, 200, 66, 0.4));
-}
-
-/* =================================
-   NO CRT SCANLINES (removed)
-================================= */
-.sussy-cat-container::before {
-    display: none;
-}
-
-/* =================================
-   RESPONSIVE
-================================= */
-@media (max-height: 450px) {
-    .sussy-cat-title {
-        font-size: 13px;
-        margin-bottom: 4px;
-    }
-
-    .sussy-cat-stats {
-        font-size: 10px;
-        gap: 5px;
-    }
-
-    .sussy-start-content {
-        max-height: 95%;
-    }
-
-    .sussy-end-content, .sussy-timeout-content {
-        padding: 16px;
-        max-height: 95%;
-    }
-
-    .sussy-start-content h2 {
-        font-size: 16px;
-        padding: 14px 18px 0;
-    }
-
-    .sussy-level-select {
-        padding: 10px 18px 14px;
-    }
-
-    .sussy-story {
-        font-size: 10px;
-        padding: 12px 18px 4px;
-    }
-
-    .sussy-click-to-continue {
-        font-size: 13px;
-        padding: 10px 20px;
-    }
-
-    .sussy-level-grid {
-        gap: 6px;
-    }
-
-    .sussy-level-btn {
-        padding: 8px 12px 8px 14px;
-        min-height: 55px;
-    }
-}
-
-@media (max-width: 600px) {
-    .sussy-cat-stats {
-        flex-direction: column;
-        gap: 4px;
-        align-items: stretch;
-    }
-
-    .sussy-detection {
-        justify-content: center;
-    }
-
-    .sussy-room-info {
-        flex-direction: column;
-        gap: 2px;
-        text-align: center;
-    }
-
-    .sussy-end-content, .sussy-timeout-content {
-        padding: 16px;
-        max-width: 95%;
-    }
-
-    .sussy-start-content {
-        max-width: 95%;
-    }
-
-    .sussy-level-grid {
-        grid-template-columns: 1fr;
-        gap: 6px;
-    }
-
-    .sussy-story {
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .sussy-level-progress {
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .sussy-end-buttons, .sussy-timeout-buttons {
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .sussy-retro-btn {
-        min-width: 150px;
-    }
-}

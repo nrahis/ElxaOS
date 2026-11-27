@@ -1,224 +1,117 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <style>
-        .mse-page {
-            background: #ffccff;
-            font-family: "Comic Sans MS", cursive;
-            padding: 20px;
-            color: #330066;
-            background-image: url("/api/placeholder/50/50");
-            line-height: 1.5;
-        }
-
-        .mse-container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: rgba(255, 255, 255, 0.9);
-            border: 5px groove #ff99cc;
-            padding: 20px;
-        }
-
-        .mse-header {
-            text-align: center;
-            background: #ff99ff;
-            border: 3px dotted #6600cc;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .mse-title {
-            font-size: 36px;
-            color: #6600cc;
-            text-shadow: 2px 2px #ff99cc;
-            margin: 0;
-            animation: rainbow 3s infinite;
-        }
-
-        @keyframes rainbow {
-            0% { color: #6600cc; }
-            33% { color: #cc0066; }
-            66% { color: #006600; }
-            100% { color: #6600cc; }
-        }
-
-        .mse-welcome {
-            font-size: 18px;
-            margin-top: 10px;
-            color: #330066;
-        }
-
-        .mse-section {
-            margin: 20px 0;
-            padding: 15px;
-            border: 2px dashed #9933cc;
-            background: #ffffff;
-        }
-
-        .mse-section-title {
-            color: #6600cc;
-            font-size: 24px;
-            text-decoration: underline;
-            text-align: center;
-            margin-bottom: 15px;
-        }
-
-        .mse-recipe {
-            background: #ffe6ff;
-            padding: 10px;
-            margin: 10px 0;
-            border: 1px solid #cc99ff;
-        }
-
-        .mse-marquee {
-            background: #ffccff;
-            padding: 10px;
-            text-align: center;
-            margin: 10px 0;
-            font-weight: bold;
-            color: #6600cc;
-        }
-
-        .mse-counter-section {
-            text-align: center;
-            margin: 20px 0;
-            font-size: 14px;
-        }
-
-        .mse-visitor-counter {
-            background: #000;
-            color: #00ff00;
-            border: 2px solid #ff99cc;
-            padding: 5px 10px;
-            display: inline-block;
-            font-family: "Courier New", monospace;
-            margin: 5px;
-        }
-
-        .mse-footer {
-            text-align: center;
-            margin-top: 20px;
-            font-size: 12px;
-            color: #6600cc;
-            border-top: 3px dotted #ff99cc;
-            padding-top: 10px;
-        }
-
-        .mse-guestbook {
-            background: #ffe6ff;
-            padding: 15px;
-            margin: 20px 0;
-            border: 2px solid #cc99ff;
-        }
-
-        .mse-guestbook-entry {
-            margin: 10px 0;
-            padding: 10px;
-            border-bottom: 1px dotted #cc99ff;
-        }
-
-        .mse-under-construction {
-            text-align: center;
-            margin: 20px 0;
-        }
-    </style>
+<meta charset="utf-8">
+<title>Mrs. Snake-E's Corner</title>
+<style>
+.mse-page {
+    container-type: inline-size;
+    min-height: 100%;
+    padding: 16px 12px;
+    color: #40342b;
+    background-color: #eee7cc;
+    background-image: repeating-linear-gradient(0deg, transparent 0 9px, #78906139 9px 18px),
+                      repeating-linear-gradient(90deg, transparent 0 9px, #78906139 9px 18px);
+    font: 16px/1.5 Georgia, serif;
+}
+.mse-page, .mse-page * { box-sizing: border-box; }
+.mse-book {
+    max-width: 850px;
+    margin: auto;
+    background: #fffbef;
+    border: 1px solid #8a876c;
+    box-shadow: 3px 4px 0 #55634755;
+}
+.mse-trim, .mse-nav, .mse-foot { text-align: center; font: bold 12px/1.5 Verdana, sans-serif; }
+.mse-trim { padding: 5px; background: #495b43; color: #fff5d8; letter-spacing: .12em; }
+.mse-mast { padding: 21px 16px 16px; text-align: center; border-bottom: 3px double #a98177; }
+.mse-page h1 { color: #792e45; font: italic bold clamp(34px, 7cqi, 63px)/1.02 Georgia, serif; margin: 3px 0 8px; }
+.mse-mast p { font-style: italic; margin: 0; }
+.mse-nav { display: flex; gap: 8px 24px; flex-wrap: wrap; justify-content: center; padding: 7px; background: #f6e7d8; }
+.mse-page a { color: #712c44; text-underline-offset: 3px; }
+.mse-content { padding: clamp(14px, 4cqi, 34px); }
+.mse-welcome { display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: 24px; }
+.mse-page h2 { margin: 0 0 8px; color: #495b43; font: bold 27px/1.12 Georgia, serif; }
+.mse-page p { margin: 6px 0 12px; }
+.mse-photo { margin: 5px 4px; padding: 7px 7px 5px; background: #fff; border: 1px solid #c2b6a5; box-shadow: 2px 3px 0 #77674233; transform: rotate(1.5deg); }
+.mse-photo img { width: 100%; height: auto; display: block; }
+.mse-photo figcaption, .mse-pencil { font: italic 15px/1.4 "Segoe Print", Georgia, serif; color: #6e3845; }
+.mse-photo figcaption { padding: 6px 4px 0; }
+.mse-box, .mse-visitors { margin-top: 25px; border-top: 3px double #ac9a7a; padding-top: 16px; }
+.mse-card { margin: 10px 0; border: 1px solid #c5af96; border-left: 5px solid #ae6172; background: repeating-linear-gradient(#fff9e8 0 25px, #eee3ce 25px 26px); box-shadow: 2px 2px 0 #aa927733; }
+.mse-card summary { padding: 10px 16px; color: #792e45; font: bold 20px Georgia, serif; cursor: pointer; }
+.mse-card div { padding: 0 17px 6px; }
+.mse-page summary:focus-visible, .mse-page a:focus-visible { outline: 2px solid #732d45; outline-offset: 2px; }
+.mse-visitors p { padding-bottom: 6px; border-bottom: 1px dotted #c7baa7; }
+.mse-foot { padding: 12px; background: #e9eddb; color: #3e513b; }
+.mse-digits { display: inline-block; padding: 2px 5px; background: #374333; color: #fff8d9; font: bold 13px monospace; }
+@container (max-width: 540px) {
+    .mse-welcome { grid-template-columns: 1fr; gap: 5px; }
+    .mse-photo { width: min(95%, 340px); justify-self: center; }
+}
+</style>
 </head>
 <body>
-    <div class="mse-page">
-        <div class="mse-container">
-            <div class="mse-header">
-                <h1 class="mse-title">~*~ Mrs. Snake-E's Corner ~*~</h1>
-                <div class="mse-welcome">Welcome to my little slice of the ExWeb!</div>
-                <div>🌸 Est. 1943 🌸</div>
-            </div>
-
-            <div class="mse-marquee">
-                💖 NEW! Recipe for Mouse Pot Pie added 1/23/25! 💖
-            </div>
-
-            <div class="mse-section">
-                <h2 class="mse-section-title">About Me</h2>
-                <p>Hello dearies! I'm Mrs. Snake-E, proud wife of the handsome CEO of Elxa Corporation. 
-                   I spend my days tending to my garden, baking treats, and keeping our mansion in Snakesia 
-                   looking lovely for my sweetheart. I also enjoy knitting cozy sweaters for my darling husband 
-                   (even though he has no arms 😊).</p>
-            </div>
-
-            <div class="mse-section">
-                <h2 class="mse-section-title">My Famous Recipes</h2>
-                <div class="mse-recipe">
-                    <h3>Mouse Pot Pie 🐭</h3>
-                    <p>My husband's absolute favorite! Perfect for cold Snakesian winters.</p>
-                    <p><em>Status: Under construction! Check back soon!</em></p>
-                </div>
-                <div class="mse-recipe">
-                    <h3>Garden Fresh Cricket Cookies 🦗</h3>
-                    <p>A hit at the last Elxa Corporation bake sale!</p>
-                </div>
-            </div>
-
-            <div class="mse-section">
-                <h2 class="mse-section-title">My Garden Photos</h2>
-                <div class="mse-under-construction">
-                    <p>🌷 Loading my lovely flowers... 🌷</p>
-                    <img src="./assets/interwebs/ms-xeocities/images/garden.png" alt="Under Construction">
-                </div>
-            </div>
-
-            <div class="mse-section">
-                <h2 class="mse-section-title">My Wonderful Family</h2>
-                <p>💕 My handsome husband, Mr. Snake-E (CEO of Elxa Corporation)</p>
-                <p>👨‍💻 Our dear Remi (such a smart boy with his computer games!)</p>
-                <p>💼 All the wonderful Elxa Corporation employees</p>
-            </div>
-
-            <div class="mse-guestbook">
-                <h2 class="mse-section-title">Guestbook</h2>
-                <div class="mse-guestbook-entry">
-                    <strong>Mr_Snake_E_CEO</strong>: Lovely website, dear! Your mouse pot pie is the best! ❤️
-                </div>
-                <div class="mse-guestbook-entry">
-                    <strong>RemiMarway</strong>: Great recipes Mrs. S! Can't wait for more!
-                </div>
-                <div class="mse-guestbook-entry">
-                    <strong>ElxaTechie</strong>: Thank you for the cookies at the office! 
-                </div>
-            </div>
-
-            <div class="mse-counter-section">
-                <div>Visitors to my little corner:</div>
-                <div class="mse-visitor-counter">8,042 ($)</div>
-                <div class="mse-visitor-counter">16,084 (🐍)</div>
-            </div>
-
-            <div class="mse-footer">
-                <p>Made with love in Snakesia 💝</p>
-                <p>Best viewed in Snoogle Browser at 800x600</p>
-                <p>Last updated: January 23, 2025</p>
-                <div>
-                    <img src="/api/placeholder/88/31" alt="Made with Xeocities">
-                    <img src="/api/placeholder/88/31" alt="Best Viewed in Snoogle">
-                </div>
-            </div>
+<main class="mse-page">
+  <div class="mse-book">
+    <div class="mse-trim">Snakesia &nbsp; · &nbsp; Est. 1943</div>
+    <header class="mse-mast">
+      <h1>Mrs. Snake-E’s Corner</h1>
+      <p>Welcome to my little slice of the ExWeb!</p>
+    </header>
+    <nav class="mse-nav" aria-label="Mrs. Snake-E’s homepage">
+      <a href="#mse-garden">My garden</a><a href="#mse-recipes">Recipe box</a><a href="#mse-family">Family news</a><a href="#mse-guests">Guestbook</a>
+    </nav>
+    <div class="mse-content">
+      <section class="mse-welcome" id="mse-garden">
+        <div>
+          <h2>Hello, dearies!</h2>
+          <p>I'm Mrs. Snake-E, proud wife of the handsome CEO of Elxa Corporation. I spend my days tending to my garden, baking treats, and keeping our mansion in Snakesia looking lovely for my sweetheart.</p>
+          <p>I also enjoy knitting cozy sweaters for my darling husband (even though he has no arms).</p>
         </div>
+        <figure class="mse-photo">
+          <img src="./assets/interwebs/ms-xeocities/images/garden.png" width="640" height="480" alt="Mrs. Snake-E in her flower-trimmed straw hat, smiling among the pansies">
+          <figcaption>Remi said my hat matched the pansies and made me sit still for this one.</figcaption>
+        </figure>
+      </section>
+      <section class="mse-box" id="mse-recipes">
+        <h2>My recipe box</h2>
+        <details open class="mse-card">
+          <summary>Mouse Pot Pie</summary>
+          <div>
+            <p>My husband's absolute favorite! Perfect for cold Snakesian winters.</p>
+            <p><strong>From the pantry</strong> &nbsp; Two cups of cooked, shredded mouse, a cup of peas and diced carrots, a cup of thick gravy, and one sheet of pie pastry.</p>
+            <p>Stir the filling together in my little pie dish. Tuck the pastry over the top, pinch the edges, and cut three little vents. Bake at 400°F until the gravy bubbles through and the crust turns gold, about half an hour.</p>
+            <p class="mse-pencil">Mushrooms work too, dear. Cut a little M in that crust so you can tell which pie is which! — Mrs. S.</p>
+          </div>
+        </details>
+        <details class="mse-card">
+          <summary>Garden Fresh Cricket Cookies</summary>
+          <div>
+            <p>A hit at the last Elxa Corporation bake sale!</p>
+            <p>Cream half a cup of butter with half a cup of brown sugar. Beat in an egg, then fold in a cup of flour, half a cup of oats, and a handful of toasted baking crickets. Drop spoonfuls on a lined tray and bake at 350°F for 12–15 minutes.</p>
+            <p class="mse-pencil">Save the prettiest one for the receptionist. She always brings my tin back.</p>
+          </div>
+        </details>
+      </section>
+      <section class="mse-box" id="mse-family">
+        <h2>News from the family</h2>
+        <p>Our dear Remi put these recipe cards on the computer for me. He's such a smart boy with his computer games! I had to read him the last line because there's butter on my original.</p>
+        <p>To all the wonderful Elxa Corporation employees who asked for the cookie recipe, it's the second card in the box. Love, Mrs. S.</p>
+      </section>
+      <section class="mse-visitors" id="mse-guests">
+        <h2>My guestbook</h2>
+        <p><strong>Mr_Snake_E_CEO</strong> &nbsp; Lovely website, dear! Your mouse pot pie is the best!</p>
+        <p><strong>RemiMarway</strong> &nbsp; Great recipes Mrs. S! Can't wait for more!</p>
+        <p><strong>ElxaTechie</strong> &nbsp; Thank you for the cookies at the office!</p>
+        <a href="cat-xeocities.ex">Visit Marina over at Whiskers’ World →</a>
+      </section>
     </div>
-
-    <script>
-        // Rotate through different welcome messages
-        var mrsSnakeTimers = document.currentScript?.snoogleTimers || window;
-
-        const welcomeMessages = [
-            "Welcome to my little slice of the ExWeb!",
-            "So happy you stopped by!",
-            "Hope you're having a wonderful day!",
-            "Greetings from Snakesia!"
-        ];
-        
-        let messageIndex = 0;
-        mrsSnakeTimers.setInterval(() => {
-            messageIndex = (messageIndex + 1) % welcomeMessages.length;
-            document.querySelector('.mse-welcome').textContent = welcomeMessages[messageIndex];
-        }, 3000);
-    </script>
+    <footer class="mse-foot">
+      Visitors to my little corner &nbsp; <span class="mse-digits">8,042 ($)</span> <span class="mse-digits">16,084 (Snakes)</span><br>
+      Made with love in Snakesia · Best viewed in Snoogle at 800×600
+    </footer>
+  </div>
+</main>
 </body>
 </html>

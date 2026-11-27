@@ -179,7 +179,7 @@ var SWFSite = {
 
             html += '<div class="swf-card' + (isSponsored ? ' swf-card-active' : '') + '" id="swfCard-' + animal.id + '">'
                 + '<div class="swf-card-img">'
-                + '<img src="' + animal.image + '" alt="' + animal.name + '">'
+                + '<img loading="lazy" decoding="async" src="' + animal.image + '" alt="' + animal.name + '">'
                 + (isSponsored ? '<div class="swf-sponsored-badge"><span class="mdi mdi-heart"></span> My Animal</div>' : '')
                 + '</div>'
                 + '<div class="swf-card-body">'
