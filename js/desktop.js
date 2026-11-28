@@ -341,7 +341,7 @@ class Desktop {
                 if (program === 'elxasheets') {
                     elxaOS.launchProgram('elxasheets', filePath);
                 } else if (program === 'melody-studio') {
-                    MelodyStudioProgram.openFile(folderPath, fileName);
+                    elxaOS.openStoreApp('melody-studio', filePath);
                 } else if (program === 'notepad') {
                     if (elxaOS.programs.notepad) {
                         elxaOS.programs.notepad.openFile(fileName, folderPath);
@@ -497,7 +497,7 @@ class Desktop {
                 break;
 
             case 'manage-appstore':
-                elxaOS.programs.browser.launch('elxastore.ex');
+                elxaOS.launchProgram('elxastore');
                 break;
             
             case 'delete':

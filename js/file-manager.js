@@ -506,7 +506,7 @@ class FileManagerProgram {
                 this.eventBus.emit('program.launch', { program: 'elxasheets', args: [...state.currentPath, filename] });
                 break;
             case '.melody':
-                MelodyStudioProgram.openFile(state.currentPath, filename);
+                elxaOS.openStoreApp('melody-studio', [...state.currentPath, filename]);
                 break;
             case '.enote':
             case '.bat':

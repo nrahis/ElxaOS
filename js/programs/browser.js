@@ -2,6 +2,12 @@
 // SNOOGLE BROWSER WITH WIFI INTEGRATION
 // =================================
 class BrowserProgram {
+    static xeocitiesDirectoryKey = 'xeocities:directory';
+
+    static loadXeocities() {
+        return SimpleGame.loadResources(['css/programs/xeocities.css', 'js/programs/xeocities.js?v=shared-reader-1']);
+    }
+
     constructor(windowManager, fileSystem, eventBus) {
         this.windowManager = windowManager;
         this.fileSystem = fileSystem;
@@ -14,7 +20,7 @@ class BrowserProgram {
         this.favorites = [];
         this.isConnected = false;
         this.websiteRegistry = {};
-        this.registryReady = this.loadWebsiteRegistry();
+        this.registryRequest = null;
         this.visitorCount = this.getVisitorCount();
         this.documentClickHandler = null; // Track document-level listener for cleanup
 
@@ -46,6 +52,11 @@ class BrowserProgram {
         return base + Math.abs(hash % 1000);
     }
 
+    // Shared by the browser and the homepage editor's publish check.
+    get registryReady() {
+        return this.registryRequest ??= this.loadWebsiteRegistry();
+    }
+
     async loadWebsiteRegistry() {
         try {
             console.log('📁 Loading website registry from JSON...');
@@ -69,7 +80,6 @@ class BrowserProgram {
                         data = await response.json();
                         successfulPath = path;
                         console.log(`✅ Successfully loaded from: ${path}`);
-                        console.log('📊 Raw JSON data:', data);
                         break;
                     } else {
                         console.log(`❌ Path failed with status: ${response.status}`);
@@ -95,6 +105,7 @@ class BrowserProgram {
             }
 
         } catch (error) {
+            this.registryRequest = null; // Retry on the next open after a failed fetch.
             console.error('❌ Failed to load website registry:', error);
             console.log('🔧 Using fallback website registry');
             this.websiteRegistry = {
@@ -219,7 +230,7 @@ class BrowserProgram {
 
     async syncXeocities() {
         await this.registryReady;
-        this.setXeocitiesDirectory(await elxaDB.get(Xeocities.directoryKey) || []);
+        this.setXeocitiesDirectory(await elxaDB.get(BrowserProgram.xeocitiesDirectoryKey) || []);
     }
 
     setXeocitiesDirectory(directory) {
@@ -233,7 +244,12 @@ class BrowserProgram {
         }
     }
 
+    isElxaStoreUrl(url) {
+        return typeof url === 'string' && /^(?:https?:\/\/)?elxastore\.ex\/?$/i.test(url.trim());
+    }
+
     async launch(startUrl) {
+        if (this.isElxaStoreUrl(startUrl)) return elxaOS.launchProgram('elxastore');
         await this.syncXeocities();
         if (this.windowId && this.windowManager.windows.has(this.windowId)) {
             this.windowManager.showWindow(this.windowId);
@@ -419,6 +435,7 @@ class BrowserProgram {
     }
 
     navigate(input) {
+        if (this.isElxaStoreUrl(input)) return elxaOS.launchProgram('elxastore');
         if (!input.trim()) {
             this.loadPage('snoogle.ex');
             return;
@@ -441,6 +458,7 @@ class BrowserProgram {
     }
 
     async loadPage(url, options) {
+        if (this.isElxaStoreUrl(url)) return elxaOS.launchProgram('elxastore');
         const page = this.getWindowElement()?.querySelector('#browserPage');
         if (!page) return;
         if (page.snoogleVisit?.historyItem) {
@@ -483,7 +501,7 @@ class BrowserProgram {
                     const query = url.replace('search:', '');
                     this.showSearchResults(query);
                 } else {
-                    await this.loadWebsite(url, scrollTop);
+                    await this.loadWebsite(url, scrollTop, options?.revalidate);
                 }
                 break;
         }
@@ -1026,14 +1044,28 @@ class BrowserProgram {
         }
     }
 
-    async loadWebsite(url, scrollTop) {
+    async loadSiteScripts(groups = []) {
+        for (const urls of groups) await SimpleGame.loadResources(urls);
+    }
+
+    async loadWebsite(url, scrollTop, revalidate = false) {
         const site = this.websiteRegistry[url.split('#')[0]];
         if (!site) {
             return this.show404Page(url);
         }
 
         if (site.type === 'xeocities') {
-            return Xeocities.show(this, url, site);
+            try {
+                await BrowserProgram.loadXeocities();
+            } catch (error) {
+                console.warn('Could not load the Xeocities reader:', error);
+                if (this.isWindowValid() && this.currentUrl === url) {
+                    this.setPageContent('<p>The homepage reader could not load. Refresh this page to try again.</p>');
+                }
+                return;
+            }
+            if (this.isWindowValid() && this.currentUrl === url) return Xeocities.show(this, url, site);
+            return;
         }
 
         if (site.type === 'homepage') {
@@ -1057,52 +1089,46 @@ class BrowserProgram {
             this.showLoading();
 
             try {
-                const response = await fetch(site.path);
-                if (response.ok) {
-                    let html = await response.text();
-
-                    // Load CSS if it exists
-                    let css = '';
-                    // Load CSS — supports single path string or array of paths
-                    if (site.css) {
-                        const cssPaths = Array.isArray(site.css) ? site.css : [site.css];
-                        for (const cssPath of cssPaths) {
-                            try {
-                                const cssResponse = await fetch(cssPath);
-                                if (cssResponse.ok) {
-                                    css += await cssResponse.text() + '\n';
-                                }
-                            } catch (e) {
-                                console.log(`CSS file not found: ${cssPath}`);
-                            }
-                        }
+                const options = { cache: revalidate ? 'no-cache' : 'default' };
+                const cssPaths = site.css ? [].concat(site.css) : [];
+                const styles = cssPaths.map(async path => {
+                    try {
+                        const response = await fetch(path, options);
+                        return response.ok ? await response.text() : '';
+                    } catch (error) {
+                        console.warn('Could not load site stylesheet:', path, error);
+                        return '';
                     }
+                });
+                const [html, sheets] = await Promise.all([
+                    fetch(site.path, options).then(response => {
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
+                        return response.text();
+                    }),
+                    Promise.all(styles),
+                    this.loadSiteScripts(site.scriptGroups)
+                ]);
+                const css = sheets.join('\n');
+                const content = css ? `<style>${css}</style>${html}` : html;
+                if (navigation !== this.pageVersion) return;
+                this.setPageContent(content);
+                const pageVersion = this.pageVersion;
+                this.hideLoading();
 
-                    const content = css ? `<style>${css}</style>${html}` : html;
-                    if (navigation !== this.pageVersion) return;
-                    this.setPageContent(content);
-                    const pageVersion = this.pageVersion;
-                    this.hideLoading();
+                // Execute any scripts in the loaded content
+                await this.executePageScripts(options);
+                if (pageVersion !== this.pageVersion) return;
 
-                    // Execute any scripts in the loaded content
-                    await this.executePageScripts();
-                    if (pageVersion !== this.pageVersion) return;
+                // Set up link handling for this page
+                this.setupPageLinkHandling();
 
-                    // Set up link handling for this page
-                    this.setupPageLinkHandling();
+                const fragment = url.split('#')[1];
+                if (scrollTop == null && fragment && !fragment.startsWith('product=')) this.handleAnchorLink('#' + fragment);
 
-                    const fragment = url.split('#')[1];
-                    if (scrollTop == null && fragment && !fragment.startsWith('product=')) this.handleAnchorLink('#' + fragment);
-
-                    // Inject ad overlay (if ad blocker is not active)
-                    const adTarget = this.getWindowElement()?.querySelector('#browserPage');
-                    if (adTarget && typeof AdService !== 'undefined') {
-                        AdService.injectAd(adTarget);
-                    }
-
-                } else {
-                    console.error(`Failed to load ${site.path}: HTTP ${response.status}`);
-                    throw new Error(`HTTP ${response.status}`);
+                // Inject ad overlay (if ad blocker is not active)
+                const adTarget = this.getWindowElement()?.querySelector('#browserPage');
+                if (adTarget && typeof AdService !== 'undefined') {
+                    AdService.injectAd(adTarget);
                 }
             } catch (error) {
                 if (navigation !== this.pageVersion) return;
@@ -1168,7 +1194,7 @@ class BrowserProgram {
         window.open(externalUrl, '_blank');
     }
 
-    async executePageScripts() {
+    async executePageScripts(options) {
         const container = this.getWindowElement()?.querySelector('#browserPage');
         if (!container) return;
 
@@ -1221,7 +1247,7 @@ class BrowserProgram {
                                 fetchUrl = new URL(basePath + srcAttr, window.location.href).href;
                             }
                         }
-                        const srcResponse = await fetch(fetchUrl + (fetchUrl.includes('?') ? '&' : '?') + '_v=' + Date.now());
+                        const srcResponse = await fetch(fetchUrl, options);
                         if (srcResponse.ok) {
                             scriptCode = await srcResponse.text();
                         } else {
@@ -1482,7 +1508,7 @@ class BrowserProgram {
     }
 
     refresh() {
-        this.loadPage(this.currentUrl, { skipHistory: true });
+        this.loadPage(this.currentUrl, { skipHistory: true, revalidate: true });
     }
 
     navigateToHome() {

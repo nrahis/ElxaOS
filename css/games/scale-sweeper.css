@@ -202,3 +202,7 @@
     white-space: nowrap;
     margin-left: 8px;
 }
+
+.window[id^="window-scale-sweeper-"] {
+    scrollbar-color: #8aaa80 #2a3d28;
+}

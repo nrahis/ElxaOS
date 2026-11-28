@@ -81,8 +81,8 @@ class LoginService {
                 <div class="session-clock"><time data-clock-time></time><span data-clock-date></span></div>
                 <div class="identity">
                     <span class="portrait" data-profile-avatar aria-hidden="true"></span><h1 data-profile-name></h1>
-                    <form class="credential">
-                        <input id="loginPassword" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password">
+                    <form class="credential" autocomplete="off">
+                        <input id="loginPassword" type="password" aria-label="Password" placeholder="Password" autocomplete="off">
                         <button type="submit" class="submit" id="loginButton" aria-label="Sign in" title="Sign in">→</button>
                     </form>
                     <button class="link hint" id="hintButton" aria-controls="loginHint" aria-expanded="false">Password hint</button>
@@ -348,17 +348,17 @@ class LoginService {
             <div class="change-password-form">
                 <div class="form-group">
                     <label>Current Password:</label>
-                    <input type="password" id="cpCurrentPassword" class="password-input">
+                    <input autocomplete="off" type="password" id="cpCurrentPassword" class="password-input">
                 </div>
                 
                 <div class="form-group">
                     <label>New Password:</label>
-                    <input type="password" id="cpNewPassword" class="password-input">
+                    <input autocomplete="off" type="password" id="cpNewPassword" class="password-input">
                 </div>
                 
                 <div class="form-group">
                     <label>Confirm New Password:</label>
-                    <input type="password" id="cpConfirmPassword" class="password-input">
+                    <input autocomplete="off" type="password" id="cpConfirmPassword" class="password-input">
                 </div>
                 
                 <div class="password-strength">
@@ -490,7 +490,7 @@ class LoginService {
             <div class="user-settings-form">
                 <div class="form-group">
                     <label>Display Name:</label>
-                    <input type="text" id="settingsDisplayName" class="text-input" value="${user.displayName}">
+                    <input autocomplete="off" type="text" id="settingsDisplayName" class="text-input" value="${user.displayName}">
                 </div>
                 
                 <div class="form-group">
@@ -797,23 +797,23 @@ class LoginService {
                 <div class="create-user-form">
                     <div class="login-form-group">
                         <label class="login-form-label">Username:</label>
-                        <input type="text" id="cuUsername" class="login-form-input" placeholder="Enter username" maxlength="20">
+                        <input autocomplete="off" type="text" id="cuUsername" class="login-form-input" placeholder="Enter username" maxlength="20">
                         <div class="login-form-help">Letters, numbers, and underscores only</div>
                     </div>
                     
                     <div class="login-form-group">
                         <label class="login-form-label">Display Name:</label>
-                        <input type="text" id="cuDisplayName" class="login-form-input" placeholder="Enter display name" maxlength="30">
+                        <input autocomplete="off" type="text" id="cuDisplayName" class="login-form-input" placeholder="Enter display name" maxlength="30">
                     </div>
                     
                     <div class="login-form-group">
                         <label class="login-form-label">Password:</label>
-                        <input type="password" id="cuPassword" class="login-form-input" placeholder="Enter password">
+                        <input autocomplete="off" type="password" id="cuPassword" class="login-form-input" placeholder="Enter password">
                     </div>
                     
                     <div class="login-form-group">
                         <label class="login-form-label">Confirm Password:</label>
-                        <input type="password" id="cuConfirmPassword" class="login-form-input" placeholder="Confirm password">
+                        <input autocomplete="off" type="password" id="cuConfirmPassword" class="login-form-input" placeholder="Confirm password">
                     </div>
                     
                     <div class="login-form-group">

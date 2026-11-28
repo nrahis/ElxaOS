@@ -123,6 +123,7 @@ class MusicService {
     // =========================================================
     init() {
         this._setupEventListeners();
+        if (elxaOS.registry.isLoggedIn()) this._loadVolume();
         console.log('🎵 Music Service initialized');
     }
 

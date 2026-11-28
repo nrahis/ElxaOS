@@ -1296,10 +1296,9 @@ class FinanceNotificationService {
         // Extract animal ID from linkedId (e.g. 'swf-otter' -> 'otter')
         var animalId = payment.linkedId.replace('swf-', '');
 
-        // Need SWF_DATA to be loaded globally
-        if (typeof SWF_DATA === 'undefined' || !SWF_DATA.animals || !SWF_DATA.animals[animalId]) return;
+        if (typeof SWF_MAIL === 'undefined' || !SWF_MAIL.animals || !SWF_MAIL.animals[animalId]) return;
 
-        var animal = SWF_DATA.animals[animalId];
+        var animal = SWF_MAIL.animals[animalId];
 
         // Find the subscription in inventory to get/update message index
         var messageIndex = 0;
@@ -1333,11 +1332,11 @@ class FinanceNotificationService {
             + msgText + '\n\n'
             + 'With love and gratitude,\n'
             + 'The Snakesia Wildlife Fund Team\n'
-            + SWF_DATA.charityEmail;
+            + SWF_MAIL.charityEmail;
 
         this._sendEmail({
-            from: SWF_DATA.charityEmail,
-            fromName: SWF_DATA.charityFromName,
+            from: SWF_MAIL.charityEmail,
+            fromName: SWF_MAIL.charityFromName,
             subject: animal.name + ' Monthly Update \uD83D\uDC3E',
             body: body
         });

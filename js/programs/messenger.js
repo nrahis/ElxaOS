@@ -265,12 +265,12 @@ class MessengerProgram {
                         <div class="messenger-setup-form">
                             <div class="messenger-form-group">
                                 <label>Your Username:</label>
-                                <input type="text" id="setupUsername" class="messenger-input" placeholder="Enter your cool username">
+                                <input autocomplete="off" type="text" id="setupUsername" class="messenger-input" placeholder="Enter your cool username">
                             </div>
 
                             <div class="messenger-form-group">
                                 <label>Password:</label>
-                                <input type="password" id="setupPassword" class="messenger-input" placeholder="Create a password">
+                                <input autocomplete="off" type="password" id="setupPassword" class="messenger-input" placeholder="Create a password">
                             </div>
 
                             <div class="messenger-form-group">
@@ -370,11 +370,11 @@ class MessengerProgram {
                             <div class="messenger-tab-content active" id="accountTab">
                                 <div class="messenger-form-group">
                                     <label>Username:</label>
-                                    <input type="text" id="settingsUsername" class="messenger-input">
+                                    <input autocomplete="off" type="text" id="settingsUsername" class="messenger-input">
                                 </div>
                                 <div class="messenger-form-group">
                                     <label>Password:</label>
-                                    <input type="password" id="settingsPassword" class="messenger-input">
+                                    <input autocomplete="off" type="password" id="settingsPassword" class="messenger-input">
                                 </div>
                                 <div class="messenger-form-group">
                                     <label>About You:</label>

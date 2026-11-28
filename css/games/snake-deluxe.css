@@ -139,3 +139,6 @@
 }
 @media (prefers-reduced-motion:reduce) { .sd-suite * { scroll-behavior:auto; } }
 
+.window[id^="window-snake-deluxe-"] {
+    scrollbar-color: #707070 #d4d0c8;
+}

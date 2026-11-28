@@ -328,6 +328,9 @@ class Taskbar {
                     { program: 'elxasheets', icon: 'mdi-table', label: 'ElxaSheets' },
                     { program: 'elxacode', icon: 'mdi-code-tags', label: 'ElxaCode' },
                     { program: 'notepad', icon: 'mdi-note-edit', label: 'Notepad' },
+                    ...this._getInstalledMenuItems('programs'),
+                    { separator: true },
+                    { program: 'elxastore', icon: 'mdi-store', label: 'ElxaStore' },
                 ];
 
             case 'games':
@@ -354,31 +357,27 @@ class Taskbar {
         }
     }
 
-    _getGameSubmenuItems() {
+    _getInstalledMenuItems(submenuId) {
         const items = [];
-
-        // Pull installed games from installerService
-        if (elxaOS.installerService && elxaOS.installerService.installedPrograms) {
-            const installed = elxaOS.installerService.installedPrograms;
-            if (installed instanceof Map) {
-                installed.forEach((info, programId) => {
-                    items.push({
-                        program: programId,
-                        icon: 'mdi-gamepad-variant',
-                        label: info.name || programId
-                    });
-                });
-            } else if (typeof installed === 'object') {
-                for (const [programId, info] of Object.entries(installed)) {
-                    items.push({
-                        program: programId,
-                        icon: 'mdi-gamepad-variant',
-                        label: info.name || programId
-                    });
-                }
-            }
+        const installed = elxaOS.installerService?.installedPrograms;
+        const entries = installed instanceof Map ? installed : Object.entries(installed || {});
+        for (const [programId, info] of entries) {
+            if (!info) continue;
+            const type = SimpleGame.getProgramType(info, programId);
+            const isApp = SimpleGame.storeApps.has(type) ||
+                (info.source === 'elxastore' && !SimpleGame.arcadeGames.has(type));
+            if ((isApp ? 'programs' : 'games') !== submenuId) continue;
+            items.push({
+                program: programId,
+                icon: isApp ? (ElxaIcons.programs[type]?.mdi || 'mdi-application') : 'mdi-gamepad-variant',
+                label: info.name || programId
+            });
         }
+        return items;
+    }
 
+    _getGameSubmenuItems() {
+        const items = this._getInstalledMenuItems('games');
         // Show hint if no games installed
         if (items.length === 0) {
             items.push({ label: 'No games installed', disabled: true, icon: 'mdi-information-outline' });
@@ -422,7 +421,9 @@ class Taskbar {
             if (item.program) div.dataset.program = item.program;
             if (item.browserUrl) div.dataset.browserUrl = item.browserUrl;
             if (item.action) div.dataset.action = item.action;
-            div.innerHTML = `<span class="mdi ${item.icon} elxa-icon-ui"></span> ${item.label}`;
+            const icon = document.createElement('span');
+            icon.className = `mdi ${item.icon} elxa-icon-ui`;
+            div.append(icon, ' ' + item.label);
             submenu.appendChild(div);
         });
 

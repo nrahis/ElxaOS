@@ -342,6 +342,7 @@ class BootSystem {
             const usb = elxaOS.serviceUsb;
             screen.innerHTML = `<section class="boot-chooser"><h1>One-time boot menu</h1>
                 <button data-device="HDD">C: &nbsp; ElxaDrive · ElxaOS</button>
+                <button data-recovery>R: &nbsp; ElxaCorp Factory Recovery</button>
                 <button data-device="USB" ${usb.connected ? '' : 'disabled'}>D: &nbsp; ElxaDOS USB · ${usb.connected ? 'Connected' : 'No media'}</button>
                 <div><button data-port> ${usb.connected ? 'Eject' : 'Connect'} USB</button><button data-setup>BIOS setup</button></div>
                 <p>This choice lasts for one boot.</p></section>`;
@@ -352,7 +353,9 @@ class BootSystem {
             const button = event.target.closest('button');
             if (!button || button.disabled || elxaOS.serviceUsb.changing) return;
             this.post.soundPendingWarning();
-            if (button.hasAttribute('data-port')) {
+            if (button.hasAttribute('data-recovery')) {
+                FactoryRecovery.open();
+            } else if (button.hasAttribute('data-port')) {
                 await elxaOS.serviceUsb.setConnected(!elxaOS.serviceUsb.connected);
                 render();
             } else {
@@ -533,7 +536,7 @@ class BootSystem {
                                 </div>
                                 <div class="bios-item">
                                     <span class="item-label">BIOS Password:</span>
-                                    <input type="password" class="bios-input" id="biosPassword" value="${this.biosSettings.biosPassword}" placeholder="Leave empty for no password">
+                                    <input autocomplete="off" type="password" class="bios-input" id="biosPassword" value="${this.biosSettings.biosPassword}" placeholder="Leave empty for no password">
                                 </div>
                                 <div class="bios-item">
                                     <span class="item-label">Color Scheme:</span>

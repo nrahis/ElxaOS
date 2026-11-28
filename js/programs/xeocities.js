@@ -1,6 +1,5 @@
 // Shared page format, local publishing, and rendering for the editor and Snoogle.
 class Xeocities {
-    static directoryKey = 'xeocities:directory';
     static key(owner) { return 'xeocities:page:' + owner; }
     static address(slug, path = '') { return slug + '-xeocities.ex' + (path ? '/' + path : ''); }
     static pages(home) { return home ? [home, ...(home.subpages || [])] : []; }
@@ -41,7 +40,7 @@ class Xeocities {
             const tx = elxaDB.db.transaction('keyval', 'readwrite');
             const store = tx.objectStore('keyval');
             const recordRequest = store.get(this.key(owner));
-            const directoryRequest = needsDirectory ? store.get(this.directoryKey) : null;
+            const directoryRequest = needsDirectory ? store.get(BrowserProgram.xeocitiesDirectoryKey) : null;
             let result, failure;
             tx.oncomplete = () => resolve(result);
             tx.onabort = () => reject(failure || tx.error || new Error('Could not save the page.'));
@@ -70,7 +69,7 @@ class Xeocities {
                                 }
                                 record.published = page;
                             }
-                            store.put(directory, this.directoryKey);
+                            store.put(directory, BrowserProgram.xeocitiesDirectoryKey);
                         }
                         record.draft = page;
                     }
@@ -237,7 +236,7 @@ class Xeocities {
                 const edit = document.createElement('button');
                 edit.className = 'xe-edit';
                 edit.textContent = 'Edit my page';
-                edit.onclick = () => new HomePageBuilderProgram(elxaOS).launch(page.path || '');
+                edit.onclick = () => elxaOS.launchProgram(installed.id, page.path || '');
                 element.querySelector('footer').append(edit);
             }
         }

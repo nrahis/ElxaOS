@@ -1,6 +1,18 @@
 class SodaSplitScene {
     // Keep the exponent as the exact game value, even past floating-point range.
-    static label(power, decimalLimit = 29) {
+    static label(power, decimalLimit = 29, mode = 'powers') {
+        if (mode === 'exponent') return String(power);
+        if (mode === 'letters') {
+            if (power < 14) return String(2 ** power);
+            let group = Math.floor((power - 14) / 14) + 1;
+            let suffix = '';
+            while (group > 0) {
+                group--;
+                suffix = String.fromCharCode(97 + group % 26) + suffix;
+                group = Math.floor(group / 26);
+            }
+            return String(2 ** ((power - 14) % 14)) + suffix;
+        }
         if (power <= decimalLimit) return String(2 ** power);
         return '2' + String(power).replace(/\d/g, digit => '⁰¹²³⁴⁵⁶⁷⁸⁹'[digit]);
     }
@@ -13,6 +25,7 @@ class SodaSplitScene {
         this.sky.width = canvas.width;
         this.sky.height = canvas.height;
         this.sprites = new Map();
+        this.labelMode = 'powers';
         this.capSprite = this.makeCap();
         this.hazards = new Map();
     }
@@ -73,9 +86,15 @@ class SodaSplitScene {
             ['#ffc68c', '#ffebaa', '#e6a05e', '#c4774d', '#974f38'],
             ['#a4e5ec', '#effff1', '#a8d7d5', '#81becb', '#e4fff4'],
             ['#ffa8a4', '#ffe2bd', '#cb888d', '#a26478', '#854857'],
+            ['#ffd0b2', '#fff2c7', '#edaa83', '#d98c74', '#ffd5ad'],
+            ['#b4e7c4', '#f0ffe2', '#8dbda8', '#659b96', '#c9fce2'],
+            ['#f3b6d1', '#ffe9db', '#d18aa4', '#a56584', '#ffcfb9'],
+            ['#ffc587', '#fff5cb', '#e3b16b', '#c48b65', '#ffe4b1'],
+            ['#433e64', '#b387ab', '#73618c', '#554a76', '#dcb4d6'],
+            ['#c2dbf9', '#ffe5ce', '#c1afe0', '#9d88bd', '#ffcfdf'],
             ['#b1b8fc', '#ffeedb', '#e0abdf', '#a58ccc', '#766eb1']
         ];
-        const [top, bottom, far, near, sprinkles] = skies[stage];
+        const [top, bottom, far, near, sprinkles] = skies[stage] || skies.at(-1);
         const gradient = c.createLinearGradient(0, 0, 0, 315);
         gradient.addColorStop(0, top); gradient.addColorStop(1, bottom);
         c.fillStyle = gradient; c.fillRect(0, 0, 760, 446);
@@ -93,24 +112,43 @@ class SodaSplitScene {
         };
         hills(156,far,[[60,40,135,136],[230,57,299,139],[384,88,452,141],[550,51,628,130],[750,45,815,140]]);
         // Course landmarks are baked into the sky once per selection.
-        if (stage === 3) {
+        if (stage === 3 || stage === 6) {
             for (const [x, y, w] of [[22,91,113],[119,114,83],[554,103,122],[687,77,70]]) {
-                c.fillStyle = '#b56946'; c.beginPath(); c.moveTo(x-15,168);
+                c.fillStyle = near; c.beginPath(); c.moveTo(x-15,168);
                 c.lineTo(x+8,y+8); c.lineTo(x+12,y); c.lineTo(x+w-12,y);
                 c.lineTo(x+w,y+33); c.lineTo(x+w+12,168); c.fill();
                 c.fillStyle = '#edab6b'; c.fillRect(x+12,y,w-24,7);
             }
-        } else if (stage === 4) {
+        } else if (stage === 4 || stage === 7 || stage === 9) {
             for (const [x,y,w] of [[78,42,115],[191,76,90],[570,58,125],[719,32,110]]) {
-                c.fillStyle = '#69a8bd'; c.beginPath(); c.moveTo(x-w,174); c.lineTo(x,y); c.lineTo(x+w,174); c.fill();
+                c.fillStyle = near; c.beginPath(); c.moveTo(x-w,174); c.lineTo(x,y); c.lineTo(x+w,174); c.fill();
                 c.fillStyle = '#edfff8'; c.beginPath(); c.moveTo(x-w*.4,y+(174-y)*.4); c.lineTo(x,y);
                 c.lineTo(x+w*.4,y+(174-y)*.4); c.lineTo(x+6,y+24); c.lineTo(x-10,y+32); c.fill();
             }
-        } else if (stage === 5) {
+        } else if (stage === 5 || stage === 8) {
             for (const [x,y] of [[18,91],[109,102],[590,88],[681,108]]) {
                 c.fillStyle = '#94566c'; c.fillRect(x,y,66,76); c.fillRect(x+11,y-34,12,34);
                 c.fillStyle = '#6e465f'; c.fillRect(x+8,y-35,18,5); c.fillRect(x-3,y,72,6);
                 c.fillStyle = '#ffe4a2'; for (let i=0;i<4;i++) c.fillRect(x+7+i*14,y+14,8,12);
+            }
+        } else if (stage === 10) {
+            c.fillStyle = '#fff1ce';
+            for (let i=0;i<24;i++) {
+                const x=(i*179+19)%760, y=16+(i*43)%96;
+                c.beginPath(); c.arc(x,y,i%3 ? 1.5 : 2.5,0,Math.PI*2); c.fill();
+            }
+            c.strokeStyle = '#ffe4c6'; c.lineWidth = 4;
+            c.beginPath(); c.moveTo(74,36); c.quadraticCurveTo(135,41,179,78); c.stroke();
+            c.beginPath(); c.arc(179,78,8,0,Math.PI*2); c.fill();
+        } else if (stage === 11) {
+            for (const [i,color] of ['#f393a5','#f4bb72','#f4dc91','#91ceba','#9dbaed'].entries()) {
+                c.strokeStyle=color; c.lineWidth=12;
+                c.beginPath(); c.arc(380,185,145-i*12,Math.PI,0); c.stroke();
+            }
+            for (const x of [45,135,625,715]) {
+                c.fillStyle = '#fff2c8'; c.fillRect(x,98,4,85);
+                c.fillStyle = x%3 ? '#e77f9d' : '#8cc8b8';
+                c.beginPath(); c.moveTo(x+4,98); c.lineTo(x+40,111); c.lineTo(x+4,124); c.fill();
             }
         }
         hills(189,near,[[55,74,130,166],[229,126,312,163],[427,123,530,167],[644,74,718,155],[771,108,814,150]]);
@@ -162,7 +200,7 @@ class SodaSplitScene {
         c.beginPath(); c.moveTo(20,46); c.lineTo(20,60); c.moveTo(28,32); c.lineTo(51,21); c.stroke();
         c.save(); c.transform(1,.14,-.02,1,0,-6);
         c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='#3f3048';
-        const label = SodaSplitScene.label(power, 19);
+        const label = SodaSplitScene.label(power, 19, this.labelMode);
         c.font='900 '+(label.length >= 4 ? 26 : label.length === 3 ? 33 : 44)+'px Trebuchet MS, sans-serif';
         c.fillText(label,56,87,75);
         c.fillStyle='#483448'; c.beginPath(); c.arc(39,106,3.3,0,Math.PI*2); c.arc(70,106,3.3,0,Math.PI*2); c.fill();

@@ -24,6 +24,10 @@
         "type": "file",
         "path": "./assets/interwebs/fsb/index.html",
         "css": "./assets/interwebs/fsb/styles.css",
+        "scriptGroups": [
+            ["js/services/bank-core.js?v=20261127-hints"],
+            ["js/services/bank-transactions.js", "js/services/bank-credit-ui.js", "js/services/bank-loan-ui.js", "js/services/bank-storage.js"]
+        ],
         "searchData": {
             "keywords": ["bank", "banking", "money", "account", "savings", "checking", "deposit", "withdraw", "currency", "snakes", "usd", "financial", "atm"],
             "description": "Secure online banking for all your financial needs. Manage your checking and savings accounts, transfer money, and convert between USD and Snakes. FDICS insured.",
@@ -384,6 +388,9 @@
         "type": "file",
         "path": "./assets/interwebs/scalestreet/index.html",
         "css": "./assets/interwebs/scalestreet/styles.css",
+        "scriptGroups": [
+            ["js/services/stock-articles.js"]
+        ],
         "searchData": {
             "keywords": ["stocks", "stock market", "trading", "invest", "shares", "portfolio", "dividends", "SVSE", "scalestreet", "exchange", "buy", "sell", "ticker"],
             "description": "Snakesia's premier stock exchange. Browse 14 publicly traded companies, track prices, view sparkline charts, and manage your investment portfolio.",
@@ -395,6 +402,9 @@
         "type": "file",
         "path": "./assets/interwebs/ssj/index.html",
         "css": "./assets/interwebs/ssj/styles.css",
+        "scriptGroups": [
+            ["js/services/stock-articles.js"]
+        ],
         "searchData": {
             "keywords": ["news", "newspaper", "journal", "financial news", "scalestreet", "stocks", "headlines", "market", "articles", "business news", "SSJ"],
             "description": "Snakesia's most trusted financial newspaper. Read the latest market news, company stories, and sector reports from the ScaleStreet Journal.",
@@ -431,6 +441,9 @@
         "type": "file",
         "path": "./assets/interwebs/animal-charity/index.html",
         "css": "./assets/interwebs/animal-charity/styles.css",
+        "scriptGroups": [
+            ["assets/interwebs/animal-charity/swf-data.js?v=site-profiles-1"]
+        ],
         "searchData": {
             "keywords": ["animals", "charity", "donate", "donation", "sponsor", "wildlife", "sanctuary", "elephant", "penguin", "otter", "owl", "orangutan", "snow leopard", "nonprofit", "subscription"],
             "description": "Sponsor a sanctuary animal and receive monthly updates on their adventures! Your monthly donation supports food, habitat, and veterinary care for Snakesia's most precious creatures.",
@@ -789,17 +802,6 @@
             "keywords": ["fashion", "clothing", "clothes", "dress", "shirt", "shorts", "swimwear", "blazer", "tie", "outfit", "style", "scales", "tails", "STFC", "shopping", "apparel"],
             "description": "Snakesia's trendiest fashion brand. Browse colorful tops, dresses, bottoms, swimwear, and formal wear. Online shopping with delivery.",
             "category": "Shopping"
-        }
-    },
-    "elxastore.ex": {
-        "title": "ElxaStore \u2014 Apps for ElxaOS",
-        "type": "file",
-        "path": "./assets/interwebs/elxastore/index.html",
-        "css": "./assets/interwebs/elxastore/styles.css",
-        "searchData": {
-            "keywords": ["apps", "app store", "download", "install", "software", "elxastore", "marketplace", "utilities", "tools", "productivity"],
-            "description": "ElxaCorp\u2019s official app marketplace. Browse, buy, and install apps for ElxaOS. From productivity tools to creative software \u2014 find it all on ElxaStore.",
-            "category": "Utilities"
         }
     },
     "squiggly.ex": {

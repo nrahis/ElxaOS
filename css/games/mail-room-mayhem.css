@@ -345,3 +345,7 @@
     .mrm-stamp { width: 37px; right: 5px; }
     .mrm-letter-top { min-height: 37px; }
 }
+
+.window[id^="window-mail-room-mayhem-"] {
+    scrollbar-color: #3e6f96 #e8ddd0;
+}

@@ -1,0 +1,22 @@
+#window-elxa-test-lab > .window-content { padding: 0; background: #182e2c; }
+.etl, .etl * { box-sizing: border-box; }
+.etl { max-width: 1060px; margin: auto; padding: 12px; color: #f6efdb; font: 14px/1.35 "Trebuchet MS", sans-serif; container-type: inline-size; }
+.etl header, .etl footer, .etl-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.etl header { justify-content: space-between; padding: 3px 3px 10px; border-bottom: 3px solid #efb451; }
+.etl h2 { font: 900 25px/1 "Trebuchet MS", sans-serif; letter-spacing: -.05em; margin: 0; color: #fff0cb; }
+.etl-status { font: bold 12px/1.2 Consolas, monospace; color: #bfe7ce; }
+.etl-stage { background: #b1c1ae; position: relative; }
+.etl canvas { width: 100%; height: auto; display: block; cursor: grab; touch-action: none; }
+.etl canvas:active { cursor: grabbing; }
+.etl canvas.etl-editing { cursor: crosshair; }
+.etl-controls { padding: 10px 0 7px; }
+.etl button { font: bold 13px/1.25 "Trebuchet MS", sans-serif; padding: 7px 11px; border: 1px solid #73928a; border-radius: 3px; color: #e9f0e6; background: #29423e; cursor: pointer; }
+.etl button:hover { background: #37584e; }
+.etl-spawn { font: bold 13px/1.25 "Trebuchet MS", sans-serif; color: #e9f0e6; background: #29423e; border: 1px solid #73928a; border-radius: 3px; padding: 6px; cursor: pointer; }
+.etl footer button { padding: 3px 9px; }
+.etl button[data-tool=play] { min-width: 90px; background: #ffbd62; color: #322c23; border-color: #ffdba0; }
+.etl button[aria-pressed=true] { border-color: #c7e8cb; color: #daffdf; box-shadow: inset 0 -2px #a1d4b1; }
+.etl :focus-visible { outline: 3px solid #ffcf73; outline-offset: -3px; }
+.etl footer { min-height: 24px; padding: 3px 1px; font-size: 12px; color: #d0dbce; }
+@container (max-width: 470px) { .etl button { padding: 6px 8px; } .etl-controls { gap: 4px; } }
+

@@ -216,3 +216,6 @@
     .chess-setup-form h2 { padding-bottom: 6px; }
 }
 
+.window[id^="window-chess-"] {
+    scrollbar-color: #6a9fd5 #1a1a2e;
+}

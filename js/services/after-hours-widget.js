@@ -1,13 +1,4 @@
 class AfterHoursWidget {
-    constructor() {
-        this.id = this.appId = 'after-hours';
-        this.name = 'Snakesia After Hours';
-        this.description = 'Play the radio and tune stations from your desktop.';
-        this.icon = 'mdi-radio';
-        this.sizes = ['small', 'medium'];
-        this.defaultSize = 'medium';
-    }
-
     render() {
         const radio = elxaOS.afterHours;
         radio.loadProfile();

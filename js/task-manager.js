@@ -166,7 +166,7 @@ class ElxaTaskManager {
                                 <button class="debug-btn" id="debug-storage">📦 Debug Storage</button>
                                 <button class="debug-btn" id="show-file-tree">🌳 Show File Tree</button>
                                 <button class="debug-btn" id="backup-data">💾 Backup Data</button>
-                                <button class="debug-btn danger" id="clear-storage">🗑️ Clear All Data</button>
+                                <button class="debug-btn danger" id="clear-storage">Factory Recovery…</button>
                             </div>
                         </div>
                         
@@ -604,29 +604,7 @@ class ElxaTaskManager {
                 break;
 
             case 'clearStorage':
-                if (confirm('⚠️ This will delete ALL ElxaOS data and restart setup. Continue?')) {
-                    if (window.debugElxaOS) {
-                        const cleared = window.debugElxaOS.clearAllStorage();
-                        this.addDebugOutput(`✅ Cleared ${cleared} storage items`);
-                        this.addDebugOutput('🚀 Restarting setup wizard...');
-                        
-                        // Close task manager and start setup
-                        setTimeout(() => {
-                            if (this.windowManager) {
-                                this.windowManager.closeWindow(this.windowId);
-                            }
-                            
-                            // Use the integrated setup trigger
-                            if (window.triggerElxaOSSetup) {
-                                window.triggerElxaOSSetup();
-                            } else if (window.elxaOSSetup) {
-                                window.elxaOSSetup.startSetup();
-                            }
-                        }, 1000);
-                    } else {
-                        this.addDebugOutput('❌ Debug tools not available');
-                    }
-                }
+                FactoryRecovery.open();
                 break;
 
             case 'listPrograms':
@@ -768,6 +746,7 @@ class ElxaTaskManager {
 
 // Initialize Task Manager when ElxaOS is ready
 document.addEventListener('DOMContentLoaded', () => {
+    if (FactoryRecovery.running) return;
     // Wait for elxaOS to be available
     const initTaskManager = () => {
         if (typeof elxaOS !== 'undefined' && elxaOS.windowManager && elxaOS.eventBus) {

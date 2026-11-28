@@ -3,7 +3,6 @@
 @import url('system/setup-wizard.css');
 @import url('system/dialogs.css');
 @import url('system/battery.css');
-@import url('programs.css');
 @import url('file-manager.css');
 @import url('system/wifi.css');
 @import url('system/personalize.css?v=20261125-tech-fonts');
@@ -21,24 +20,11 @@
 @import url('programs/elxasheets.css');
 @import url('programs/help.css');
 @import url('programs/settings.css');
-@import url('programs/snaketunes.css');
-@import url('programs/pixel-studio.css');
-@import url('programs/elxacalendar.css');
 @import url('programs/virus/lebron-james-virus.css');
 @import url('programs/virus/roblox-jumpscare-virus.css');
 @import url('programs/antivirus.css');
 @import url('programs/virus-lab.css');
 @import url('programs/browser.css');
-@import url('games/snake.css');
-@import url('games/target-practice.css');
-@import url('games/snake-deluxe.css?v=executive-remake');
-@import url('games/sussy-cat.css');
-@import url('games/mail-room-mayhem.css');
-@import url('games/chess-game.css');
-@import url('games/scale-sweeper.css');
-@import url('games/paddle-panic.css');
-@import url('games/orbit-adders.css');
-@import url('games/soda-split.css');
 @import url('system/login.css?v=blueberry-session');
 @import url('system/notifications.css');
 @import url('system/widgets.css');
@@ -456,44 +442,6 @@ body {
     .store-app-window, .notification-panel-list {
         scrollbar-color: var(--menuText) var(--windowBg);
     }
-}
-
-/* Native scrollbar colors inherit into game menus and panels, including when
-   resizing a game makes its outer window scroll. Thumb color comes first. */
-.window[id^="window-snake-"] {
-    scrollbar-color: #74b9ff #16213e;
-}
-
-.window[id^="window-snake-deluxe-"] {
-    scrollbar-color: #707070 #d4d0c8;
-}
-
-.window[id^="window-sussy-cat-"] {
-    scrollbar-color: #7c6bae #e8e0f5;
-}
-
-.window[id^="window-scale-sweeper-"] {
-    scrollbar-color: #8aaa80 #2a3d28;
-}
-
-.window[id^="window-paddle-panic-"] {
-    scrollbar-color: #ff6b9d #12121f;
-}
-
-.window[id^="window-chess-"] {
-    scrollbar-color: #6a9fd5 #1a1a2e;
-}
-
-.window[id^="window-quacker-pond-"] {
-    scrollbar-color: #e8d5b0 #5c4a32;
-}
-
-.window[id^="window-mail-room-mayhem-"] {
-    scrollbar-color: #3e6f96 #e8ddd0;
-}
-
-.window[id^="window-game-"] {
-    scrollbar-color: #4169e1 #e6f3ff;
 }
 
 /* =================================

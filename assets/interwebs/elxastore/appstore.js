@@ -2,7 +2,7 @@
 // ELXASTORE — ElxaCorp App Marketplace
 // Depends on: appstore-catalog.js
 // =======================================
-(function() {
+function createElxaStore() {
     'use strict';
     const formatSnakes = value => '§' + (value * 2).toFixed(2);
 
@@ -846,8 +846,5 @@
         }
     };
 
-    // ===== EXPOSE GLOBALLY =====
-    window.ElxaStore = store;
-
-    store.init();
-})();
+    return store;
+}

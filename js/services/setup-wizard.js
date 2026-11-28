@@ -370,7 +370,7 @@ class ElxaOSSetupWizard {
                 <div class="account-form">
                     <div class="form-group">
                         <label for="userName">What should we call you?</label>
-                        <input type="text" id="userName" class="setup-input" placeholder="Enter your name" 
+                        <input autocomplete="off" type="text" id="userName" class="setup-input" placeholder="Enter your name" 
                                value="${this.setupData.userName}" maxlength="50">
                         <div class="input-help">This will appear on your desktop and in programs</div>
                     </div>
@@ -381,14 +381,14 @@ class ElxaOSSetupWizard {
                     
                     <div class="form-group">
                         <label for="userPassword">Create a password:</label>
-                        <input type="password" id="userPassword" class="setup-input" placeholder="Enter password" 
+                        <input autocomplete="off" type="password" id="userPassword" class="setup-input" placeholder="Enter password" 
                                value="${this.setupData.userPassword}" maxlength="50">
                         <div class="input-help">Keep it simple and memorable!</div>
                     </div>
                     
                     <div class="form-group">
                         <label for="confirmPassword">Confirm your password:</label>
-                        <input type="password" id="confirmPassword" class="setup-input" placeholder="Enter password again" 
+                        <input autocomplete="off" type="password" id="confirmPassword" class="setup-input" placeholder="Enter password again" 
                                value="${this.setupData.confirmPassword}" maxlength="50">
                         <div class="input-help" id="passwordHelp">Passwords must match</div>
                     </div>

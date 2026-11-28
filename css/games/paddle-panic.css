@@ -127,3 +127,7 @@
     text-align: center;
     letter-spacing: 0.5px;
 }
+
+.window[id^="window-paddle-panic-"] {
+    scrollbar-color: #ff6b9d #12121f;
+}

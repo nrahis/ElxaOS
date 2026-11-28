@@ -94,7 +94,7 @@ window.ElxaMockPayment = class ElxaMockPayment {
         const financeReady = typeof elxaOS !== 'undefined' && elxaOS.financeService && elxaOS.financeService.isReady();
         const creditCards = financeReady ? elxaOS.financeService.getCreditCardsSync().filter(c => c.status === 'active') : [];
         let methodOptions = '';
-        let defaultMethod = 'card';
+        let defaultMethod = 'playcard';
 
         if (financeReady) {
             const account = this.currentOrder.preferredAccount;
@@ -118,17 +118,19 @@ window.ElxaMockPayment = class ElxaMockPayment {
                 </label>`;
         }
 
+        if (creditCards.length && defaultMethod !== 'bank') defaultMethod = 'creditcard';
+        methodOptions += `
+            <label class="elxa-payment-method-option">
+                <span class="elxa-payment-method-copy"><strong>Use my FSB card</strong>
+                    <small>${creditCards.length ? 'Choose an in-game credit card' : 'Requires an active First Snakesian Bank card'}</small></span>
+                <input type="radio" name="paymentMethod" value="creditcard"
+                       ${creditCards.length ? '' : 'disabled'} ${defaultMethod === 'creditcard' ? 'checked' : ''}>
+            </label>`;
         if (creditCards.length) {
-            if (defaultMethod !== 'bank') defaultMethod = 'creditcard';
             methodOptions += `
-                <label class="elxa-payment-method-option">
-                    <span class="elxa-payment-method-copy"><strong>Saved credit card</strong>
-                        <small>Use a card from First Snakesian Bank</small></span>
-                    <input type="radio" name="paymentMethod" value="creditcard" ${defaultMethod === 'creditcard' ? 'checked' : ''}>
-                </label>
                 <div class="elxa-payment-cc-picker" id="creditCardPicker" hidden>
-                    <label for="creditCardSelect">Choose your card</label>
-                    <select id="creditCardSelect" class="elxa-payment-cc-select">
+                    <label for="creditCardSelect">Choose your FSB card</label>
+                    <select id="creditCardSelect" name="fsbCard" class="elxa-payment-cc-select">
                         ${creditCards.map(card => `<option value="${card.id}">${card.name} (•••• ${card.last4}) — ${this.currentOrder.formatBalance(card.creditLimit - card.balance)} available</option>`).join('')}
                     </select>
                 </div>`;
@@ -136,9 +138,9 @@ window.ElxaMockPayment = class ElxaMockPayment {
 
         methodOptions += `
             <label class="elxa-payment-method-option">
-                <span class="elxa-payment-method-copy"><strong>Enter card details</strong>
-                    <small>Use a made-up card and billing address</small></span>
-                <input type="radio" name="paymentMethod" value="card" ${defaultMethod === 'card' ? 'checked' : ''}>
+                <span class="elxa-payment-method-copy"><strong>Use a pretend card</strong>
+                    <small>Play money · No FSB account needed</small></span>
+                <input type="radio" name="paymentMethod" value="playcard" ${defaultMethod === 'playcard' ? 'checked' : ''}>
             </label>`;
 
         const dialog = document.createElement('div');
@@ -166,81 +168,6 @@ window.ElxaMockPayment = class ElxaMockPayment {
                             <legend>Payment method</legend>
                             <div class="elxa-payment-method-options">${methodOptions}</div>
                         </fieldset>
-                        <div class="elxa-payment-section" id="cardPaymentSection">
-                            <h3>Card details</h3>
-                            
-                            <div class="elxa-payment-field">
-                                <label for="cardNumber">Card Number</label>
-                                <input type="text" id="cardNumber" name="cardNumber" 
-                                       placeholder="1234 5678 9012 3456" maxlength="19" required>
-                            </div>
-                            
-                            <div class="elxa-payment-field-row">
-                                <div class="elxa-payment-field">
-                                    <label for="expiryDate">Expiry Date</label>
-                                    <input type="text" id="expiryDate" name="expiryDate" 
-                                           placeholder="MM/YY" maxlength="5" required>
-                                </div>
-                                <div class="elxa-payment-field">
-                                    <label for="cvv">CVV</label>
-                                    <input type="text" id="cvv" name="cvv" 
-                                           placeholder="123" maxlength="4" required>
-                                </div>
-                            </div>
-                            
-                            <div class="elxa-payment-field">
-                                <label for="cardName">Name on Card</label>
-                                <input type="text" id="cardName" name="cardName" 
-                                       placeholder="JOHN SNAKE" required>
-                            </div>
-                        </div>
-                        
-                        <div class="elxa-payment-section" id="billingSection">
-                            <h3>Billing address</h3>
-                            
-                            <div class="elxa-payment-field">
-                                <label for="email">Email Address</label>
-                                <input type="email" id="email" name="email" 
-                                       placeholder="john@example.ex" required>
-                            </div>
-                            
-                            <div class="elxa-payment-field">
-                                <label for="address1">Street Address</label>
-                                <input type="text" id="address1" name="address1" 
-                                       placeholder="123 Snake Street" required>
-                            </div>
-                            
-                            <div class="elxa-payment-field">
-                                <label for="address2">Apartment, suite, etc. (optional)</label>
-                                <input type="text" id="address2" name="address2" 
-                                       placeholder="Apt 4B">
-                            </div>
-                            
-                            <div class="elxa-payment-field-row">
-                                <div class="elxa-payment-field">
-                                    <label for="city">City</label>
-                                    <input type="text" id="city" name="city" 
-                                           placeholder="Snake City" required>
-                                </div>
-                                <div class="elxa-payment-field">
-                                    <label for="state">State/Province</label>
-                                    <select id="state" name="state" required>
-                                        <option value="">Select State</option>
-                                        <option value="NS">North Snakesia</option>
-                                        <option value="SS">South Snakesia</option>
-                                        <option value="ES">East Snakesia</option>
-                                        <option value="WS">West Snakesia</option>
-                                        <option value="CS">Central Snakesia</option>
-                                    </select>
-                                </div>
-                                <div class="elxa-payment-field">
-                                    <label for="zipCode">ZIP Code</label>
-                                    <input type="text" id="zipCode" name="zipCode" 
-                                           placeholder="12345" maxlength="5" required>
-                                </div>
-                            </div>
-                        </div>
-                        
                     </form>
                   </div>
                   <div class="elxa-payment-buttons">
@@ -269,27 +196,15 @@ window.ElxaMockPayment = class ElxaMockPayment {
     // Setup form validation and interactions
     setupFormValidation(dialog) {
         const form = dialog.querySelector('#elxaPaymentForm');
-        const cardNumberInput = dialog.querySelector('#cardNumber');
-        const expiryInput = dialog.querySelector('#expiryDate');
-        const cvvInput = dialog.querySelector('#cvv');
-        const zipInput = dialog.querySelector('#zipCode');
-        const cardSection = dialog.querySelector('#cardPaymentSection');
-        const billingSection = dialog.querySelector('#billingSection');
-        
-        // Handle payment method changes
-        const paymentMethods = dialog.querySelectorAll('input[name="paymentMethod"]');
-        const ccPicker = dialog.querySelector('#creditCardPicker');
-        
-        const updateMethod = () => {
-            const method = form.elements.paymentMethod.value;
-            if (ccPicker) ccPicker.hidden = method !== 'creditcard';
-            for (const section of [cardSection, billingSection]) {
-                section.hidden = method !== 'card';
-                section.querySelectorAll('input, select').forEach(field => field.disabled = section.hidden);
-            }
-        };
-        paymentMethods.forEach(method => method.addEventListener('change', updateMethod));
-        updateMethod();
+        const picker = form.querySelector('#creditCardPicker');
+        if (picker) {
+            const updatePicker = () => {
+                picker.hidden = form.elements.paymentMethod.value !== 'creditcard';
+                form.elements.fsbCard.disabled = picker.hidden;
+            };
+            form.addEventListener('change', updatePicker);
+            updatePicker();
+        }
 
         // Keep keyboard navigation inside checkout while the modal is open.
         dialog.addEventListener('keydown', event => {
@@ -307,41 +222,6 @@ window.ElxaMockPayment = class ElxaMockPayment {
             }
         });
 
-        // Format card number with spaces
-        if (cardNumberInput) {
-            cardNumberInput.addEventListener('input', (e) => {
-                let value = e.target.value.replace(/\s/g, '').replace(/[^0-9]/g, '');
-                let formattedValue = value.replace(/(.{4})/g, '$1 ').trim();
-                if (formattedValue.length > 19) formattedValue = formattedValue.substr(0, 19);
-                e.target.value = formattedValue;
-            });
-        }
-        
-        // Format expiry date
-        if (expiryInput) {
-            expiryInput.addEventListener('input', (e) => {
-                let value = e.target.value.replace(/[^0-9]/g, '');
-                if (value.length >= 2) {
-                    value = value.substr(0, 2) + '/' + value.substr(2, 2);
-                }
-                e.target.value = value;
-            });
-        }
-        
-        // Restrict CVV to numbers only
-        if (cvvInput) {
-            cvvInput.addEventListener('input', (e) => {
-                e.target.value = e.target.value.replace(/[^0-9]/g, '');
-            });
-        }
-        
-        // Restrict ZIP to numbers only
-        if (zipInput) {
-            zipInput.addEventListener('input', (e) => {
-                e.target.value = e.target.value.replace(/[^0-9]/g, '');
-            });
-        }
-        
         // Handle form submission
         form.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -373,12 +253,19 @@ window.ElxaMockPayment = class ElxaMockPayment {
         if (!order || order.paid) return;
         const formData = new FormData(form);
         const paymentData = Object.fromEntries(formData.entries());
-        const paymentMethod = paymentData.paymentMethod || 'card';
+        const paymentMethod = paymentData.paymentMethod;
+        if (!['bank', 'creditcard', 'playcard'].includes(paymentMethod)) {
+            this.showPaymentError('Choose a payment method.');
+            return;
+        }
+        if (paymentMethod === 'playcard') {
+            paymentData.cardName = 'Snakesian Shopper';
+            paymentData.email = 'customer@snakesia.ex';
+        }
         
         // --- Credit card payment (from finance service) ---
         if (paymentMethod === 'creditcard') {
-            const cardSelect = document.getElementById('creditCardSelect');
-            const cardId = cardSelect ? cardSelect.value : null;
+            const cardId = paymentData.fsbCard;
             
             if (!cardId) {
                 this.showPaymentError('Please select a credit card.');
@@ -530,7 +417,7 @@ window.ElxaMockPayment = class ElxaMockPayment {
         }
         
         // Create payment method text with account info
-        let paymentMethodText = 'Credit/Debit Card';
+        let paymentMethodText = 'Pretend card';
         if (paymentData.paymentMethod === 'creditcard') {
             paymentMethodText = `${paymentData.cardName || 'Credit Card'} (****${paymentData.cardLast4 || '????'})`;
         } else if (paymentData.paymentMethod === 'bank') {

@@ -457,10 +457,13 @@ window.SssteamStore = {
 
     async renderLibrary() {
         const root = document.getElementById('sstLibraryView');
-        if (!window.SssteamLibrary) {
+        if (!this.libraryReady) {
             root.textContent = 'Loading your library…';
             try {
-                await import(this.libraryUrl);
+                await Promise.all([
+                    window.SssteamLibrary || import(this.libraryUrl),
+                    window.elxaOS?.loadSssteamActivity?.()
+                ]);
             } catch (error) {
                 if (root.isConnected) root.textContent = 'Your library could not load. Select Library to try again.';
                 console.error('Could not load the Sssteam library', error);

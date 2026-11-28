@@ -16,14 +16,14 @@
             <h2>Sign In</h2>
             <div id="loginError" class="msg msg-error"></div>
             <div id="loginSuccess" class="msg msg-success"></div>
-            <form id="loginForm">
+            <form id="loginForm" autocomplete="off">
                 <div class="field">
                     <label for="username">Username</label>
-                    <input type="text" id="username" required placeholder="e.g. jane.doe">
+                    <input autocomplete="off" type="text" id="username" required placeholder="e.g. jane.doe">
                 </div>
                 <div class="field">
                     <label for="password">Password</label>
-                    <input type="password" id="password" required placeholder="Enter your password">
+                    <input autocomplete="off" type="password" id="password" required placeholder="Enter your password">
                 </div>
                 <button type="submit" class="login-btn">Sign In</button>
             </form>
@@ -218,7 +218,7 @@
                 <div id="bankLinkForm">
                     <div class="field">
                         <label for="bankUsername">FSB Username</label>
-                        <input type="text" id="bankUsername" placeholder="Your First Snakesian Bank username">
+                        <input autocomplete="off" type="text" id="bankUsername" placeholder="Your First Snakesian Bank username">
                     </div>
                     <button class="login-btn" onclick="portalSystem.linkBankAccount()" style="margin-bottom:8px;">
                         <span class="mdi mdi-link-variant"></span> Link Account
@@ -245,15 +245,15 @@
                 <div id="pwBadge" class="pw-current-badge pw-optional"></div>
                 <div class="field">
                     <label for="pwCurrent">Current Password</label>
-                    <input type="password" id="pwCurrent" placeholder="Enter current password">
+                    <input autocomplete="off" type="password" id="pwCurrent" placeholder="Enter current password">
                 </div>
                 <div class="field">
                     <label for="pwNew">New Password</label>
-                    <input type="password" id="pwNew" placeholder="Choose a new password">
+                    <input autocomplete="off" type="password" id="pwNew" placeholder="Choose a new password">
                 </div>
                 <div class="field">
                     <label for="pwConfirm">Confirm New Password</label>
-                    <input type="password" id="pwConfirm" placeholder="Re-enter new password">
+                    <input autocomplete="off" type="password" id="pwConfirm" placeholder="Re-enter new password">
                 </div>
                 <button class="login-btn" onclick="portalSystem.submitPasswordChange()">
                     <span class="mdi mdi-check"></span> Update Password

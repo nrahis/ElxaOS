@@ -736,8 +736,8 @@
             updateBankStatus() {
                 const bankInfo = document.getElementById('bankInfo');
                 
-                if (typeof window.bankSystem !== 'undefined') {
-                    if (window.bankSystem.isLoggedIn) {
+                if (window.bankSystem || window.elxaOS) {
+                    if (window.bankSystem?.isLoggedIn) {
                         const balances = window.bankSystem.getAccountBalances();
                         bankInfo.innerHTML = `
                             ✅ <strong>Logged in as:</strong> ${window.bankSystem.currentUser.firstName} ${window.bankSystem.currentUser.lastName}<br>

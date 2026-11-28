@@ -6,6 +6,13 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- Infinity Mode adds Reset score. Reaching 2^63 brings up “You broke reality” with a Keep going button. The score keeps growing beyond the milestone and saved runs resume at their recorded value. Players can use Reset score to start a fresh run at 2.
+- Soda Split now has twelve courses, adding Peach Fizz Falls, Lime Ice Caverns, Raspberry Gearworks, Orange Soda Summit, Cola Comet Way and Rainbow Soda Festival. The new routes mix geysers, ice and presses through a 2^44 finish.
+- Infinity Mode lets missed number matches roll past. Fresh runs begin at 2, with a Reset score button and saved runs available to resume. Powers and Force powers settings offer the existing number display, letter groups starting at 16384 = 1a and rolling over at 16384a = 1b, or the exponent alone. Preferences are saved per player.
+- Soda Pop Run loops during Soda Split runs with separate Music and Effects toggles, and pauses along with the game.
+
+- ElxaCorp Factory Recovery is available in Settings, Task Manager, and the F8 boot menu. Confirm the ElxaDrive erase in the service console to reset every player and restart first-time setup.
+
 - ElxaTech’s new storefront features the ElxaPhone 6 Pro, starting prices for each device family, and key specs on model cards. Product pages keep the purchase button beside the price and pass the catalog amount directly to checkout.
 
 - Rita’s illustrated Snake-E Mansion tour is open on the government site. Four ticket routes cover the house, garden, vintage computer collection, Denali garage and Remi’s gaming room. Government booking, map edition and footer labels now show the current year.

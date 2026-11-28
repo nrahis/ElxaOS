@@ -101,7 +101,7 @@ var AdService = (function() {
                     '<div class="scam-alert-bar" style="background:linear-gradient(90deg,#ffd700,#ff8c00);">💰 URGENT NOTICE 💰</div>' +
                     '<div class="scam-big">§500 deposited to your FSB account!</div>' +
                     '<div class="scam-sub">First Snakesian Bank has a pending deposit for you! Enter your password to verify.</div>' +
-                    '<input type="password" class="scam-input" placeholder="Enter FSB password..." onclick="event.stopPropagation();">' +
+                    '<input autocomplete="off" type="password" class="scam-input" placeholder="Enter FSB password..." onclick="event.stopPropagation();">' +
                     '<div class="scam-btn scam-btn-green">VERIFY & CLAIM §500</div>' +
                     '<div class="scam-fine">This is definitely not a phishing attempt.</div>' +
                 '</div>';

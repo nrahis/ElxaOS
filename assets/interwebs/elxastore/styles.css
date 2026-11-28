@@ -1,4 +1,5 @@
 /* ElxaStore uses the same full-color icons as the ElxaOS desktop. */
+#window-elxastore > .window-content { overflow: auto; padding: 0; display: block; }
 .elxastore-root {
     container: elxastore / inline-size;
     background: #f6f7fb; color: #202430; min-height: 100%;

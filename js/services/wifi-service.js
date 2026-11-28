@@ -635,7 +635,7 @@ class WiFiService {
                     Enter password for "${network.name}":
                     <br><small class="wifi-password-meta">Security: ${network.security} | Channel: ${network.channel}</small>
                 </div>
-                <input type="password" id="networkPassword" class="wifi-password-input" placeholder="Password">
+                <input autocomplete="off" type="password" id="networkPassword" class="wifi-password-input" placeholder="Password">
                 <div class="wifi-password-controls">
                     <button class="wifi-btn-connect" id="passwordConnectBtn">Connect</button>
                     <button class="wifi-btn-secondary" id="passwordCancelBtn">Cancel</button>
@@ -839,7 +839,7 @@ class WiFiService {
                     </div>
                     <div class="wifi-form-group" id="passwordGroup">
                         <label class="wifi-form-label">Password:</label>
-                        <input type="password" id="newNetworkPassword" class="wifi-form-input" placeholder="Enter password (8+ characters)">
+                        <input autocomplete="off" type="password" id="newNetworkPassword" class="wifi-form-input" placeholder="Enter password (8+ characters)">
                     </div>
                     <div class="wifi-advanced-section">
                         <div class="wifi-advanced-header" id="advancedToggle">

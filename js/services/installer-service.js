@@ -520,158 +520,191 @@ class InstallerService {
 // INSTALLED PROGRAM LAUNCHER
 // =================================
 class SimpleGame {
-    constructor(windowManager, gameData = {}) {
-        this.windowManager = windowManager;
-        this.gameData = gameData;
+    static arcadeGames = new Map([
+        ['snake_game', {
+            gameClass: () => SnakeGame,
+            assets: [
+                'css/games/snake.css?v=arcade-scrollbars-1',
+                'js/games/snake.js'
+            ]
+        }],
+        ['target_game', {
+            gameClass: () => TargetPractice,
+            assets: [
+                'css/games/target-practice.css',
+                'js/games/target-practice.js'
+            ]
+        }],
+        ['snake_deluxe', {
+            gameClass: () => SnakeDeluxe,
+            assets: [
+                'css/games/snake-deluxe.css?v=arcade-scrollbars-1',
+                'js/games/snake-deluxe-courses.js',
+                'js/games/snake-deluxe-board.js',
+                'js/games/snake-deluxe.js?v=executive-remake'
+            ]
+        }],
+        ['sussy_cat_game', {
+            gameClass: () => SussyCatGame,
+            assets: [
+                'css/games/sussy-cat.css?v=arcade-scrollbars-1',
+                'js/games/sussy-cat-heist.js',
+                'js/games/sussy-cat.js'
+            ]
+        }],
+        ['mail_room_mayhem', {
+            gameClass: () => MailRoomMayhem,
+            assets: [
+                'css/games/mail-room-mayhem.css?v=arcade-scrollbars-1',
+                'js/games/mail-room-mayhem.js'
+            ]
+        }],
+        ['chess', {
+            gameClass: () => ChessGame,
+            assets: [
+                'css/games/chess-game.css?v=arcade-scrollbars-1',
+                'js/libs/chess.min.js',
+                'js/games/chess-opponent.js',
+                'js/games/chess-game.js'
+            ]
+        }],
+        ['quacker_pond', {
+            gameClass: () => QuackerPond,
+            assets: [
+                'css/games/quacker-pond.css?v=arcade-scrollbars-1',
+                'js/games/quacker-pond-photos.js?v=pond-camera-1',
+                'js/games/quacker-pond-hatchery.js?v=pond-flock-book-1',
+                'js/games/quacker-pond-flock-book.js?v=pond-flock-book-1',
+                'js/games/quacker-pond.js?v=pond-flock-book-1'
+            ]
+        }],
+        ['scale_sweeper', {
+            gameClass: () => ScaleSweeper,
+            assets: [
+                'css/games/scale-sweeper.css?v=arcade-scrollbars-1',
+                'js/games/scale-sweeper.js'
+            ]
+        }],
+        ['paddle_panic', {
+            gameClass: () => PaddlePanic,
+            assets: [
+                'css/games/paddle-panic.css?v=arcade-scrollbars-1',
+                'js/games/paddle-panic.js'
+            ]
+        }],
+        ['orbit_adders', {
+            gameClass: () => OrbitAdders,
+            assets: [
+                'css/games/orbit-adders.css',
+                'js/games/orbit-adders.js'
+            ]
+        }],
+        ['soda_split', {
+            gameClass: () => SodaSplit,
+            assets: [
+                'css/games/soda-split.css?v=infinity-reality-1',
+                'js/games/soda-split-scene.js?v=infinity-numbers-1',
+                'js/games/soda-split.js?v=infinity-reality-2'
+            ]
+        }],
+        ['elxa_test_lab', {
+            gameClass: () => ElxaTestLab,
+            assets: [
+                'css/games/elxa-test-lab.css',
+                'js/games/elxa-test-lab.js?v=arcade-assets-2'
+            ]
+        }]
+    ]);
+
+    static storeApps = new Map([
+        ['pixel-studio', {
+            assets: ['css/programs/pixel-studio.css', 'js/programs/pixel-studio.js'],
+            launch: os => new PixelStudioProgram(os.windowManager, os.fileSystem, os.eventBus).launch()
+        }],
+        ['elxacalendar', {
+            assets: ['css/programs/elxacalendar.css', 'js/programs/elxacalendar.js'],
+            launch: os => new ElxaCalendarProgram(os.windowManager, os.fileSystem, os.eventBus).launch()
+        }],
+        ['cursor-workshop', {
+            assets: ['css/programs/cursor-workshop.css', 'js/programs/cursor-workshop.js'],
+            launch: os => new CursorWorkshopProgram(os).launch()
+        }],
+        ['melody-studio', {
+            assets: ['css/programs/melody-studio.css', 'js/programs/melody-studio.js'],
+            launch: (os, file) => Array.isArray(file) && file.length
+                ? MelodyStudioProgram.openFile(file.slice(0, -1), file.at(-1))
+                : new MelodyStudioProgram(os).launch()
+        }],
+        ['homepage-builder', {
+            assets: ['css/programs/homepage-builder.css?v=shared-reader-1', 'js/programs/homepage-builder.js'],
+            prepare: () => BrowserProgram.loadXeocities(),
+            launch: (os, path) => new HomePageBuilderProgram(os).launch(path ?? undefined)
+        }],
+        ['after-hours', {
+            prepare: os => os.loadAfterHours(),
+            launch: os => os.afterHours.launch()
+        }],
+        ['snaketunes', {
+            assets: ['css/programs/snaketunes.css', 'js/programs/snaketunes.js?v=20261127-album-art'],
+            prepare: os => os.loadSnakeTunesPlayback(),
+            launch: os => new SnakeTunesProgram(os.windowManager, os.fileSystem, os.eventBus).launch()
+        }]
+    ]);
+
+    static loadResources(urls) {
+        return Promise.all(urls.map(url => this.loadResource(url)));
     }
 
-    launch(programInfo) {
-        // The installer ID also identifies Orbit Adders on older saved shortcuts.
-        const gameType = /^installed_orbit_adders_\d+$/.test(programInfo.id)
-            ? 'orbit_adders'
-            : this.gameData.type || 'target_game';
-        
-        switch (gameType) {
+    static resources = new Map();
 
-            case 'snake_deluxe':
-                // Launch Snake Deluxe game
-                if (typeof SnakeDeluxe !== 'undefined') {
-                    const snakeDeluxeGame = new SnakeDeluxe(this.windowManager, this.gameData);
-                    return snakeDeluxeGame.launch(programInfo);
-                } else {
-                    console.error('SnakeDeluxe class not found! Make sure snake-deluxe.js is loaded.');
-                    alert('Snake Deluxe not available. Please check if the game files are loaded.');
-                    return null;
-                }
-
-            case 'snake_game':
-                // Launch Snake game
-                if (typeof SnakeGame !== 'undefined') {
-                    const snakeGame = new SnakeGame(this.windowManager, this.gameData);
-                    return snakeGame.launch(programInfo);
-                } else {
-                    console.error('SnakeGame class not found! Make sure snake-game.js is loaded.');
-                    alert('Snake Game not available. Please check if the game files are loaded.');
-                    return null;
-                }
-
-            case 'mail_room_mayhem':
-                // Launch Mail Room Mayhem game
-                if (typeof MailRoomMayhem !== 'undefined') {
-                    const mailRoomMayhemGame = new MailRoomMayhem(this.windowManager, this.gameData); // Assuming this.gameData is relevant or can be adapted
-                    return mailRoomMayhemGame.launch(programInfo);
-                } else {
-                    console.error('MailRoomMayhem class not found! Make sure mail-room-mayhem.js is loaded.');
-                    alert('Mail Room Mayhem not available. Please check if the game files are loaded.');
-                    return null;
-                }
-            
-            case 'sussy_cat_game':
-                // Launch Sussy Cat Adventure game
-                if (typeof SussyCatGame !== 'undefined') {
-                    const sussyCatGame = new SussyCatGame(this.windowManager, this.gameData);
-                    return sussyCatGame.launch(programInfo);
-                } else {
-                    console.error('SussyCatGame class not found! Make sure sussy-cat-game.js is loaded.');
-                    alert('Sussy Cat Adventure not available. Please check if the game files are loaded.');
-                    return null;
-                }
-
-            case 'chess':
-                // Launch Chess game
-                if (typeof ChessGame !== 'undefined') {
-                    const chessGame = new ChessGame(this.windowManager, this.gameData);
-                    return chessGame.launch(programInfo);
-                } else {
-                    console.error('ChessGame class not found! Make sure chess-game.js is loaded.');
-                    alert('Chess not available. Please check if the game files are loaded.');
-                    return null;
-                }
-
-            case 'quacker_pond':
-                if (typeof QuackerPond !== 'undefined') {
-                    const quackerPond = new QuackerPond(this.windowManager, this.gameData);
-                    return quackerPond.launch(programInfo);
-                } else {
-                    console.error('QuackerPond class not found! Make sure quacker-pond.js is loaded.');
-                    alert('Quacker Pond not available. Please check if the game files are loaded.');
-                    return null;
-                }
-
-            case 'scale_sweeper':
-                if (typeof ScaleSweeper !== 'undefined') {
-                    const scaleSweeper = new ScaleSweeper(this.windowManager, this.gameData);
-                    return scaleSweeper.launch(programInfo);
-                } else {
-                    console.error('ScaleSweeper class not found! Make sure scale-sweeper.js is loaded.');
-                    alert('Scale Sweeper not available. Please check if the game files are loaded.');
-                    return null;
-                }
-
-            case 'orbit_adders':
-                return new OrbitAdders(this.windowManager).launch();
-
-            case 'soda_split':
-                return new SodaSplit(this.windowManager).launch();
-
-            case 'paddle_panic':
-                if (typeof PaddlePanic !== 'undefined') {
-                    const paddlePanic = new PaddlePanic(this.windowManager, this.gameData);
-                    return paddlePanic.launch(programInfo);
-                } else {
-                    console.error('PaddlePanic class not found! Make sure paddle-panic.js is loaded.');
-                    alert('Paddle Panic not available. Please check if the game files are loaded.');
-                    return null;
-                }
-
-            case 'snaketunes':
-                if (typeof SnakeTunesProgram !== 'undefined') {
-                    const snakeTunes = new SnakeTunesProgram(this.windowManager, null, (typeof elxaOS !== 'undefined' ? elxaOS.eventBus : null));
-                    return snakeTunes.launch();
-                } else {
-                    console.error('SnakeTunesProgram class not found!');
-                    alert('SnakeTunes not available. Please check if the app files are loaded.');
-                    return null;
-                }
-
-            case 'after-hours':
-                return elxaOS.afterHours.launch();
-
-            case 'melody-studio':
-                return new MelodyStudioProgram(elxaOS).launch();
-
-            case 'cursor-workshop':
-                return new CursorWorkshopProgram(elxaOS).launch();
-
-            case 'homepage-builder':
-                return new HomePageBuilderProgram(elxaOS).launch();
-
-            case 'pixel-studio':
-                if (typeof PixelStudioProgram !== 'undefined') {
-                    const pixelStudio = new PixelStudioProgram(this.windowManager, (typeof elxaOS !== 'undefined' ? elxaOS.fileSystem : null), (typeof elxaOS !== 'undefined' ? elxaOS.eventBus : null));
-                    return pixelStudio.launch();
-                } else {
-                    console.error('PixelStudioProgram class not found!');
-                    alert('Pixel Studio not available. Please check if the app files are loaded.');
-                    return null;
-                }
-
-            case 'elxacalendar':
-                if (typeof ElxaCalendarProgram !== 'undefined') {
-                    const calendar = new ElxaCalendarProgram(this.windowManager, (typeof elxaOS !== 'undefined' ? elxaOS.fileSystem : null), (typeof elxaOS !== 'undefined' ? elxaOS.eventBus : null));
-                    return calendar.launch();
-                } else {
-                    console.error('ElxaCalendarProgram class not found!');
-                    alert('ElxaCalendar not available. Please check if the app files are loaded.');
-                    return null;
-                }
-
-            case 'target_game':
-                return new TargetPractice(this.windowManager).launch();
-
-            default:
-                ElxaUI.showMessage(`This desktop cannot launch ${programInfo.name}. Reload ElxaOS and try again.`, 'error');
-                return null;
+    static loadResource(url) {
+        if (this.resources.has(url)) return this.resources.get(url);
+        const isStyle = /\.css(?:[?#]|$)/i.test(url);
+        const element = document.createElement(isStyle ? 'link' : 'script');
+        if (isStyle) {
+            element.rel = 'stylesheet';
+            element.href = url;
+        } else {
+            element.async = false; // Fetch together, execute in the listed dependency order.
+            element.src = url;
         }
+        const ready = new Promise((resolve, reject) => {
+            element.onload = () => resolve();
+            element.onerror = () => {
+                element.remove();
+                this.resources.delete(url);
+                reject(new Error('Could not load ' + url));
+            };
+        });
+        this.resources.set(url, ready);
+        // Keep desktop theme rules later in the cascade, regardless of launch order.
+        document.head.insertBefore(element, isStyle ? document.getElementById('elxa-desktop-styles') : null);
+        return ready;
+    }
+
+    static getProgramType(programInfo, programId = programInfo.id) {
+        // Older Orbit Adders shortcuts can carry a different gameData.type.
+        return /^installed_orbit_adders_\d+$/.test(programId)
+            ? 'orbit_adders'
+            : programInfo.gameData?.type || 'target_game';
+    }
+
+    constructor(windowManager, programInfo) {
+        this.windowManager = windowManager;
+        this.gameData = programInfo.gameData || {};
+        this.type = SimpleGame.getProgramType(programInfo);
+        this.arcade = SimpleGame.arcadeGames.get(this.type);
+        this.app = SimpleGame.storeApps.get(this.type);
+    }
+
+    launch(programInfo, args) {
+        if (this.arcade) {
+            const Game = this.arcade.gameClass();
+            return new Game(this.windowManager, this.gameData).launch(programInfo);
+        }
+
+        if (this.app) return this.app.launch(elxaOS, args);
+        ElxaUI.showMessage(`This desktop cannot launch ${programInfo.name}. Reload ElxaOS and try again.`, 'error');
+        return null;
     }
 }

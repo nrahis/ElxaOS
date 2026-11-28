@@ -206,3 +206,7 @@
     .cs-card { bottom: 4%; padding: 8px 12px; }
     .cs-card p { margin: 4px 0 6px; }
 }
+
+.window[id^="window-snake-installed_"] {
+    scrollbar-color: #74b9ff #16213e;
+}

@@ -160,11 +160,12 @@ window.SSSTEAM_CATALOG = [
             { src: './assets/interwebs/sssteam/images/sussy-cat/sussy-cat3.jpg', caption: 'Bedroom & Sussy Lair' }
         ],
         features: [
-            '6 challenging levels with increasing difficulty',
-            '4 rooms: Living Room, Kitchen, Bedroom, Bathroom',
-            'Secret Sussy Lair hiding spot',
+            '12 missions, from a quick keepsake hunt to the Midnight Heist',
+            '6 rooms to explore, including the laundry room and computer den',
+            'Scoot under the bedroom quilt to hide and stash stolen prizes',
             'Advanced Plotting mechanic with power-ups',
-            '16 keepsakes to collect and 4 hazards to dodge',
+            'Drag a striped sock, swipe the office chair and pounce for a floppy disk',
+            'Dodge the robot vacuum, dry wet paw prints and listen for returning family',
             'Original storybook art and click-to-walk or keyboard controls',
             'Family-friendly stealth gameplay',
             'Save your best score for each mission'
@@ -452,6 +453,26 @@ window.SSSTEAM_CATALOG.push({
         description: 'Split, jump, and double your jelly along six candy runways.',
         icon: '<img src="./assets/games/soda-split/icon.png" style="width:1em;height:1em" alt="">',
         gameData: { type: 'soda_split' }
+    }
+});
+
+window.SSSTEAM_CATALOG.push({
+    id: 'elxa_test_lab', name: 'Elxa Test Lab', source: 'sssteam',
+    shortDesc: 'Drop a CRT through a glass desk. The rubber duck has agreed to supervise.',
+    description: 'Arrange a drop test in the Elxa workshop. Move the monitor, shift the desk supports, and find out where the duck lands. Replay your experiment in slow motion.',
+    price: 0, priceDisplay: 'Free to Play', version: '0.1', author: 'ElxaOS Games Studio',
+    icon: '<img src="./assets/games/elxa-test-lab/icon.png" style="width:1em;height:1em" alt="">',
+    tags: ['Sandbox', 'Physics', 'Free'], rating: 5, reviewCount: 1,
+    heroColor: '#245950', heroImage: './assets/games/elxa-test-lab/workshop.webp',
+    screenshots: [{ src: './assets/games/elxa-test-lab/workshop.webp', caption: 'The glass desk before its first drop test' }],
+    features: ['Move and toss props', 'Poke the rubber duck with a glass shard to let the air out', 'Pause, slow motion and one-click retry'],
+    sysReqs: { os: 'ElxaOS', ram: '16 MB', disk: '1 MB', display: 'VGA (640x480)' },
+    reviews: [{ author: 'Duck_Inspector', rating: 5, text: 'Desk failed inspection. Duck passed.', helpful: 1 }],
+    installerData: {
+        id: 'elxa_test_lab', name: 'Elxa Test Lab', source: 'sssteam', version: '0.1', author: 'ElxaOS Games Studio',
+        description: 'A desktop physics playground with breakable glass and an air-filled rubber duck.',
+        icon: '<img src="./assets/games/elxa-test-lab/icon.png" style="width:1em;height:1em" alt="">',
+        gameData: { type: 'elxa_test_lab' }
     }
 });
 

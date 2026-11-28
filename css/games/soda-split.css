@@ -30,9 +30,9 @@
 }
 .soda-discovery strong { font: 900 italic clamp(15px,3.8cqw,26px)/1 "Trebuchet MS", sans-serif; }
 .soda-discovery span { font: bold clamp(10px,2.2cqw,14px)/1.2 Consolas, monospace; }
-.soda-tools { display: flex; gap: 4px; align-items: center; }
-.soda-tools .soda-sound { font-size: 12px; padding: 4px 7px; }
-.soda-tools .soda-sound[aria-pressed="true"] { background: #ffdc8b; }
+.soda-tools { display: flex; flex: none; gap: 4px; align-items: center; }
+.soda-tools .soda-audio { font-size: 12px; padding: 4px 7px; white-space: nowrap; }
+.soda-tools .soda-audio[aria-pressed="true"] { background: #ffdc8b; }
 .soda-brand {
     color: #563145; font: 900 italic clamp(27px,6.1cqw,46px)/1 Impact, "Arial Black", sans-serif;
     letter-spacing: .008em; text-transform: uppercase; white-space: nowrap;
@@ -53,7 +53,7 @@
     color: #563145; background: #ffd568; font: 900 .54em/1.1 "Trebuchet MS", sans-serif;
 }
 .soda-best { font: bold 11px/1.2 Consolas, monospace; text-transform: uppercase; text-align: right; letter-spacing: .06em; }
-.soda-best strong { display: block; font: 900 21px/1 "Trebuchet MS", sans-serif; }
+.soda-best strong { display: block; text-transform: none; font: 900 21px/1 "Trebuchet MS", sans-serif; }
 .soda-stage { position: relative; isolation: isolate; overflow: hidden; border: 2px solid #693f50; border-radius: 16px 16px 0 0; background: #ffd5bb; }
 .soda-stage canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: pointer; }
 .soda-hud { position: absolute; top: 9px; left: 10px; right: 10px; pointer-events: none; }
@@ -78,6 +78,13 @@
 .soda-progress { overflow: hidden; height: 7px; background: #e8c8ab; border: 2px solid #693f50; border-top: 0; border-radius: 0 0 6px 6px; }
 .soda-progress i { display: block; width: 100%; height: 100%; transform-origin: left; background: #d95179; }
 .soda-odometer { padding: 3px 9px; border-radius: 0 0 8px 8px; background: #60465f; color: #fff4d9; font: bold 12px/1.3 Consolas, monospace; }
+.soda-infinity-options:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; padding-top: 9px; }
+.soda-infinity-options label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; cursor: pointer; }
+.soda-infinity-options input { margin: 0; accent-color: #b83459; }
+.soda-infinity-options label:has(:disabled) { opacity: .55; cursor: default; }
+.soda-infinity-options input:focus-visible { outline: 3px solid #14558c; outline-offset: 2px; }
+.soda-number-preview { color: #75475c; font: 11px Consolas, monospace; }
+.soda-infinity-options .soda-reset-score { margin-left: auto; padding: 4px 8px; font-size: 12px; }
 .soda-card p { overflow-wrap: anywhere; }
 .soda-game footer { padding: 10px 2px 1px; }
 .soda-game footer button { flex: none; }
@@ -86,5 +93,8 @@
 @container (max-width: 420px) {
     .soda-stage canvas { height: 280px; object-fit: cover; }
     .soda-game .soda-card { max-width: 255px; }
+    .soda-hud label { display: flex; align-items: center; gap: 3px; min-width: 0; }
+    .soda-hud select { min-width: 0; }
+    .soda-tools .soda-audio { padding-inline: 4px; }
 }
 

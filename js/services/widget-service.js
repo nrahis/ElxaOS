@@ -271,7 +271,7 @@ class WidgetService {
     // RENDERING
     // =========================================================
 
-    _renderWidget(instance) {
+    async _renderWidget(instance) {
         const wt = this.widgetTypes.get(instance.widgetTypeId);
         if (!wt || !this._container) return;
 
@@ -314,18 +314,6 @@ class WidgetService {
         const body = document.createElement('div');
         body.className = 'desktop-widget-body';
 
-        try {
-            const content = wt.render(instance.config, instance.size, instance.instanceId);
-            if (typeof content === 'string') {
-                body.innerHTML = content;
-            } else if (content instanceof HTMLElement) {
-                body.appendChild(content);
-            }
-        } catch (err) {
-            console.error('🧩 Widget render error:', err);
-            body.innerHTML = '<div class="widget-error">Widget failed to load</div>';
-        }
-
         el.appendChild(header);
         el.appendChild(body);
 
@@ -349,6 +337,39 @@ class WidgetService {
         el.addEventListener('mousedown', (e) => e.stopPropagation());
 
         this._container.appendChild(el);
+        if (wt.prepare) {
+            body.setAttribute('aria-busy', 'true');
+            body.textContent = 'Loading…';
+            try {
+                await wt.prepare();
+            } catch (error) {
+                if (!el.isConnected) return;
+                console.error('Could not load widget:', instance.widgetTypeId, error);
+                const retry = document.createElement('button');
+                retry.textContent = 'Retry loading widget';
+                retry.onclick = () => {
+                    el.remove();
+                    this._renderWidget(instance);
+                };
+                body.replaceChildren(retry);
+                return;
+            }
+            if (!el.isConnected || this.activeWidgets.get(instance.instanceId) !== instance) return;
+            body.removeAttribute('aria-busy');
+            body.replaceChildren();
+        }
+        try {
+            const content = wt.render(instance.config, instance.size, instance.instanceId);
+            if (typeof content === 'string') {
+                body.innerHTML = content;
+            } else if (content instanceof HTMLElement) {
+                body.appendChild(content);
+            }
+        } catch (err) {
+            console.error('🧩 Widget render error:', err);
+            body.innerHTML = '<div class="widget-error">Widget failed to load</div>';
+        }
+
         if (wt.subscribe) {
             instance.unsubscribe = wt.subscribe(instance, () => this.refreshWidget(instance.instanceId));
         }
@@ -384,7 +405,7 @@ class WidgetService {
         if (!el) return;
 
         const body = el.querySelector('.desktop-widget-body');
-        if (!body) return;
+        if (!body || body.hasAttribute('aria-busy')) return;
 
         try {
             const content = wt.render(instance.config, instance.size, instance.instanceId);
@@ -799,7 +820,18 @@ class WidgetService {
         this._registerSnakeTunesWidget();
         this.registerWidgetType(new ElxaBooksWidget(this.eventBus));
         this.registerWidgetType(new ElxaMailWidget(this.eventBus));
-        this.registerWidgetType(new AfterHoursWidget());
+        let radioWidget;
+        this.registerWidgetType({
+            id: 'after-hours', appId: 'after-hours', name: 'Snakesia After Hours', icon: 'mdi-radio',
+            description: 'Play the radio and tune stations from your desktop.',
+            sizes: ['small', 'medium'], defaultSize: 'medium',
+            prepare: async () => {
+                await Promise.all([elxaOS.loadAfterHours(), SimpleGame.loadResource('js/services/after-hours-widget.js')]);
+                radioWidget ??= new AfterHoursWidget();
+            },
+            render: () => radioWidget.render(),
+            subscribe: instance => radioWidget.subscribe(instance)
+        });
     }
 
     _registerCalendarWidget() {
@@ -1190,17 +1222,7 @@ class WidgetService {
         if (body.dataset.calBound === '1') return;
         body.dataset.calBound = '1';
 
-        body.addEventListener('dblclick', () => {
-            // Launch ElxaCalendar directly (it's an installed app, not in programRegistry)
-            if (typeof ElxaCalendarProgram !== 'undefined' && typeof elxaOS !== 'undefined') {
-                const cal = new ElxaCalendarProgram(
-                    elxaOS.windowManager,
-                    elxaOS.fileSystem,
-                    elxaOS.eventBus
-                );
-                cal.launch();
-            }
-        });
+        body.addEventListener('dblclick', () => elxaOS.openStoreApp('elxacalendar'));
         body.style.cursor = 'pointer';
         body.title = 'Double-click to open ElxaCalendar';
     }
@@ -1221,6 +1243,7 @@ class WidgetService {
             icon: 'mdi-music',
             description: 'Control your music from the desktop.',
             appId: 'snaketunes',
+            prepare: () => elxaOS.loadSnakeTunesPlayback(),
             sizes: ['small', 'medium', 'large'],
             defaultSize: 'medium',
             defaultConfig: {},
@@ -1539,14 +1562,7 @@ class WidgetService {
         // Double-click opens the full app
         body.addEventListener('dblclick', (e) => {
             if (e.target.closest('[data-music-action]')) return;
-            if (typeof SnakeTunesProgram !== 'undefined' && typeof elxaOS !== 'undefined') {
-                const st = new SnakeTunesProgram(
-                    elxaOS.windowManager,
-                    elxaOS.fileSystem,
-                    elxaOS.eventBus
-                );
-                st.launch();
-            }
+            elxaOS.openStoreApp('snaketunes');
         });
         body.title = 'Double-click to open SnakeTunes';
     }

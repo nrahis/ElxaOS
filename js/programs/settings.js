@@ -242,6 +242,18 @@ class SettingsProgram {
 
                 <div class="settings-system-group">
                     <div class="settings-system-title">
+                        <span class="mdi mdi-harddisk elxa-icon-ui"></span> Factory Recovery
+                    </div>
+                    <button class="settings-btn settings-system-btn" id="sysSettingsRecovery">
+                        Open Factory Recovery…
+                    </button>
+                    <small class="settings-hint">Restore this ElxaDrive to factory settings and run first-time setup.</small>
+                </div>
+
+                <div class="settings-separator"></div>
+
+                <div class="settings-system-group">
+                    <div class="settings-system-title">
                         <span class="mdi mdi-account-remove elxa-icon-ui"></span> Danger Zone
                     </div>
                     <button class="settings-btn settings-btn-danger settings-system-btn" id="sysSettingsDeleteUser"
@@ -302,6 +314,7 @@ class SettingsProgram {
         });
 
         const deleteUserBtn = win.querySelector('#sysSettingsDeleteUser');
+        win.querySelector('#sysSettingsRecovery').addEventListener('click', () => FactoryRecovery.open());
         if (deleteUserBtn && !deleteUserBtn.disabled) {
             deleteUserBtn.addEventListener('click', () => this._deleteCurrentUser());
         }

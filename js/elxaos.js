@@ -24,11 +24,11 @@ class ElxaOS {
         this.financeNotificationService = new FinanceNotificationService(this.eventBus);
         this.employmentService = new EmploymentService(this.eventBus, this.registry);
         this.installerService = new InstallerService(this.eventBus, this.fileSystem, this.windowManager, this, this.registry);
-        this.sssteamActivity = new SssteamActivity(this.eventBus, this.registry);
+        this.sssteamActivity = null;
         this.adService = AdService;
         AdService.init(this.eventBus);
-        this.musicService = new MusicService(this.eventBus);
-        this.afterHours = new AfterHoursRadio(this);
+        this.musicService = null;
+        this.afterHours = null;
         this.widgetService = new WidgetService(this.eventBus);
         this.bondService = new BondService(this.eventBus, this.registry);
         this.serviceUsb = new ServiceUsb(this);
@@ -57,6 +57,7 @@ class ElxaOS {
 
         // Initialize installed programs storage
         this.installedPrograms = {};
+        this.openingPrograms = new Set();
 
         // Build program registry for launch routing
         this.buildProgramRegistry();
@@ -155,6 +156,7 @@ class ElxaOS {
             'calculator':   (args) => this.programs.calculator.launch(),
             'elxacode':     (args) => this.programs.elxacode.launch(),
             'elxabooks':    (args) => this.programs.elxabooks.launch(args),
+            'elxastore':    () => this.openElxaStore(),
             'browser':      (args) => this.programs.browser.launch(args),
             'messenger':    (args) => this.programs.messenger.launch(),
             'duck-console': (args) => this.programs.duckConsole.launch(),
@@ -194,16 +196,100 @@ class ElxaOS {
         if (programId && programId.startsWith('installed_')) {
             const programInfo = this.installedPrograms[programId];
             if (programInfo) {
-                const game = new SimpleGame(this.windowManager, programInfo.gameData);
-                const windowId = game.launch(programInfo);
-                if (windowId && this.windowManager.windows.has(windowId)) {
-                    this.sssteamActivity.trackLaunch(programInfo, windowId);
-                }
-                return;
+                return this.launchInstalledProgram(programInfo, args);
             }
         }
 
         console.warn('Unknown program:', programId);
+    }
+
+    async openElxaStore() {
+        const id = 'elxastore';
+        if (this.windowManager.windows.has(id)) {
+            this.windowManager.focusWindow(id);
+            return;
+        }
+        const win = this.windowManager.createWindow(id, 'ElxaStore', 'Loading ElxaStore…', {
+            width: 960, height: 650, storeApp: true
+        });
+        const base = 'assets/interwebs/elxastore/';
+        try {
+            const [markup] = await Promise.all([
+                fetch(base + 'index.html').then(response => {
+                    if (!response.ok) throw new Error('Could not load ElxaStore');
+                    return response.text();
+                }),
+                SimpleGame.loadResources([base + 'styles.css', base + 'appstore-catalog.js', base + 'appstore.js'])
+            ]);
+            if (!win.isConnected) return;
+            win.querySelector('.window-content').innerHTML = markup;
+            window.ElxaStore = createElxaStore();
+            window.ElxaStore.init();
+        } catch (error) {
+            console.error('ElxaStore launch failed', error);
+            win.querySelector('.window-content').textContent = 'ElxaStore could not load. Close the window and reopen it to try again.';
+        }
+    }
+
+    openStoreApp(type, args = null) {
+        const program = Object.values(this.installedPrograms).find(info => info.gameData?.type === type);
+        if (program) return this.launchInstalledProgram(program, args);
+        ElxaUI.showMessage(type === 'melody-studio'
+            ? 'Install Melody Studio from the ElxaStore to open this patch.'
+            : 'Install this app from the ElxaStore to open it.');
+    }
+
+    async loadAfterHours() {
+        await SimpleGame.loadResources(['css/programs/after-hours.css', 'js/programs/after-hours.js']);
+        this.afterHours ??= new AfterHoursRadio(this);
+    }
+
+    async loadSnakeTunesPlayback() {
+        await SimpleGame.loadResources([
+            'js/services/music-service.js?v=late-init-1',
+            'js/programs/snaketunes-catalog.js?v=20261127-album-art'
+        ]);
+        if (!this.musicService) {
+            this.musicService = new MusicService(this.eventBus);
+            this.musicService.init();
+        }
+    }
+
+    async loadSssteamActivity() {
+        if (!this.sssteamActivity) {
+            await SimpleGame.loadResource('js/services/sssteam-activity.js');
+            this.sssteamActivity ??= new SssteamActivity(this.eventBus, this.registry);
+        }
+        return this.sssteamActivity;
+    }
+
+    async launchInstalledProgram(programInfo, args = null) {
+        // Distinct files or editor subpages can be opened while the app is loading.
+        if (args === null) {
+            if (this.openingPrograms.has(programInfo)) return;
+            this.openingPrograms.add(programInfo);
+        }
+        const username = this.registry.getCurrentUsername();
+        try {
+            const game = new SimpleGame(this.windowManager, programInfo);
+            const loads = [SimpleGame.loadResources(game.arcade?.assets || game.app?.assets || [])];
+            if (game.app?.prepare) loads.push(game.app.prepare(this));
+            if (game.arcade || programInfo.source === 'sssteam') {
+                loads.push(this.loadSssteamActivity().catch(error => console.warn('Play history unavailable:', error)));
+            }
+            await Promise.all(loads);
+            if (this.installedPrograms[programInfo.id] !== programInfo ||
+                this.registry.getCurrentUsername() !== username) return;
+            const windowId = await game.launch(programInfo, args);
+            if (windowId && this.windowManager.windows.has(windowId)) {
+                this.sssteamActivity?.trackLaunch(programInfo, windowId);
+            }
+        } catch (error) {
+            console.error('Failed to open installed program:', programInfo.id, error);
+            ElxaUI.showMessage('Could not open ' + programInfo.name + '. Try opening it again.', 'error');
+        } finally {
+            if (args === null) this.openingPrograms.delete(programInfo);
+        }
     }
 
     shutdown() {
@@ -240,8 +326,7 @@ class ElxaOS {
         // Initialize widget service (after installer, so it can check app install status)
         this.widgetService.init();
 
-        // Initialize music service (global playback; survives window close)
-        this.musicService.init();
+
         
         // Start boot sequence
         console.log('🚀 Checking boot system:', this.bootSystem);
@@ -265,5 +350,6 @@ class ElxaOS {
 // Initialize ElxaOS when page loads
 var elxaOS;
 document.addEventListener('DOMContentLoaded', () => {
+    if (FactoryRecovery.bootIfPending()) return;
     elxaOS = new ElxaOS();
 });

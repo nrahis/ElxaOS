@@ -775,3 +775,7 @@
 /* ============================================
    SELECTED DUCK INFO — pixel style
    ============================================ */
+
+.window[id^="window-quacker-pond-"] {
+    scrollbar-color: #e8d5b0 #5c4a32;
+}
