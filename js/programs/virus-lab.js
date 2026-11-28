@@ -509,14 +509,14 @@ class VirusLabProgram {
         if (!imageGrid) return;
 
         const images = [
-            { name: 'hack1.png', fallback: 'H1' },
-            { name: 'hack2.png', fallback: 'H2' },
-            { name: 'hack3.png', fallback: 'H3' },
-            { name: 'virus.png', fallback: 'VR' },
-            { name: 'skull.png', fallback: 'SK' },
-            { name: 'explosion.png', fallback: 'EX' },
-            { name: 'matrix.png', fallback: 'MX' },
-            { name: 'warning.png', fallback: 'WN' }
+            { name: 'hack1.webp', fallback: 'H1' },
+            { name: 'hack2.webp', fallback: 'H2' },
+            { name: 'hack3.webp', fallback: 'H3' },
+            { name: 'virus.webp', fallback: 'VR' },
+            { name: 'skull.webp', fallback: 'SK' },
+            { name: 'explosion.webp', fallback: 'EX' },
+            { name: 'matrix.jpg', fallback: 'MX' },
+            { name: 'warning.webp', fallback: 'WN' }
         ];
 
         imageGrid.innerHTML = images.map(img => `
@@ -736,7 +736,7 @@ class VirusLabProgram {
     }
 
     createImageEffect(effect, virusData) {
-        const images = virusData.images?.length ? virusData.images : ['hack1.png'];
+        const images = virusData.images?.length ? virusData.images : ['hack1.webp'];
 
         let imageCount = 0;
         const maxImages = Math.min(images.length * 2, 6);
@@ -1112,7 +1112,7 @@ class VirusLabProgram {
     }
 
     showPreviewImageEffect(container, virusData) {
-        const image = virusData.images[0] || 'hack1.png';
+        const image = virusData.images[0] || 'hack1.webp';
         container.innerHTML = `
             <div class="vlab-mini-image-popup" style="border-color: ${virusData.color};">
                 <img src="assets/hack/${ElxaUI.escapeText(image)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />

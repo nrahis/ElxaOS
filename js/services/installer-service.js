@@ -556,7 +556,7 @@ class SimpleGame {
             gameClass: () => MailRoomMayhem,
             assets: [
                 'css/games/mail-room-mayhem.css?v=arcade-scrollbars-1',
-                'js/games/mail-room-mayhem.js'
+                'js/games/mail-room-mayhem.js?v=20261128-mailroom-sort'
             ]
         }],
         ['chess', {

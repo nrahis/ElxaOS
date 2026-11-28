@@ -13,9 +13,9 @@ class RobloxHorrorJumpscareVirus {
         
         // Jumpscare images
         this.jumpscareImages = [
-            'jumpscare1.png',
-            'jumpscare2.png', 
-            'jumpscare3.png'
+            'jumpscare1.jpg',
+            'jumpscare2.jpg',
+            'jumpscare3.webp'
         ];
         
         // Roblox-style jumpscare scenarios

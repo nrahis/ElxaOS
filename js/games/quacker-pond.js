@@ -87,7 +87,7 @@ class QuackerPond {
             'pink|pink': 'red'
         };
 
-        // Each plumage occupies four adjacent frame columns in duck-flock.png.
+        // Each plumage occupies four adjacent frame columns in duck-flock.webp.
         this.PLUMAGE_COLUMN = {
             white: 0, yellow: 4, brown: 8, cream: 12, tan: 16, pink: 20,
             lightblue: 24, olive: 28, red: 32, blue: 36, orange: 40, green: 44,
@@ -233,7 +233,7 @@ class QuackerPond {
             const price = food ? `<small>§${food.costSnakes}</small>` : '';
             const hint = tool === 'ball' ? ' title="Toss the beach ball into the water"' : '';
             return `<button class="qp-hud-btn" id="qp-tool-${tool}-${windowId}" data-tool="${tool}" aria-pressed="false"${hint}>
-                <img src="./assets/games/quackers/game/${icon}.png" alt=""> ${label} ${price}</button>`;
+                <img src="./assets/games/quackers/game/${icon}.webp" alt=""> ${label} ${price}</button>`;
         }).join('');
         return `<div class="qp-container" id="qp-${windowId}">
             <header class="qp-hud">
@@ -279,7 +279,7 @@ class QuackerPond {
                 '<div class="qp-dialog qp-pixel-box">' +
                     '<div class="qp-dialog-title">Hatchery</div>' +
                     '<div class="qp-dialog-body">' +
-                        '<img class="qp-dialog-egg-img" src="./assets/games/quackers/game/hatchery-egg.png" alt="egg" />' +
+                        '<img class="qp-dialog-egg-img" src="./assets/games/quackers/game/hatchery-egg.webp" alt="egg" />' +
                         '<div class="qp-dialog-text">Buy an egg?</div>' +
                         '<div class="qp-dialog-price">\u00A750</div>' +
                     '</div>' +
@@ -392,15 +392,15 @@ class QuackerPond {
         }
 
         loadImg('backdrop',    './assets/games/quackers/game/hatchery-pond.webp');
-        loadImg('spriteSheet', './assets/games/quackers/game/duck-flock.png');
+        loadImg('spriteSheet', './assets/games/quackers/game/duck-flock.webp');
         loadImg('splash',      './assets/games/quackers/game/title-pond.webp');
-        loadImg('egg',         './assets/games/quackers/game/hatchery-egg.png');
-        loadImg('food',        './assets/games/quackers/game/food_full.png');
-        loadImg('treat1',      './assets/games/quackers/game/treat_1.png');
-        loadImg('treat2',      './assets/games/quackers/game/treat_2.png');
-        loadImg('shovel',      './assets/games/quackers/game/shovel.png');
-        loadImg('poop',        './assets/games/quackers/game/poop.png');
-        loadImg('ball',        './assets/games/quackers/game/beach-ball.png');
+        loadImg('egg',         './assets/games/quackers/game/hatchery-egg.webp');
+        loadImg('food',        './assets/games/quackers/game/food_full.webp');
+        loadImg('treat1',      './assets/games/quackers/game/treat_1.webp');
+        loadImg('treat2',      './assets/games/quackers/game/treat_2.webp');
+        loadImg('shovel',      './assets/games/quackers/game/shovel.webp');
+        loadImg('poop',        './assets/games/quackers/game/poop.webp');
+        loadImg('ball',        './assets/games/quackers/game/beach-ball.webp');
     }
 
     // =========================================

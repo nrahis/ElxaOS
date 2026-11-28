@@ -127,7 +127,7 @@
           cardId: cardId,
           name: catalogEntry ? catalogEntry.name : cardId,
           rarity: catalogEntry ? catalogEntry.rarity : 'common',
-          seriesId: catalogEntry ? (catalogEntry.series || null) : null,
+          seriesId: catalogEntry ? catalogEntry.set : null,
           quantity: count,
           acquiredFrom: 'migrated-from-localStorage',
           acquiredDate: new Date().toISOString().split('T')[0]

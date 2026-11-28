@@ -6,6 +6,22 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- Three Card Arena opponents now field ducks from Unnatural Habitats. Remi has Keyboard Regular, Pushing Cat pairs Soup of the Day with Chef Sussy, and Rita calls in Dispatch Duck.
+
+- The Snakesian Card Exchange now sells DUK Series 2 — Unnatural Habitats. Its 13 school and workplace ducks have their own boosters and collection filter, and every card can fight in the arena.
+
+- Converted the 13 DUK2 card illustrations and series cover to full-resolution JPEGs, saving 2.98 MB. Archived all 14 original PNGs outside the installation.
+
+- Mail Room Mayhem now plays “Mailroom Sort” during shifts. Archived the previous FLAC and 206 superseded artwork files outside the installation, reducing the shipped assets by another 58.03 MB after adding the new track.
+
+- Mail Room Mayhem uses a lossless FLAC soundtrack, saving 12.67 MB. Archived the original WAV, ten wallpaper PNGs and three older Sussy Cat images outside the installation. Saved wallpaper paths pointing to the archived PNGs now resolve to the current artwork.
+
+- Converted 31 images used by Quacker Pond, the avatar picker, Virus Lab, simulated pranks and the ElxaOS logo to lossless WebP. Together they save 619 KB with identical decoded pixels and transparency.
+
+- Converted four XeoCities illustrations, the Virus Lab Matrix image and eight Buggyworm and Roblox prank images to JPEG, saving 3.6 MB across the 13 images. Saved Virus Lab creations still load their Matrix artwork.
+
+- SnakeTunes and the music widget use JPEG for all 13 full-size album covers when a WebP thumbnail fails to load. The covers retain their 1024×1024 dimensions and take up 24.8 MB less in the bundled music library.
+
 - DisssCord and Abbit characters remember their recent public exchanges with each player. Public replies use only public conversations. With Cross-Platform Memory on, characters can also recall those exchanges in ElxaMail and Messenger. Abbit replies now reach the character whose comment you answered, and delayed DisssCord replies stay in the original channel.
 
 - Personal ElxaMail letters build friendship. Character replies survive leaving the mail page and resume after restart, with character-specific replies when AI is offline. Messenger keeps its transcript when AI or cross-app memory is off. Clearing a chat preserves email history, and long conversations summarize without dropping new messages or repeatedly saving settings.

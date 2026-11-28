@@ -323,7 +323,7 @@ class LebronJamesWordScramblerVirus {
     }
 
     getRandomLebronImage() {
-        const images = ['lebron-face.jpg', 'lebron-dunking.gif', 'basketball.png', 'lakers-logo.png'];
+        const images = ['lebron-face.jpg', 'lebron-dunking.gif', 'basketball.webp', 'lakers-logo.webp'];
         return images[Math.floor(Math.random() * images.length)];
     }
 

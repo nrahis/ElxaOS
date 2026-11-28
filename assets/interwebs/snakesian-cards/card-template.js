@@ -64,7 +64,7 @@ function renderCard(cardData, options = {}) {
   card.dataset.rarity = cardData.rarity;
 
   // Art content: image or placeholder
-  // Images live in sets/{SET_KEY}/ subfolders (e.g. images/sets/SCE/rita_001.png)
+  // Images live in sets/{SET_KEY}/ subfolders (e.g. images/sets/SCE/rita_001.jpg)
   const artContent = cardData.image
     ? `<img src="${imagePath}sets/${cardData.set}/${cardData.image}" alt="${cardData.name}" loading="lazy">`
     : `<span class="sce-card__art-placeholder">[ ${cardData.name} ]</span>`;

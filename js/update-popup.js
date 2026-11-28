@@ -97,7 +97,7 @@ Press **Shift+B** during startup to try the CPU and memory benchmarks, swap DIMM
         popup.setAttribute('aria-labelledby', 'releaseTitle');
         popup.innerHTML = `
             <header class="release-tools"><div class="release-inner">
-                <a class="release-publication" href="#releaseCover" aria-label="Release notes, back to top"><img src="assets/logo.png" alt=""><b>ElxaOS</b><span>Release notes</span></a>
+                <a class="release-publication" href="#releaseCover" aria-label="Release notes, back to top"><img src="assets/logo.webp" alt=""><b>ElxaOS</b><span>Release notes</span></a>
                 <label class="release-jump"><span>Jump to</span><select aria-label="Jump to section"><option value="">Contents</option></select></label>
                 <button class="release-sign">Continue to sign in →</button>
             </div></header>

@@ -2,7 +2,7 @@
 // AVATAR SPRITE SYSTEM
 // =================================
 // Loaded before login-service.js
-// Provides global avatar rendering from assets/avatars/ individual PNGs
+// Provides global avatar rendering from assets/avatars/ individual WebP images
 // Avatar values: "sprite:iconName" for sprite icons, or plain emoji string
 
 const AVATAR_SPRITES = {
@@ -29,7 +29,7 @@ function renderAvatar(avatar) {
     if (avatar && avatar.startsWith('sprite:')) {
         const spriteId = avatar.substring(7);
         if (AVATAR_SPRITES[spriteId]) {
-            return `<img class="avatar-sprite" src="assets/avatars/${spriteId}.png" alt="${AVATAR_SPRITES[spriteId].name}" draggable="false">`;
+            return `<img class="avatar-sprite" src="assets/avatars/${spriteId}.webp" alt="${AVATAR_SPRITES[spriteId].name}" draggable="false">`;
         }
     }
     // Fallback: render as emoji text
@@ -77,7 +77,7 @@ function buildAvatarPicker(currentAvatar, inputId) {
                 ${Object.entries(AVATAR_SPRITES).map(([id, info]) => `
                     <div class="avatar-picker-option ${currentSpriteId === id ? 'selected' : ''}" 
                          data-avatar="sprite:${id}" data-name="${info.name}">
-                        <img class="avatar-sprite" src="assets/avatars/${id}.png" alt="${info.name}" draggable="false">
+                        <img class="avatar-sprite" src="assets/avatars/${id}.webp" alt="${info.name}" draggable="false">
                     </div>
                 `).join('')}
             </div>

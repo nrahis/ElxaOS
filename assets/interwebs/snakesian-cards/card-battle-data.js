@@ -16,7 +16,7 @@ var ARENA_OPPONENTS = [
     portrait: "thumbnails/remi.webp",
     description: "Trash-talks like a streamer. Plays fast and loose.",
     difficulty: "easy",
-    deck: ["remi_002", "remi_004", "pushing_cat_002", "landmark_sussy_lair"],
+    deck: ["remi_002", "remi_004", "duk2_005", "landmark_sussy_lair"],
     antePool: ["remi_001", "duk_005", "pushing_cat_001", "duk_002"],
     reward: 8.00,
     dialogues: {
@@ -94,7 +94,7 @@ var ARENA_OPPONENTS = [
     portrait: "thumbnails/pushing_cat.webp",
     description: "Chaotic. Unpredictable. Suspiciously smug.",
     difficulty: "medium",
-    deck: ["pushing_cat_007", "pushing_cat_004", "pushing_cat_008", "landmark_sussy_lair"],
+    deck: ["pushing_cat_007", "duk2_010", "pushing_cat_008", "landmark_sussy_lair"],
     antePool: ["pushing_cat_003", "pushing_cat_005", "duk_004", "duk_007"],
     reward: 15.00,
     dialogues: {
@@ -133,7 +133,7 @@ var ARENA_OPPONENTS = [
     portrait: "thumbnails/rita.webp",
     description: "Encouraging, organized, and tougher than she looks.",
     difficulty: "medium",
-    deck: ["rita_004", "rita_002", "remi_003", "landmark_elxacorp_hq"],
+    deck: ["rita_004", "rita_002", "duk2_009", "landmark_elxacorp_hq"],
     antePool: ["rita_001", "rita_003", "duk_006", "duk_004"],
     reward: 15.00,
     dialogues: {

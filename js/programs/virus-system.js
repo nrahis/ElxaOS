@@ -78,8 +78,8 @@ class VirusSystem {
             removeKey: 'x',
             reinfectionTime: 45000, // 45 seconds
             images: [
-                'bug1.png', 'bug2.png', 'bug3.png', 'buggy_cat.png', 
-                'silly_bug.png', 'bug_dance.png'
+                'bug1.jpg', 'bug2.jpg', 'bug3.jpg', 'buggy_cat.jpg',
+                'silly_bug.jpg', 'bug_dance.jpg'
             ],
             behavior: {
                 showImage: true,
@@ -128,7 +128,7 @@ class VirusSystem {
             symptoms: ['Text replaced with LEBRON JAMES', 'Sus and Among Us references', 'Basketball popups', 'Typing interference'],
             reinfectionTime: 20000, // 20 seconds (because Colten is persistent)
             images: [
-                'lebron-face.jpg', 'lebron-dunking.gif', 'basketball.png', 'lakers-logo.png'
+                'lebron-face.jpg', 'lebron-dunking.gif', 'basketball.webp', 'lakers-logo.webp'
             ],
             behavior: {
                 scrambleText: true,
@@ -159,7 +159,7 @@ class VirusSystem {
             symptoms: ['Random horror jumpscares', 'Fake death screens', 'OOF sound effects', 'Spooky popups'],
             reinfectionTime: 25000, // 25 seconds (Buggy loves to scare!)
             images: [
-                'jumpscare1.png', 'jumpscare2.png', 'jumpscare3.png', 'youdied.png.png'
+                'jumpscare1.jpg', 'jumpscare2.jpg', 'jumpscare3.webp', 'youdied.png.png'
             ],
             behavior: {
                 showJumpscares: true,
@@ -737,7 +737,9 @@ class VirusSystem {
                 ...data,
                 name: String(data.name || 'Unnamed Virus'),
                 color: /^#[0-9a-f]{6}$/i.test(data.color) ? data.color : '#ff0000',
-                images: Array.isArray(data.images) ? data.images.filter(image => /^[\w-]+\.png$/i.test(image)) : [],
+                images: Array.isArray(data.images) ? data.images
+                    .filter(image => typeof image === 'string' && (image === 'matrix.jpg' || /^[\w-]+\.(?:png|webp)$/i.test(image)))
+                    .map(image => image === 'matrix.png' ? 'matrix.jpg' : image.replace(/\.png$/i, '.webp')) : [],
                 customMessages: Array.isArray(data.customMessages) ? data.customMessages.map(String) : []
             });
         }
@@ -840,7 +842,7 @@ class VirusSystem {
     showCustomImageVirus(effect, virusId, labData) {
         const images = labData.images && labData.images.length > 0
             ? labData.images
-            : ['hack1.png'];
+            : ['hack1.webp'];
 
         let imageCount = 0;
         const maxImages = Math.min(images.length * 2, 6);

@@ -295,7 +295,7 @@ class ElxaOS {
     async loadSnakeTunesPlayback() {
         await SimpleGame.loadResources([
             'js/services/music-service.js?v=late-init-1',
-            'js/programs/snaketunes-catalog.js?v=20261127-album-art'
+            'js/programs/snaketunes-catalog.js?v=20261128-cover-jpeg'
         ]);
         if (!this.musicService) {
             this.musicService = new MusicService(this.eventBus);

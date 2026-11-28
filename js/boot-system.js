@@ -316,7 +316,7 @@ class BootSystem {
         
         bootScreen.innerHTML = `
             <div class="elxaos-logo-container">
-                <div class="splash-brand"><img src="assets/logo.png" alt="">ElxaOS</div>
+                <div class="splash-brand"><img src="assets/logo.webp" alt="">ElxaOS</div>
                 <div class="splash-center">
                     <img class="splash-art" src="assets/blueberry-badge.webp" width="900" height="705" alt="ElxaOS 6 Blueberry Beta DEV">
                     <p class="splash-status" role="status">Starting ElxaOS…</p>

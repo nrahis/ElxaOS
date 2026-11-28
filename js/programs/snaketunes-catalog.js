@@ -738,7 +738,7 @@ var SNAKETUNES_CATALOG = [
 function snakeTunesCoverImage(album, size) {
     const folder = './assets/music/' + album.folder + '/';
     return '<img src="' + folder + 'cover-' + size + '.webp" alt="" decoding="async" ' +
-        'data-fallback="' + folder + 'cover.png" ' +
+        'data-fallback="' + folder + 'cover.jpg" ' +
         'onerror="if (this.dataset.fallback) { this.src = this.dataset.fallback; delete this.dataset.fallback; } else { this.hidden = true; }" ' +
         'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit">';
 }

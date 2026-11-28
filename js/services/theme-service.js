@@ -905,8 +905,8 @@ class ThemeService {
         this.assetWallpapers = {}; // Store wallpapers from assets/backgrounds folder
 
         this.setupEvents();
-        this.loadSavedSettings();
         this.loadAssetBackgrounds(); // 🎨 NEW: Load backgrounds from project assets folder
+        this.loadSavedSettings();
         this.applyTheme();
     }
 
@@ -1854,11 +1854,43 @@ class ThemeService {
         }
     }
 
+    migrateWallpaperPaths(settings) {
+        const legacy = new Map();
+        for (const [key, wallpaper] of Object.entries(this.assetWallpapers)) {
+            if (!wallpaper.originalPath.endsWith('.jpg')) continue;
+            const path = wallpaper.originalPath.replace(/\.jpg$/, '.png');
+            const url = new URL(path, document.baseURI);
+            for (const alias of [path, './' + path, path.split('/').pop(), url.pathname, url.href]) {
+                legacy.set(alias, { key, wallpaper });
+            }
+        }
+        const lookup = value => typeof value === 'string' && !value.startsWith('data:')
+            && legacy.get(value.split(/[?#]/, 1)[0]);
+        let changed = false;
+        const selected = lookup(settings.wallpaper);
+        if (selected && !Object.hasOwn(settings.customWallpapers || {}, settings.wallpaper)) {
+            settings.wallpaper = selected.key;
+            changed = true;
+        }
+        for (const custom of Object.values(settings.customWallpapers || {})) {
+            if (custom?.type !== 'image') continue;
+            for (const field of ['value', 'thumbnail', 'originalPath']) {
+                const match = lookup(custom[field]);
+                if (match) {
+                    custom[field] = match.wallpaper[field];
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
     loadSavedSettings() {
         try {
             const saved = localStorage.getItem('elxaOS-theme-settings');
             if (saved) {
                 const settings = JSON.parse(saved);
+                const migrated = this.migrateWallpaperPaths(settings);
                 
                 // Load theme and wallpaper
                 this.currentTheme = settings.theme || 'classic';
@@ -1873,6 +1905,9 @@ class ThemeService {
                 // Load custom wallpapers (imported images, Paint creations, etc.)
                 if (settings.customWallpapers) {
                     this.customWallpapers = settings.customWallpapers;
+                }
+                if (migrated) {
+                    this.saveSettings();
                 }
                 
             } else {

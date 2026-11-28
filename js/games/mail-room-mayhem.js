@@ -328,7 +328,7 @@ class MailRoomMayhem {
     playMusic() {
         if (!this.musicEnabled) return;
         if (!this.music) {
-            this.music = new Audio('assets/games/mail-room-mayhem/chaoticperiods.wav');
+            this.music = new Audio('assets/games/mail-room-mayhem/mailroom-sort.mp3');
             this.music.loop = true;
             this.music.volume = 0.25;
         }
