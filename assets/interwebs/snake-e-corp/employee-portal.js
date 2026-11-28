@@ -942,7 +942,7 @@ var EmployeePortalSystem = class {
 
         // Navigate the in-game browser to ElxaMail
         if (typeof elxaOS !== 'undefined' && elxaOS.programs && elxaOS.programs.browser) {
-            elxaOS.programs.browser.loadPage('elxamail.ex');
+            elxaOS.launchProgram('browser', 'elxamail.ex');
         } else {
             alert('Email your supervisor at: ' + email);
         }

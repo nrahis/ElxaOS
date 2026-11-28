@@ -278,18 +278,6 @@
             "category": "Business"
         }
     },
-    "snake-e.corp.ex/portal": {
-        "title": "ElxaCorp Employee Portal - Secure Access",
-        "type": "file",
-        "path": "./assets/interwebs/snake-e-corp/employee-portal.html",
-        "css": "./assets/interwebs/snake-e-corp/portal-styles.css",
-        "searchData": {
-            "keywords": ["elxacorp", "employee", "portal", "login", "dashboard", "hr", "payroll", "work"],
-            "description": "Secure employee portal for ElxaCorp staff. Log in with your hiring credentials to access your dashboard, payroll, and company resources.",
-            "category": "Business"
-        }
-    },
-
     "pacman-xeocities.ex": {
         "title": "PacMan Power!",
         "type": "file",
@@ -409,17 +397,6 @@
             "keywords": ["news", "newspaper", "journal", "financial news", "scalestreet", "stocks", "headlines", "market", "articles", "business news", "SSJ"],
             "description": "Snakesia's most trusted financial newspaper. Read the latest market news, company stories, and sector reports from the ScaleStreet Journal.",
             "category": "Business"
-        }
-    },
-    "sssteam.ex": {
-        "title": "Sssteam - Game Store",
-        "type": "file",
-        "path": "./assets/interwebs/sssteam/index.html",
-        "css": "./assets/interwebs/sssteam/styles.css?v=library-checkout-2",
-        "searchData": {
-            "keywords": ["games", "game store", "steam", "sssteam", "download", "buy", "free games", "snake", "sussy cat", "mail room", "gaming", "install"],
-            "description": "Your one-stop shop for ElxaOS games! Browse, buy, and install games from the Sssteam store. Featuring free-to-play titles and premium games from ElxaCorp Games Division.",
-            "category": "Gaming"
         }
     },
     "snakesian-cards.ex": {

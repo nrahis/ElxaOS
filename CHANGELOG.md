@@ -6,6 +6,12 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- DisssCord and Abbit characters remember their recent public exchanges with each player. Public replies use only public conversations. With Cross-Platform Memory on, characters can also recall those exchanges in ElxaMail and Messenger. Abbit replies now reach the character whose comment you answered, and delayed DisssCord replies stay in the original channel.
+
+- Personal ElxaMail letters build friendship. Character replies survive leaving the mail page and resume after restart, with character-specific replies when AI is offline. Messenger keeps its transcript when AI or cross-app memory is off. Clearing a chat preserves email history, and long conversations summarize without dropping new messages or repeatedly saving settings.
+
+- Virus Lab creations can go straight to ElxaGuard for a practice scan and quarantine. Quick, Full and Virus Lab scans check different sets of signatures. Cancel stops the scan, the dashboard tracks completed scans, and Delete removes the quarantined copy. Both programs reuse their open window.
+
 - Infinity Mode adds Reset score. Reaching 2^63 brings up “You broke reality” with a Keep going button. The score keeps growing beyond the milestone and saved runs resume at their recorded value. Players can use Reset score to start a fresh run at 2.
 - Soda Split now has twelve courses, adding Peach Fizz Falls, Lime Ice Caverns, Raspberry Gearworks, Orange Soda Summit, Cola Comet Way and Rainbow Soda Festival. The new routes mix geysers, ice and presses through a 2^44 finish.
 - Infinity Mode lets missed number matches roll past. Fresh runs begin at 2, with a Reset score button and saved runs available to resume. Powers and Force powers settings offer the existing number display, letter groups starting at 16384 = 1a and rolling over at 16384a = 1b, or the exponent alone. Preferences are saved per player.

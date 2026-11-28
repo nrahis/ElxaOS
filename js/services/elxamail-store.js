@@ -40,6 +40,24 @@ window.ElxaMailStore ??= {
         return session ? session.username + '@elxamail.ex' : null;
     },
 
+    saveUser(user) {
+        const key = 'elxaOS-mail-user-' + user.username;
+        const content = JSON.stringify(user);
+        try {
+            localStorage.setItem(key, content);
+        } catch (error) {
+            console.error('Failed to save mailbox:', error);
+            return false;
+        }
+        this.notify(key);
+        try {
+            this.backupFile('mail-user-' + user.username + '.json', content);
+        } catch (error) {
+            console.warn('Mailbox backup failed:', error);
+        }
+        return true;
+    },
+
     loadUser(username) {
         try {
             const key = 'elxaOS-mail-user-' + username;

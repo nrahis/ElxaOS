@@ -128,7 +128,6 @@ const ELXAOS_DEFAULT_FILES = [
         content: JSON.stringify({
             type: 'program_shortcut',
             programId: 'employee-portal',
-            launchArgs: 'snake-e.corp.ex/portal',
             programInfo: { name: 'ElxaCorp Employee Portal', icon: '<span class="mdi mdi-briefcase elxa-icon-desktop" style="color: #FFA726"></span>', description: 'Access your ElxaCorp employee dashboard' }
         })
     },
@@ -139,7 +138,6 @@ const ELXAOS_DEFAULT_FILES = [
         content: JSON.stringify({
             type: 'program_shortcut',
             programId: 'sssteam',
-            launchArgs: 'sssteam.ex',
             programInfo: { name: 'Sssteam', icon: '<span class="mdi mdi-controller elxa-icon-desktop" style="color: #67c1f5"></span>', description: 'Browse and install games from the Sssteam store' }
         })
     },

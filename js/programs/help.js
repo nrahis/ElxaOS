@@ -250,8 +250,7 @@ class HelpProgram {
                     <p>ElxaOS comes with a game store called <strong>Sssteam</strong> where you can download and install games.</p>
                     <h3>How to do it:</h3>
                     <ol>
-                        <li>Open <strong>Snoogle Browser</strong></li>
-                        <li>Go to <strong>sssteam.ex</strong></li>
+                        <li>Open <strong>Start → Games → Sssteam Store</strong></li>
                         <li>Browse the game library and click <strong>"Install"</strong> on any game you want</li>
                         <li>Once installed, find your games in <strong>Start → Games</strong></li>
                     </ol>

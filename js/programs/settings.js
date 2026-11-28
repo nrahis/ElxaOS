@@ -147,9 +147,9 @@ class SettingsProgram {
                 <div class="settings-form-group">
                     <label class="settings-label-inline">
                         <input type="checkbox" id="sysSettingsCrossPlatform" class="settings-checkbox">
-                        Cross-Platform Memory (Email + Messenger)
+                        Cross-Platform Memory
                     </label>
-                    <small class="settings-hint">Characters remember conversations across both Messenger and Email.</small>
+                    <small class="settings-hint">Characters can remember public conversations across apps. Email and Messenger conversations stay private.</small>
                 </div>
 
                 <div class="settings-form-group">

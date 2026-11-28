@@ -40,9 +40,7 @@ class ElxaOS {
         // Initialize programs
         this.programs = {
             notepad: new NotepadProgram(this.windowManager, this.fileSystem, this.eventBus),
-            paint: new PaintProgram(this.windowManager, this.fileSystem, this.eventBus), 
             fileManager: new FileManagerProgram(this.windowManager, this.fileSystem, this.eventBus),
-            duckConsole: new DuckConsoleProgram(this.windowManager, this.fileSystem, this.eventBus),
             calculator: new CalculatorProgram(this.windowManager, this.fileSystem, this.eventBus),
             elxacode: new ElxaCodeProgram(this.windowManager, this.fileSystem, this.eventBus),
             elxabooks: new ElxaBooksProgram(this.windowManager, this.fileSystem, this.eventBus),
@@ -50,7 +48,6 @@ class ElxaOS {
             messenger: new MessengerProgram(this.windowManager, this.fileSystem, this.eventBus),
             antivirus: new AntivirusProgram(this.windowManager, this.fileSystem, this.eventBus),
             viruslab: new VirusLabProgram(this.windowManager, this.fileSystem, this.eventBus),
-            elxasheets: new ElxaSheetsProgram(this.windowManager, this.fileSystem, this.eventBus),
             help: new HelpProgram(this.windowManager, this.fileSystem, this.eventBus),
             settings: new SettingsProgram(this.windowManager, this.fileSystem, this.eventBus)
         };
@@ -115,6 +112,10 @@ class ElxaOS {
                 await window.conversationHistoryManager.init();
             }
 
+            this.eventBus.on('registry.userLoaded', () => ElxaMailReplies.schedule());
+            this.eventBus.on('login.logout', () => ElxaMailReplies.stop());
+            if (this.registry.isLoggedIn()) ElxaMailReplies.schedule();
+
             // 4. Load filesystem from IndexedDB (or migrate from localStorage)
             await this.fileSystem.loadFromStorage();
             this.serviceUsb.initialize();
@@ -152,14 +153,14 @@ class ElxaOS {
         // To add a new program, just add one line here.
         this.programRegistry = {
             'notepad':      (args) => this.programs.notepad.launch(),
-            'paint':        (args) => this.programs.paint.launch(),
+            'paint': args => this.launchBuiltIn('paint', () => PaintProgram, args),
             'calculator':   (args) => this.programs.calculator.launch(),
             'elxacode':     (args) => this.programs.elxacode.launch(),
             'elxabooks':    (args) => this.programs.elxabooks.launch(args),
-            'elxastore':    () => this.openElxaStore(),
+            'elxastore':    () => this.openMarketplace('elxastore'),
             'browser':      (args) => this.programs.browser.launch(args),
             'messenger':    (args) => this.programs.messenger.launch(),
-            'duck-console': (args) => this.programs.duckConsole.launch(),
+            'duck-console': args => this.launchBuiltIn('duck-console', () => DuckConsoleProgram, args),
             'antivirus':    (args) => this.programs.antivirus.launch(),
             'elxaguard':    (args) => this.programs.antivirus.launch(),
             'viruslab':     (args) => this.programs.viruslab.launch(),
@@ -169,9 +170,9 @@ class ElxaOS {
             'folder':       (args) => this.programs.fileManager.launch(args || ['root']),
             'snakesian-cards': (args) => this.programs.browser.launch(args || 'snakesian-cards.ex'),
             'elxamail':     (args) => this.programs.browser.launch(args || 'elxamail.ex'),
-            'employee-portal': (args) => this.programs.browser.launch(args || 'snake-e.corp.ex/portal'),
-            'sssteam':      (args) => this.programs.browser.launch(args || 'sssteam.ex'),
-        'elxasheets':   (args) => this.programs.elxasheets.launch(args),
+            'employee-portal': () => this.openEmployeePortal(),
+            'sssteam':      (product) => this.openMarketplace('sssteam', product),
+            'elxasheets': args => this.launchBuiltIn('elxasheets', () => ElxaSheetsProgram, args),
         'help':         (args) => this.programs.help.launch(args),
         'settings':     (args) => this.programs.settings.launch(args),
         };
@@ -203,31 +204,78 @@ class ElxaOS {
         console.warn('Unknown program:', programId);
     }
 
-    async openElxaStore() {
-        const id = 'elxastore';
+    async launchBuiltIn(id, getClass, args) {
+        const key = id === 'duck-console' ? 'duckConsole' : id;
+        try {
+            if (!this.programs[key]) {
+                const username = this.registry.getCurrentUsername();
+                await SimpleGame.loadResources([`css/programs/${id}.css`, `js/programs/${id}.js`]);
+                if (username !== this.registry.getCurrentUsername()) return;
+                const Program = getClass();
+                this.programs[key] ??= new Program(this.windowManager, this.fileSystem, this.eventBus);
+            }
+            const program = this.programs[key];
+            if (id === 'paint' && Array.isArray(args) && args.length) {
+                return program.openFile(args.at(-1), args.slice(0, -1));
+            }
+            return await program.launch(args);
+        } catch (error) {
+            console.error('Could not open ' + id, error);
+            ElxaUI.showMessage('The program could not open. Please try again.', 'error');
+        }
+    }
+
+    openEmployeePortal() {
+        const id = 'employee-portal';
         if (this.windowManager.windows.has(id)) {
             this.windowManager.focusWindow(id);
             return;
         }
-        const win = this.windowManager.createWindow(id, 'ElxaStore', 'Loading ElxaStore…', {
+        this.windowManager.createWindow(id, 'ElxaCorp Employee Portal',
+            '<iframe title="Employee Portal" src="assets/interwebs/snake-e-corp/employee-portal.html"></iframe>',
+            { width: 960, height: 680 });
+    }
+
+    async openMarketplace(id, product) {
+        const games = id === 'sssteam';
+        const title = games ? 'Sssteam' : 'ElxaStore';
+        const existing = this.windowManager.windows.get(id);
+        if (existing) {
+            this.windowManager.focusWindow(id);
+            if (games && product) {
+                existing.element.dataset.product = product;
+                if (existing.element.querySelector('.sssteam-root') && SssteamStore.getGame(product)) {
+                    SssteamStore.showDetail(product);
+                }
+            }
+            return;
+        }
+        const win = this.windowManager.createWindow(id, title, 'Loading ' + title + '…', {
             width: 960, height: 650, storeApp: true
         });
-        const base = 'assets/interwebs/elxastore/';
+        if (games && product) win.dataset.product = product;
+        const base = 'assets/interwebs/' + id + '/';
+        const files = games ? ['styles.css', 'sssteam-catalog.js', 'sssteam-installer.js', 'sssteam.js']
+            : ['styles.css', 'appstore-catalog.js', 'appstore.js'];
         try {
             const [markup] = await Promise.all([
                 fetch(base + 'index.html').then(response => {
-                    if (!response.ok) throw new Error('Could not load ElxaStore');
+                    if (!response.ok) throw new Error('Could not load ' + title);
                     return response.text();
                 }),
-                SimpleGame.loadResources([base + 'styles.css', base + 'appstore-catalog.js', base + 'appstore.js'])
+                SimpleGame.loadResources(files.map(file => base + file))
             ]);
             if (!win.isConnected) return;
             win.querySelector('.window-content').innerHTML = markup;
-            window.ElxaStore = createElxaStore();
-            window.ElxaStore.init();
+            if (games) {
+                SssteamStore.init(win.dataset.product);
+            } else {
+                window.ElxaStore = createElxaStore();
+                window.ElxaStore.init();
+            }
         } catch (error) {
-            console.error('ElxaStore launch failed', error);
-            win.querySelector('.window-content').textContent = 'ElxaStore could not load. Close the window and reopen it to try again.';
+            console.error(title + ' launch failed', error);
+            win.querySelector('.window-content').textContent = title + ' could not load. Close the window and reopen it to try again.';
         }
     }
 

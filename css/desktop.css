@@ -11,13 +11,10 @@
 @import url('system/cursors.css');
 @import url('system/update-popup.css?v=blueberry-6');
 @import url('programs/notepad.css');
-@import url('programs/paint.css');
 @import url('programs/messenger.css');
-@import url('programs/duck-console.css');
 @import url('programs/calculator.css');
 @import url('programs/elxacode.css');
 @import url('programs/elxabooks.css');
-@import url('programs/elxasheets.css');
 @import url('programs/help.css');
 @import url('programs/settings.css');
 @import url('programs/virus/lebron-james-virus.css');
@@ -415,6 +412,9 @@ body {
     overflow: auto;
     background: var(--windowBg); /* Use theme background */
 }
+
+#window-employee-portal > .window-content { display: flex; padding: 0; overflow: hidden; }
+#window-employee-portal iframe { flex: 1; min-width: 0; border: 0; }
 
 /* Shared desktop scrollbars for system panels and installed apps. */
 :is(.store-app-window, .store-app-window *, .browser-page, .sidebar-content, .notification-panel-list,

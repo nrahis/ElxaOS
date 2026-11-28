@@ -17,6 +17,7 @@ class DuckConsoleProgram {
         this.user = 'guest';
         this.customUsername = null;
         this.shells = new Map();
+        this.windowCounter = 0;
         this.isOnline = false;
         this.abbyMood = 'happy'; // Abby's current mood
         this.snakeeCEOMode = false; // Mr. Snake-e CEO mode
@@ -36,8 +37,6 @@ class DuckConsoleProgram {
             'override': 5
         };
 
-        // Check initial WiFi status
-        this.checkInitialWiFiStatus();
         
         // Store EventBus handler refs for cleanup
         this._onWifiConnected = (data) => {
@@ -80,10 +79,9 @@ class DuckConsoleProgram {
     }
 
     async launch() {
-        const windowId = `duck-console-${Date.now()}`;
+        const windowId = `duck-console-${Date.now()}-${++this.windowCounter}`;
 
-        // Re-check WiFi status on every launch — constructor runs before
-        // elxaOS is assigned to the global, so the initial check always misses.
+        // Read the current connection even if WiFi connected before the first launch.
         this.checkInitialWiFiStatus();
 
         // Resolve the account after login, including old profiles that saved the former default.

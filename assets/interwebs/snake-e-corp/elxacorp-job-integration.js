@@ -200,7 +200,7 @@ class ElxaCorpJobSystem {
             'Your employee portal credentials are:\n' +
             '• Username: ' + userProfile.credentials.username + '\n' +
             '• Temporary Password: ' + userProfile.credentials.temporaryPassword + '\n' +
-            '• Portal URL: Access through ElxaCorp website → Employee Portal\n\n' +
+            '• Open Start → Employee Portal and sign in with these credentials.\n\n' +
             'IMPORTANT: Please change your password on first login for security.\n\n' +
             'WHAT TO EXPECT ON YOUR FIRST DAY:\n' +
             this.getFirstDayInstructions(application.position) + '\n\n' +

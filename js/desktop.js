@@ -347,9 +347,7 @@ class Desktop {
                         elxaOS.programs.notepad.openFile(fileName, folderPath);
                     }
                 } else if (program === 'paint') {
-                    if (elxaOS.programs.paint) {
-                        elxaOS.programs.paint.openFile(fileName, folderPath);
-                    }
+                    elxaOS.launchProgram('paint', filePath);
                 } else if (program === 'elxacode') {
                     if (elxaOS.programs.elxacode) {
                         elxaOS.programs.elxacode.openFile(fileName, folderPath);
@@ -493,7 +491,7 @@ class Desktop {
                 break;
 
             case 'manage-sssteam':
-                elxaOS.programs.browser.launch('sssteam.ex');
+                elxaOS.launchProgram('sssteam');
                 break;
 
             case 'manage-appstore':

@@ -1,5 +1,6 @@
 /* ===== SSSTEAM STORE — Steam-inspired dark theme ===== */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+#window-sssteam > .window-content { overflow: auto; padding: 0; display: block; }
 
 .sssteam-root, .sssteam-root *, .sssteam-root *::before, .sssteam-root *::after {
     box-sizing: border-box;

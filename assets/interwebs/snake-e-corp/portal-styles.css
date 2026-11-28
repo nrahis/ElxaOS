@@ -47,6 +47,10 @@ a:hover { text-decoration: underline; }
     min-height: 480px;
 }
 
+#loginScreen { min-height: 100vh; }
+.elxa-login-hint summary { cursor: pointer; text-decoration: underline; }
+.elxa-login-hint .hint-answer { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
 .login-brand { text-align: center; margin-bottom: 28px; }
 .login-brand-icon { font-size: 40px; line-height: 1; margin-bottom: 6px; }
 .login-brand h1 { font-size: 26px; font-weight: 700; color: var(--ec-text-inv); letter-spacing: 2px; }

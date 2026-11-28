@@ -515,7 +515,7 @@ class RobloxHorrorJumpscareVirus {
             <div class="death-overlay">
                 <div class="death-content">
                     <div class="death-image">
-                        <img src="assets/virus/youdied.png" alt="You Died" 
+                        <img src="assets/virus/youdied.png.png" alt="You Died"
                              onerror="this.parentElement.innerHTML='<div class=&quot;fallback-death&quot;>💀<br>YOU DIED<br>💀</div>'" />
                     </div>
                     <div class="death-message">${randomMessage}</div>

@@ -80,6 +80,7 @@ class MessengerProgram {
             }
         });
 
+        this.eventBus.on('registry.userLoaded', () => this._loadSettingsFromRegistry());
         this.managersReady = this.initializeManagers();
         this.loadSettings();
     }
@@ -146,8 +147,6 @@ class MessengerProgram {
             await this.loadCharactersFromWorldContext();
             await this.loadCharacterResponses();
 
-            // Load settings from registry (overwrites localStorage if registry has data)
-            await this._loadSettingsFromRegistry();
         } catch (error) {
             console.error('❌ Failed to initialize managers:', error);
             console.log('🔄 Loading fallback characters due to error...');
@@ -400,9 +399,9 @@ class MessengerProgram {
                                 <div class="messenger-form-group">
                                     <label>
                                         <input type="checkbox" id="crossPlatformHistory" class="messenger-checkbox">
-                                        Cross-Platform Memory (Email + Messenger)
+                                        Cross-Platform Memory
                                     </label>
-                                    <small>Characters remember conversations across both Messenger and Email.</small>
+                                    <small>Characters can remember public conversations across apps. Email and Messenger conversations stay private.</small>
                                 </div>
 
                                 <div class="messenger-form-group">
@@ -871,12 +870,13 @@ class MessengerProgram {
             });
         }
 
+        const conversation = this.conversationManager?.conversations.get(contactId);
         // Get AI reaction to the gift
         const indicator = this.currentContact?.id === contactId ? this.showTypingIndicator() : null;
         try {
             var response = await this.getGiftReaction(contact, item, scoreResult, note, card, requestedCard);
 
-            if (response) {
+            if (response && conversation === this.conversationManager?.conversations.get(contactId)) {
                 this.addMessage('ai', response, contactId);
                 if (this.conversationManager) {
                     this.conversationManager.addMessage(contactId, {
@@ -1223,12 +1223,14 @@ class MessengerProgram {
             });
         }
 
+        const conversation = this.conversationManager?.conversations.get(contact.id);
         const indicator = this.showTypingIndicator();
 
         try {
             const response = await this.getAIResponse(message, contact);
 
             indicator?.remove();
+            if (conversation !== this.conversationManager?.conversations.get(contact.id)) return;
 
             if (response) {
                 this.addMessage('ai', response, contact.id);
@@ -1251,6 +1253,7 @@ class MessengerProgram {
         } catch (error) {
             console.error('Error getting AI response:', error);
             indicator?.remove();
+            if (conversation !== this.conversationManager?.conversations.get(contact.id)) return;
             this.addMessage('ai', "Oops! Something went wrong with the connection! 🤖💫", contact.id);
         }
     }
@@ -1285,19 +1288,27 @@ class MessengerProgram {
         messagesContainer.appendChild(messageElement);
         this.applyThemeToMessage(messageElement);
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-        this.saveSettingsToStorage();
     }
 
-    loadMessages(contactId) {
+    loadMessages(contactId, limit = 60) {
         const messagesContainer = document.getElementById('messengerChatMessages');
         if (!messagesContainer) return;
 
         messagesContainer.innerHTML = '';
 
         if (this.conversationManager) {
-            const conversationHistory = this.conversationManager.getConversationHistory(contactId, false);
-            const messengerMessages = conversationHistory.filter(msg => msg.platform === 'messenger' && msg.type !== 'summary');
+            const transcript = this.conversationManager.getMessengerTranscript(contactId);
+            const messengerMessages = transcript.slice(-limit);
+            if (transcript.length > limit) {
+                const earlier = document.createElement('button');
+                earlier.textContent = 'Show earlier messages';
+                earlier.onclick = () => {
+                    this.loadMessages(contactId, limit + 60);
+                    const rows = messagesContainer.querySelectorAll('.messenger-message');
+                    rows[rows.length - messengerMessages.length]?.scrollIntoView({ block: 'start' });
+                };
+                messagesContainer.appendChild(earlier);
+            }
 
             messengerMessages.forEach(msg => {
                 if (msg.type === 'gift') {
@@ -1431,24 +1442,23 @@ class MessengerProgram {
 
         // Get conversation history from shared manager
         var fullConversationContext = '';
-        if (this.conversationManager && this.settings.llm.crossPlatformHistory) {
-            var history = this.conversationManager.getConversationHistory(contact.id, true);
-            var recentHistory = history.slice(-this.settings.llm.historyLength);
+        if (this.conversationManager) {
+            var recentHistory = this.conversationManager.getPromptHistory(contact.id, 'messenger');
 
             if (recentHistory.length > 0) {
-                fullConversationContext = '\n\nFULL CONVERSATION HISTORY (Email + Messenger):\n';
+                fullConversationContext = '\n\nCONVERSATION HISTORY:\n';
                 for (var i = 0; i < recentHistory.length; i++) {
                     var msg = recentHistory[i];
                     if (msg.type === 'summary') {
                         fullConversationContext += 'SUMMARY: ' + msg.content + '\n';
                     } else {
                         var speaker = msg.sender === 'user' ? userName : (character.fullName || character.name);
-                        var platform = msg.platform === 'email' ? '[EMAIL]' : '[CHAT]';
+                        var platform = msg.platform === 'messenger' ? '[CHAT]' : '[' + msg.platform + ']';
                         var subject = msg.subject ? ' RE: "' + msg.subject + '"' : '';
                         fullConversationContext += (i + 1) + '. ' + speaker + ' ' + platform + subject + ': "' + msg.content + '"\n';
                     }
                 }
-                fullConversationContext += '\nIMPORTANT: Reference previous conversations naturally. If they mentioned something in an email, you should remember it!\n';
+                fullConversationContext += '\nIMPORTANT: Reference previous conversations naturally. Use only the history provided.\n';
             }
         }
 
@@ -1537,7 +1547,6 @@ class MessengerProgram {
             '- Be friendly, natural, and engaging\n' +
             '- Use emojis occasionally but authentically to your character\n' +
             '- Remember and reference the conversation history naturally\n' +
-            '- If they reference something from an email, acknowledge it!\n' +
             '- IMPORTANT: Respond ONLY with the message text itself. Do NOT prefix your response with your name, a colon, or any label.\n' +
             '\nRESPONSE STYLE:\n' +
             lengthGuidance + '\n' +
@@ -1545,7 +1554,7 @@ class MessengerProgram {
             fullConversationContext + '\n' +
             requestBlock +
             '\nCurrent message from ' + userName + ': "' + userMessage + '"\n' +
-            '\nRespond as ' + (character.fullName || character.name) + ' would in an instant message, considering the FULL conversation history across email and chat:';
+            '\nRespond as ' + (character.fullName || character.name) + ' would in an instant message, using the conversation history provided:';
     }
 
     getSurplusBoxUpdate(name) {
@@ -1605,7 +1614,7 @@ class MessengerProgram {
         }
 
         if (this.conversationManager) {
-            this.conversationManager.clearHistory(this.currentContact.id);
+            this.conversationManager.clearMessengerChat(this.currentContact.id);
         }
 
         const messagesContainer = document.getElementById('messengerChatMessages');
@@ -1646,7 +1655,7 @@ class MessengerProgram {
         this.hideContextMenu();
 
         if (this.conversationManager) {
-            this.conversationManager.clearHistory(contactIdToClear);
+            this.conversationManager.clearMessengerChat(contactIdToClear);
         }
 
         if (this.currentContact && this.currentContact.id === contactIdToClear) {
@@ -1919,7 +1928,9 @@ class MessengerProgram {
         try {
             if (typeof elxaOS === 'undefined' || !elxaOS.registry || !elxaOS.registry.isLoggedIn()) return;
 
+            const owner = elxaOS.registry.getCurrentUsername();
             const saved = await elxaOS.registry.getState('messengerSettings');
+            if (owner !== elxaOS.registry.getCurrentUsername()) return;
             if (saved && saved.settings) {
                 this.settings = {
                     ...this.settings,
@@ -1986,5 +1997,6 @@ class MessengerProgram {
         delete this.settings.selectedModel;
         delete this.settings.availableModels;
         window.elxaLLM.applySettings(this.settings);
+        window.conversationHistoryManager?.updateSettings(this.settings.llm);
     }
 }

@@ -11,6 +11,9 @@ class AbbitApp {
     constructor() {
         console.log('🐍 Abbit: Constructor starting...');
 
+        this.memorySession = window.conversationHistoryManager?.conversations;
+        this.active = true;
+        (window.browserPageCleanup ??= []).push(() => { this.active = false; });
         this.currentSubbabbit = 'all';
         this.currentSort = 'hot';
         this.posts = [];
@@ -24,6 +27,14 @@ class AbbitApp {
 
         // Initialize asynchronously
         this.initialize();
+    }
+
+    isCurrentSession() {
+        return this.active && this.memorySession === window.conversationHistoryManager?.conversations;
+    }
+
+    escapeText(text) {
+        return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     }
 
     async initialize() {
@@ -526,8 +537,8 @@ class AbbitApp {
                             • Posted by ${post.user.avatar} u/${post.author}${post.isUserPost ? ' <span class="ab-op-badge">OP</span>' : ''} • ${timeAgo}
                         </span>
                     </div>
-                    <h3 class="ab-post-title">${post.title}</h3>
-                    <div class="ab-post-body">${post.content}</div>
+                    <h3 class="ab-post-title">${this.escapeText(post.title)}</h3>
+                    <div class="ab-post-body">${this.escapeText(post.content)}</div>
                     <div class="ab-post-footer">
                         <span class="ab-comment-count">${ElxaIcons.renderAction('comment')} ${post.commentCount} comments</span>
                         <span class="ab-share-button">${ElxaIcons.renderAction('share')} Share</span>
@@ -627,8 +638,8 @@ class AbbitApp {
                         • Posted by ${post.user.avatar} u/${post.author}${post.isUserPost ? ' <span class="ab-op-badge">OP</span>' : ''} • ${this.formatTimeAgo(post.timestamp)}
                     </span>
                 </div>
-                <h2 class="ab-modal-post-title">${post.title}</h2>
-                <div class="ab-modal-post-content">${post.content}</div>
+                <h2 class="ab-modal-post-title">${this.escapeText(post.title)}</h2>
+                <div class="ab-modal-post-content">${this.escapeText(post.content)}</div>
                 <div class="ab-modal-post-stats">
                     <span class="ab-vote-info">${ElxaIcons.renderAction('thumb-up')} ${post.votes} votes</span>
                     <span class="ab-comment-info">${ElxaIcons.renderAction('comment')} ${this.getTotalCommentCount(comments)} comments</span>
@@ -744,7 +755,7 @@ class AbbitApp {
                             ${comment.type === 'user' ? '<span class="ab-user-badge">YOU</span>' : ''}
                             ${comment.type === 'llm' ? '<span class="ab-llm-badge"><span class="mdi mdi-robot elxa-icon-ui"></span></span>' : ''}
                         </div>
-                        <div class="ab-comment-body">${comment.content}</div>
+                        <div class="ab-comment-body">${this.escapeText(comment.content)}</div>
                         <div class="ab-comment-actions">
                             <button class="ab-reply-button" data-comment-id="${comment.id}">${ElxaIcons.renderAction('reply')} Reply</button>
                         </div>
@@ -796,7 +807,7 @@ class AbbitApp {
         this.openPostModal(post);
 
         // FIXED: Generate LLM response as reply to user's comment
-        setTimeout(() => {
+        abbitTimers.setTimeout(() => {
             this.generateLLMCommentReply(postId, userComment.id, content);
         }, 1000 + Math.random() * 3000);
 
@@ -870,7 +881,7 @@ class AbbitApp {
         console.log('🐍 About to refresh modal with updated comments');
         this.openPostModal(post);
 
-        setTimeout(() => {
+        abbitTimers.setTimeout(() => {
             this.generateLLMCommentReply(postId, userReply.id, content);
         }, 1000 + Math.random() * 3000);
     }
@@ -897,64 +908,35 @@ class AbbitApp {
             return false;
         }
 
-        const success = findAndAddReply(comments);
+        const success = findAndAddReply(comments || []);
         if (!success) {
             console.error('❌ Failed to find parent comment with ID:', parentCommentId);
-            console.log('Available comment IDs:', comments.map(c => c.id));
+            console.log('Available comment IDs:', comments?.map(c => c.id));
         }
+        return success;
     }
 
-    // FIXED: Generate LLM response as a reply to user's comment
-    async generateLLMCommentReply(postId, parentCommentId, userContent) {
-        console.log('🐍 Generating LLM reply to comment:', userContent);
+    async generateLLMCommentReply(postId, commentId, userContent) {
+        if (!this.isCurrentSession()) return;
+        const post = this.allPosts.find(p => p.id === postId);
+        const playerComment = this.findCommentById(postId, commentId);
+        if (!post || !playerComment) return;
+        const parent = playerComment.parentId != null ? this.findCommentById(postId, playerComment.parentId) : null;
+        let responder = parent?.author;
+        if (!responder || responder === 'You') {
+            const authors = [...new Set(this.postComments[postId].filter(c => c.author !== 'You' && c.type !== 'system')
+                .map(c => c.author))];
+            responder = authors.length ? authors[Math.floor(Math.random() * authors.length)] : post.author;
+        }
+        if (!this.users[responder] || responder === 'You') return;
 
-        try {
-            const post = this.allPosts.find(p => p.id === postId);
-            if (!post) return;
-
-            // Find who should respond
-            const originalComment = this.findCommentById(postId, parentCommentId);
-            if (!originalComment) return;
-
-            let responder = null;
-            if (originalComment.author !== 'You') {
-                // Replying to an NPC — they respond back
-                responder = originalComment.author;
-            } else {
-                // User posted a top-level comment — pick a random NPC from the thread
-                const comments = this.postComments[postId] || [];
-                const npcCommenters = comments
-                    .filter(c => c.author !== 'You' && c.type !== 'system')
-                    .map(c => c.author);
-                // Deduplicate
-                const unique = [...new Set(npcCommenters)];
-                if (unique.length > 0) {
-                    responder = unique[Math.floor(Math.random() * unique.length)];
-                } else {
-                    // No NPC commenters — pick the post author
-                    responder = post.author !== 'You' ? post.author : null;
-                }
-            }
-
-            if (!responder) return;
-            console.log('🐍 Responder:', responder, 'will reply to user');
-
-            const response = await this.callLLMService(userContent, post, responder, originalComment);
-
-            if (response) {
-                console.log('✅ LLM response received:', response);
-                this.addLLMCommentReply(postId, parentCommentId, responder, response);
-            } else {
-                console.log('⚠️ No LLM response, using template fallback');
-                this.addTemplateLLMReply(postId, parentCommentId, responder);
-            }
-        } catch (error) {
-            console.error('❌ LLM response failed:', error);
-            // Best-effort fallback
-            const post = this.allPosts.find(p => p.id === postId);
-            if (post && post.author !== 'You') {
-                this.addTemplateLLMReply(postId, parentCommentId, post.author);
-            }
+        const response = await this.callLLMService(userContent, post, responder, parent);
+        if (!this.isCurrentSession() || !this.findCommentById(postId, commentId)) return;
+        const memory = window.conversationHistoryManager;
+        const text = response || memory?.publicRecallReply(responder, 'Abbit', userContent) ||
+            this.getTemplateReply(responder);
+        if (this.addLLMCommentReply(postId, commentId, responder, text)) {
+            memory?.recordPublicExchange(responder, 'Abbit', post.title, userContent, text);
         }
     }
 
@@ -975,7 +957,7 @@ class AbbitApp {
             replies: []
         };
 
-        this.addReplyToComment(postId, parentCommentId, reply);
+        if (!this.addReplyToComment(postId, parentCommentId, reply)) return false;
 
         const post = this.allPosts.find(p => p.id === postId);
         if (post) {
@@ -986,10 +968,10 @@ class AbbitApp {
             this.openPostModal(post);
         }
 
-        console.log('✅ LLM reply added:', responder, '→', content);
+        return true;
     }
 
-    addTemplateLLMReply(postId, parentCommentId, responder) {
+    getTemplateReply(responder) {
         const responses = {
             'RemiMarway': ["yo that's sick!", "dude nice point!", "haha epic", "so true lol", "W take 🔥"],
             'Snake_E_CEO': ["Excellent observation.", "Well articulated!", "This aligns with our vision.", "Noted — great insight.", "Precisely right."],
@@ -1010,7 +992,7 @@ class AbbitApp {
 
         const pool = responses[responder] || ["nice!", "agreed!", "interesting point", "haha true", "this ^"];
         const content = pool[Math.floor(Math.random() * pool.length)];
-        this.addLLMCommentReply(postId, parentCommentId, responder, content);
+        return content;
     }
 
     findCommentById(postId, commentId) {
@@ -1029,10 +1011,10 @@ class AbbitApp {
             return null;
         }
 
-        return searchComments(comments);
+        return searchComments(comments || []);
     }
 
-    async callLLMService(userComment, post, responder) {
+    async callLLMService(userComment, post, responder, parent) {
         console.log('🐍 Calling LLM service for:', responder);
 
         // Use shared LLM service
@@ -1043,7 +1025,7 @@ class AbbitApp {
         }
 
         try {
-            const prompt = this.buildLLMPrompt(userComment, post, responder);
+            const prompt = this.buildLLMPrompt(userComment, post, responder, parent);
             const response = await llm.generateContent(prompt, {
                 maxTokens: 200,
                 temperature: 0.8
@@ -1059,7 +1041,7 @@ class AbbitApp {
         }
     }
 
-    buildLLMPrompt(userComment, post, responder) {
+    buildLLMPrompt(userComment, post, responder, parent) {
         const characterInfo = this.getCharacterInfo(responder);
         const subbabbit = this.subbabbits[post.subbabbit];
         const snakesiaTime = this.getSnakesiaTime();
@@ -1073,6 +1055,8 @@ CONTEXT:
 - Post Content: "${post.content}"
 - Post Author: ${post.author}
 
+${window.conversationHistoryManager?.getPublicContext(responder, 'Abbit') || ''}
+${parent ? 'Public comment being replied to: ' + parent.author + ': ' + parent.content : ''}
 A user just commented: "${userComment}"
 
 RESPONSE RULES:
@@ -1091,14 +1075,7 @@ Response as ${responder}:`;
         // Try world context first (shared with messenger/email)
         const wcm = window.conversationHistoryManager;
         if (wcm && wcm.worldContext && wcm.worldContext.keyCharacters) {
-            const usernameToId = {
-                'RemiMarway': 'remi',
-                'Snake_E_CEO': 'mr_snake_e',
-                'Mrs_Snake_E': 'mrs_snake_e',
-                'Rita': 'rita',
-                'PushingCat': 'pushing_cat'
-            };
-            const charId = usernameToId[responder];
+            const charId = wcm.publicCharacterId(responder);
             if (charId) {
                 const char = wcm.worldContext.keyCharacters[charId];
                 if (char) {
@@ -1338,18 +1315,12 @@ Response as ${responder}:`;
         reactors.forEach((npcName, index) => {
             const delay = (2000 + Math.random() * 3000) * (index + 1); // 2-5s per wave
 
-            setTimeout(() => {
+            abbitTimers.setTimeout(() => {
+                if (!this.isCurrentSession()) return;
                 // Bump vote count with some randomness
                 post.votes += Math.floor(Math.random() * 3) + 1;
 
                 this.addNPCCommentToPost(postId, npcName, post);
-
-                // Refresh display if user is looking at the feed
-                if (this.currentPostId === postId) {
-                    this.openPostModal(post);
-                } else {
-                    this.displayPosts();
-                }
             }, delay);
         });
     }
@@ -1358,6 +1329,9 @@ Response as ${responder}:`;
         const user = this.users[npcName];
         if (!user) return;
 
+        if (!this.isCurrentSession()) return;
+        const memory = window.conversationHistoryManager;
+        const postText = [post.title, post.content].filter(Boolean).join(' — ');
         // Try LLM first
         let commentText = null;
         const llm = window.elxaLLM;
@@ -1370,6 +1344,8 @@ Response as ${responder}:`;
 Someone just posted in ${subbabbit.name}:
 Title: "${post.title}"
 ${post.content ? `Body: "${post.content}"` : '(no body text)'}
+
+${memory?.getPublicContext(npcName, 'Abbit') || ''}
 
 Write a short Reddit-style comment reacting to this post. Stay in character. 1-2 sentences max. Be natural and conversational.`;
 
@@ -1385,6 +1361,8 @@ Write a short Reddit-style comment reacting to this post. Stay in character. 1-2
             }
         }
 
+        if (!this.isCurrentSession()) return;
+        commentText ||= memory?.publicRecallReply(npcName, 'Abbit', postText);
         // Fallback to template comments
         if (!commentText) {
             const templateMap = {
@@ -1426,7 +1404,9 @@ Write a short Reddit-style comment reacting to this post. Stay in character. 1-2
         this.postComments[postId].push(comment);
         post.commentCount++;
 
-        console.log(`✅ NPC ${npcName} commented on user post:`, commentText);
+        memory?.recordPublicExchange(npcName, 'Abbit', post.title, postText, commentText);
+        if (this.currentPostId === postId) this.openPostModal(post);
+        else this.displayPosts();
     }
 
     searchPosts(query) {

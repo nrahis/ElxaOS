@@ -51,7 +51,7 @@
 }
 
 /* Header */
-.antivirus-header {
+:where(.antivirus-container) .antivirus-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -61,33 +61,33 @@
     border-bottom: 2px solid #1a252f;
 }
 
-.antivirus-logo {
+:where(.antivirus-container) .antivirus-logo {
     display: flex;
     align-items: center;
     gap: 12px;
 }
 
-.shield-icon {
+:where(.antivirus-container) .shield-icon {
     font-size: 32px;
     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
 }
 
-.shield-icon .mdi {
+:where(.antivirus-container) .shield-icon .mdi {
     pointer-events: none;
 }
 
-.product-info h2 {
+:where(.antivirus-container) .product-info h2 {
     margin: 0;
     font-size: 18px;
     font-weight: bold;
 }
 
-.version {
+:where(.antivirus-container) .version {
     font-size: 10px;
     opacity: 0.8;
 }
 
-.system-status {
+:where(.antivirus-container) .system-status {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -99,19 +99,19 @@
 
 /* .status-indicator font-size moved to top-level dot rules */
 
-.status-text {
+:where(.antivirus-container) .status-text {
     font-size: 12px;
     font-weight: bold;
 }
 
 /* Navigation */
-.antivirus-nav {
+:where(.antivirus-container) .antivirus-nav {
     display: flex;
     background: #495057;
     border-bottom: 1px solid #343a40;
 }
 
-.nav-tab {
+:where(.antivirus-container) .nav-tab {
     flex: 1;
     padding: 10px 16px;
     background: transparent;
@@ -124,34 +124,34 @@
     border-right: 1px solid #343a40;
 }
 
-.nav-tab:hover {
+:where(.antivirus-container) .nav-tab:hover {
     background: rgba(255,255,255,0.1);
     color: white;
 }
 
-.nav-tab.active {
+:where(.antivirus-container) .nav-tab.active {
     background: #f8f9fa;
     color: #2c3e50;
 }
 
 /* Content Area */
-.antivirus-content {
+:where(.antivirus-container) .antivirus-content {
     flex: 1;
     overflow-y: auto;
 }
 
-.tab-content {
+:where(.antivirus-container) .tab-content {
     display: none;
     height: 100%;
     padding: 16px;
 }
 
-.tab-content.active {
+:where(.antivirus-container) .tab-content.active {
     display: block;
 }
 
 /* Dashboard */
-.dashboard-grid {
+:where(.antivirus-container) .dashboard-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto;
@@ -159,9 +159,9 @@
     height: 100%;
 }
 
-.status-card,
-.threats-card,
-.scan-card {
+:where(.antivirus-container) .status-card,
+:where(.antivirus-container) .threats-card,
+:where(.antivirus-container) .scan-card {
     background: white;
     border-radius: 8px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
@@ -169,65 +169,65 @@
     overflow: hidden;
 }
 
-.scan-card {
+:where(.antivirus-container) .scan-card {
     grid-column: 1 / -1;
 }
 
-.card-header {
+:where(.antivirus-container) .card-header {
     padding: 12px 16px;
     background: linear-gradient(135deg, #6c757d, #495057);
     color: white;
     border-bottom: 1px solid #495057;
 }
 
-.card-header h3 {
+:where(.antivirus-container) .card-header h3 {
     margin: 0;
     font-size: 14px;
     font-weight: bold;
 }
 
-.card-body {
+:where(.antivirus-container) .card-body {
     padding: 16px;
 }
 
 /* Protection Status */
-.protection-status {
+:where(.antivirus-container) .protection-status {
     display: flex;
     align-items: center;
     gap: 12px;
     margin-bottom: 16px;
 }
 
-.status-icon {
+:where(.antivirus-container) .status-icon {
     font-size: 24px;
 }
 
-.status-title {
+:where(.antivirus-container) .status-title {
     font-size: 12px;
     font-weight: bold;
     color: #2c3e50;
 }
 
-.status-detail {
+:where(.antivirus-container) .status-detail {
     font-size: 10px;
     color: #6c757d;
 }
 
 /* Health Meter */
-.health-meter {
+:where(.antivirus-container) .health-meter {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.health-label {
+:where(.antivirus-container) .health-label {
     font-size: 11px;
     font-weight: bold;
     color: #495057;
     min-width: 80px;
 }
 
-.health-bar {
+:where(.antivirus-container) .health-bar {
     flex: 1;
     height: 16px;
     background: #e9ecef;
@@ -236,25 +236,25 @@
     border: 1px inset var(--windowBorder);
 }
 
-.health-fill {
+:where(.antivirus-container) .health-fill {
     height: 100%;
     transition: width 0.5s ease;
     border-radius: 7px;
 }
 
-.health-fill.good {
+:where(.antivirus-container) .health-fill.good {
     background: linear-gradient(90deg, #28a745, #20c997);
 }
 
-.health-fill.warning {
+:where(.antivirus-container) .health-fill.warning {
     background: linear-gradient(90deg, #ffc107, #fd7e14);
 }
 
-.health-fill.critical {
+:where(.antivirus-container) .health-fill.critical {
     background: linear-gradient(90deg, #dc3545, #e74c3c);
 }
 
-.health-percentage {
+:where(.antivirus-container) .health-percentage {
     font-size: 11px;
     font-weight: bold;
     color: #495057;
@@ -262,41 +262,41 @@
 }
 
 /* Threat Stats */
-.threat-stats {
+:where(.antivirus-container) .threat-stats {
     display: flex;
     justify-content: space-around;
     text-align: center;
 }
 
-.stat-item {
+:where(.antivirus-container) .stat-item {
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
-.stat-number {
+:where(.antivirus-container) .stat-number {
     font-size: 20px;
     font-weight: bold;
     color: #2c3e50;
 }
 
-.stat-label {
+:where(.antivirus-container) .stat-label {
     font-size: 10px;
     color: #6c757d;
 }
 
 /* Last Scan Card */
-.last-scan-info {
+:where(.antivirus-container) .last-scan-info {
     text-align: center;
 }
 
-.scan-status {
+:where(.antivirus-container) .scan-status {
     font-size: 12px;
     color: #6c757d;
     margin-bottom: 12px;
 }
 
-.quick-scan-btn {
+:where(.antivirus-container) .quick-scan-btn {
     background: linear-gradient(135deg, #007bff, #0056b3);
     border: 2px outset #007bff;
     color: white;
@@ -308,37 +308,37 @@
     transition: all 0.2s ease;
 }
 
-.quick-scan-btn:hover {
+:where(.antivirus-container) .quick-scan-btn:hover {
     background: linear-gradient(135deg, #0056b3, #004085);
     transform: translateY(-1px);
 }
 
-.quick-scan-btn:active {
+:where(.antivirus-container) .quick-scan-btn:active {
     border: 2px inset #007bff;
     transform: translateY(0);
 }
 
 /* Scan Interface */
-.scan-interface {
+:where(.antivirus-container) .scan-interface {
     height: 100%;
     display: flex;
     flex-direction: column;
 }
 
-.scan-options h3 {
+:where(.antivirus-container) .scan-options h3 {
     margin: 0 0 16px 0;
     color: #2c3e50;
     font-size: 16px;
 }
 
-.scan-types {
+:where(.antivirus-container) .scan-types {
     display: grid;
     grid-template-columns: 1fr;
     gap: 12px;
     max-width: 500px;
 }
 
-.scan-btn {
+:where(.antivirus-container) .scan-btn {
     display: flex;
     align-items: center;
     gap: 16px;
@@ -351,14 +351,14 @@
     text-align: left;
 }
 
-.scan-btn:hover {
+:where(.antivirus-container) .scan-btn:hover {
     border-color: #007bff;
     background: #f8f9fa;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,123,255,0.2);
 }
 
-.scan-icon {
+:where(.antivirus-container) .scan-icon {
     font-size: 32px;
     width: 48px;
     height: 48px;
@@ -370,36 +370,36 @@
     border: 1px solid #dee2e6;
 }
 
-.scan-title {
+:where(.antivirus-container) .scan-title {
     font-size: 14px;
     font-weight: bold;
     color: #2c3e50;
     margin-bottom: 4px;
 }
 
-.scan-desc {
+:where(.antivirus-container) .scan-desc {
     font-size: 11px;
     color: #6c757d;
 }
 
 /* Scan Progress */
-.scan-progress {
+:where(.antivirus-container) .scan-progress {
     text-align: center;
     padding: 24px;
 }
 
-.scan-progress h3 {
+:where(.antivirus-container) .scan-progress h3 {
     margin: 0 0 24px 0;
     color: #2c3e50;
     font-size: 18px;
 }
 
-.progress-container {
+:where(.antivirus-container) .progress-container {
     max-width: 500px;
     margin: 0 auto;
 }
 
-.progress-bar {
+:where(.antivirus-container) .progress-bar {
     width: 100%;
     height: 24px;
     background: #e9ecef;
@@ -409,7 +409,7 @@
     margin-bottom: 16px;
 }
 
-.progress-fill {
+:where(.antivirus-container) .progress-fill {
     height: 100%;
     background: linear-gradient(90deg, #007bff, #0056b3);
     width: 0%;
@@ -417,24 +417,24 @@
     border-radius: 10px;
 }
 
-.progress-info {
+:where(.antivirus-container) .progress-info {
     margin-bottom: 16px;
 }
 
-.progress-text {
+:where(.antivirus-container) .progress-text {
     font-size: 14px;
     font-weight: bold;
     color: #2c3e50;
     margin-bottom: 8px;
 }
 
-.progress-stats {
+:where(.antivirus-container) .progress-stats {
     font-size: 12px;
     color: #6c757d;
     margin-bottom: 8px;
 }
 
-.current-file {
+:where(.antivirus-container) .current-file {
     font-size: 10px;
     color: #adb5bd;
     font-family: monospace;
@@ -449,7 +449,7 @@
     white-space: nowrap;
 }
 
-.cancel-scan-btn {
+:where(.antivirus-container) .cancel-scan-btn {
     background: linear-gradient(135deg, #dc3545, #c82333);
     border: 2px outset #dc3545;
     color: white;
@@ -460,43 +460,43 @@
     cursor: pointer;
 }
 
-.cancel-scan-btn:hover {
+:where(.antivirus-container) .cancel-scan-btn:hover {
     background: linear-gradient(135deg, #c82333, #a71e2a);
 }
 
 /* Scan Results */
-.scan-results {
+:where(.antivirus-container) .scan-results {
     padding: 16px;
 }
 
-.scan-complete {
+:where(.antivirus-container) .scan-complete {
     max-width: 600px;
     margin: 0 auto;
 }
 
-.result-header {
+:where(.antivirus-container) .result-header {
     text-align: center;
     margin-bottom: 24px;
 }
 
-.result-icon {
+:where(.antivirus-container) .result-icon {
     font-size: 64px;
     margin-bottom: 16px;
 }
 
-.scan-complete.clean .result-header h3 {
+:where(.antivirus-container) .scan-complete.clean .result-header h3 {
     color: #28a745;
     font-size: 20px;
     margin: 0;
 }
 
-.scan-complete.threats-found .result-header h3 {
+:where(.antivirus-container) .scan-complete.threats-found .result-header h3 {
     color: #dc3545;
     font-size: 20px;
     margin: 0;
 }
 
-.scan-summary {
+:where(.antivirus-container) .scan-summary {
     background: #f8f9fa;
     border-radius: 8px;
     padding: 16px;
@@ -504,35 +504,35 @@
     border: 1px solid #dee2e6;
 }
 
-.summary-stats {
+:where(.antivirus-container) .summary-stats {
     display: flex;
     justify-content: space-around;
     text-align: center;
 }
 
-.summary-stats .stat {
+:where(.antivirus-container) .summary-stats .stat {
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
-.summary-stats .stat-number {
+:where(.antivirus-container) .summary-stats .stat-number {
     font-size: 18px;
     font-weight: bold;
     color: #2c3e50;
 }
 
-.summary-stats .stat-label {
+:where(.antivirus-container) .summary-stats .stat-label {
     font-size: 11px;
     color: #6c757d;
 }
 
-.clean-message {
+:where(.antivirus-container) .clean-message {
     text-align: center;
     margin-top: 16px;
 }
 
-.clean-message p {
+:where(.antivirus-container) .clean-message p {
     font-size: 14px;
     color: #28a745;
     font-weight: bold;
@@ -540,17 +540,17 @@
 }
 
 /* Threats List */
-.threats-list {
+:where(.antivirus-container) .threats-list {
     margin-bottom: 24px;
 }
 
-.threats-list h4 {
+:where(.antivirus-container) .threats-list h4 {
     margin: 0 0 16px 0;
     color: #dc3545;
     font-size: 14px;
 }
 
-.threat-item {
+:where(.antivirus-container) .threat-item {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -561,54 +561,54 @@
     margin-bottom: 8px;
 }
 
-.threat-item.high {
+:where(.antivirus-container) .threat-item.high {
     border-left: 4px solid #dc3545;
     background: #fff5f5;
 }
 
-.threat-item.medium {
+:where(.antivirus-container) .threat-item.medium {
     border-left: 4px solid #ffc107;
     background: #fffbf0;
 }
 
-.threat-item.low {
+:where(.antivirus-container) .threat-item.low {
     border-left: 4px solid #28a745;
     background: #f8fff8;
 }
 
-.threat-icon {
+:where(.antivirus-container) .threat-icon {
     font-size: 20px;
 }
 
-.threat-info {
+:where(.antivirus-container) .threat-info {
     flex: 1;
 }
 
-.threat-name {
+:where(.antivirus-container) .threat-name {
     font-size: 12px;
     font-weight: bold;
     color: #2c3e50;
     margin-bottom: 2px;
 }
 
-.threat-location {
+:where(.antivirus-container) .threat-location {
     font-size: 10px;
     color: #6c757d;
     font-family: monospace;
     margin-bottom: 4px;
 }
 
-.threat-description {
+:where(.antivirus-container) .threat-description {
     font-size: 10px;
     color: #495057;
 }
 
-.threat-actions {
+:where(.antivirus-container) .threat-actions {
     display: flex;
     gap: 8px;
 }
 
-.quarantine-threat-btn {
+:where(.antivirus-container) .quarantine-threat-btn {
     background: linear-gradient(135deg, #fd7e14, #e8590c);
     border: 1px outset #fd7e14;
     color: white;
@@ -620,26 +620,26 @@
     white-space: nowrap;
 }
 
-.quarantine-threat-btn:hover:not(:disabled) {
+:where(.antivirus-container) .quarantine-threat-btn:hover:not(:disabled) {
     background: linear-gradient(135deg, #e8590c, #d54e09);
 }
 
-.quarantine-threat-btn:disabled {
+:where(.antivirus-container) .quarantine-threat-btn:disabled {
     background: #6c757d;
     border-color: #6c757d;
     cursor: not-allowed;
 }
 
 /* Scan Actions */
-.scan-actions {
+:where(.antivirus-container) .scan-actions {
     display: flex;
     gap: 12px;
     justify-content: center;
     flex-wrap: wrap;
 }
 
-.quarantine-all-btn,
-.new-scan-btn {
+:where(.antivirus-container) .quarantine-all-btn,
+:where(.antivirus-container) .new-scan-btn {
     padding: 10px 20px;
     font-size: 12px;
     font-weight: bold;
@@ -648,79 +648,79 @@
     transition: all 0.2s ease;
 }
 
-.quarantine-all-btn {
+:where(.antivirus-container) .quarantine-all-btn {
     background: linear-gradient(135deg, #fd7e14, #e8590c);
     border: 2px outset #fd7e14;
     color: white;
 }
 
-.quarantine-all-btn:hover {
+:where(.antivirus-container) .quarantine-all-btn:hover {
     background: linear-gradient(135deg, #e8590c, #d54e09);
     transform: translateY(-1px);
 }
 
-.new-scan-btn {
+:where(.antivirus-container) .new-scan-btn {
     background: linear-gradient(135deg, #6c757d, #495057);
     border: 2px outset #6c757d;
     color: white;
 }
 
-.new-scan-btn:hover {
+:where(.antivirus-container) .new-scan-btn:hover {
     background: linear-gradient(135deg, #495057, #343a40);
     transform: translateY(-1px);
 }
 
 /* Quarantine Interface */
-.quarantine-interface {
+:where(.antivirus-container) .quarantine-interface {
     height: 100%;
     display: flex;
     flex-direction: column;
 }
 
-.quarantine-header {
+:where(.antivirus-container) .quarantine-header {
     margin-bottom: 20px;
 }
 
-.quarantine-header h3 {
+:where(.antivirus-container) .quarantine-header h3 {
     margin: 0 0 8px 0;
     color: #2c3e50;
     font-size: 16px;
 }
 
-.quarantine-header p {
+:where(.antivirus-container) .quarantine-header p {
     margin: 0;
     color: #6c757d;
     font-size: 12px;
 }
 
-.quarantine-list {
+:where(.antivirus-container) .quarantine-list {
     flex: 1;
     overflow-y: auto;
 }
 
-.empty-quarantine {
+:where(.antivirus-container) .empty-quarantine {
     text-align: center;
     padding: 40px 20px;
     color: #6c757d;
 }
 
-.empty-icon {
+:where(.antivirus-container) .empty-icon {
     font-size: 48px;
     margin-bottom: 16px;
 }
 
-.empty-message {
+:where(.antivirus-container) .empty-message {
     font-size: 16px;
     font-weight: bold;
     margin-bottom: 8px;
     color: #28a745;
 }
 
-.empty-desc {
+:where(.antivirus-container) .empty-desc {
     font-size: 12px;
 }
 
-.quarantine-header-info {
+:where(.antivirus-container) .quarantine-header-info {
     padding: 12px;
     background: #e7f3ff;
     border: 1px solid #b8daff;
@@ -728,14 +728,14 @@
     margin-bottom: 16px;
 }
 
-.quarantine-header-info p {
+:where(.antivirus-container) .quarantine-header-info p {
     margin: 0;
     font-size: 12px;
     color: #004085;
     font-weight: bold;
 }
 
-.quarantine-item {
+:where(.antivirus-container) .quarantine-item {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -747,39 +747,39 @@
     border-left: 4px solid #fd7e14;
 }
 
-.quarantine-icon {
+:where(.antivirus-container) .quarantine-icon {
     font-size: 20px;
 }
 
-.quarantine-info {
+:where(.antivirus-container) .quarantine-info {
     flex: 1;
 }
 
-.quarantine-name {
+:where(.antivirus-container) .quarantine-name {
     font-size: 12px;
     font-weight: bold;
     color: #2c3e50;
     margin-bottom: 4px;
 }
 
-.quarantine-description {
+:where(.antivirus-container) .quarantine-description {
     font-size: 10px;
     color: #495057;
     margin-bottom: 4px;
 }
 
-.quarantine-date {
+:where(.antivirus-container) .quarantine-date {
     font-size: 9px;
     color: #6c757d;
     font-style: italic;
 }
 
-.quarantine-actions {
+:where(.antivirus-container) .quarantine-actions {
     display: flex;
     gap: 8px;
 }
 
-.av-quarantine-delete-btn {
+:where(.antivirus-container) .av-quarantine-delete-btn {
     background: linear-gradient(135deg, #dc3545, #c82333);
     border: 1px outset #dc3545;
     color: white;
@@ -790,62 +790,62 @@
     cursor: pointer;
 }
 
-.av-quarantine-delete-btn:hover {
+:where(.antivirus-container) .av-quarantine-delete-btn:hover {
     background: linear-gradient(135deg, #c82333, #a71e2a);
 }
 
 /* Settings Interface */
-.settings-interface {
+:where(.antivirus-container) .settings-interface {
     height: 100%;
     overflow-y: auto;
 }
 
-.settings-interface h3 {
+:where(.antivirus-container) .settings-interface h3 {
     margin: 0 0 24px 0;
     color: #2c3e50;
     font-size: 16px;
 }
 
-.settings-grid {
+:where(.antivirus-container) .settings-grid {
     display: flex;
     flex-direction: column;
     gap: 24px;
     max-width: 500px;
 }
 
-.setting-group {
+:where(.antivirus-container) .setting-group {
     background: white;
     border-radius: 8px;
     padding: 16px;
     border: 1px solid #dee2e6;
 }
 
-.setting-group h4 {
+:where(.antivirus-container) .setting-group h4 {
     margin: 0 0 16px 0;
     color: #495057;
     font-size: 14px;
 }
 
-.setting-item {
+:where(.antivirus-container) .setting-item {
     display: flex;
     align-items: center;
     gap: 12px;
 }
 
-.toggle-switch {
+:where(.antivirus-container) .toggle-switch {
     position: relative;
     display: inline-block;
     width: 48px;
     height: 24px;
 }
 
-.toggle-switch input {
+:where(.antivirus-container) .toggle-switch input {
     opacity: 0;
     width: 0;
     height: 0;
 }
 
-.toggle-slider {
+:where(.antivirus-container) .toggle-slider {
     position: absolute;
     cursor: pointer;
     top: 0;
@@ -857,7 +857,7 @@
     border-radius: 24px;
 }
 
-.toggle-slider:before {
+:where(.antivirus-container) .toggle-slider:before {
     position: absolute;
     content: "";
     height: 18px;
@@ -869,45 +869,37 @@
     border-radius: 50%;
 }
 
-input:checked + .toggle-slider {
+:where(.antivirus-container) input:checked + .toggle-slider {
     background-color: #007bff;
 }
 
-input:checked + .toggle-slider:before {
+:where(.antivirus-container) input:checked + .toggle-slider:before {
     transform: translateX(24px);
 }
 
-.setting-info {
+:where(.antivirus-container) .setting-info {
     flex: 1;
 }
 
-.setting-title {
+:where(.antivirus-container) .setting-title {
     font-size: 12px;
     font-weight: bold;
     color: #2c3e50;
     margin-bottom: 2px;
 }
 
-.setting-desc {
+:where(.antivirus-container) .setting-desc {
     font-size: 10px;
     color: #6c757d;
 }
 
-.scan-schedule-select {
-    padding: 6px 12px;
-    border: 1px inset var(--windowBorder);
-    font-size: 11px;
-    border-radius: 4px;
-    background: white;
-}
-
-.debug-tools {
+:where(.antivirus-container) .debug-tools {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-.debug-btn {
+:where(.antivirus-container) .debug-btn {
     background: linear-gradient(135deg, #6f42c1, #5a32a3);
     border: 1px outset #6f42c1;
     color: white;
@@ -919,25 +911,25 @@ input:checked + .toggle-slider:before {
     transition: all 0.2s ease;
 }
 
-.debug-btn:hover {
+:where(.antivirus-container) .debug-btn:hover {
     background: linear-gradient(135deg, #5a32a3, #4c2a85);
     transform: translateY(-1px);
 }
 
-.debug-btn:active {
+:where(.antivirus-container) .debug-btn:active {
     border: 1px inset #6f42c1;
     transform: translateY(0);
 }
 
 /* Footer */
-.antivirus-footer {
+:where(.antivirus-container) .antivirus-footer {
     padding: 8px 16px;
     background: #495057;
     border-top: 1px solid #343a40;
     color: #adb5bd;
 }
 
-.footer-info {
+:where(.antivirus-container) .footer-info {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -950,56 +942,56 @@ input:checked + .toggle-slider:before {
     z-index: 2500;
 }
 
-.alert-content {
+:where(.virus-alert) .alert-content {
     display: flex;
     align-items: center;
     gap: 16px;
     margin-bottom: 16px;
 }
 
-.alert-icon {
+:where(.virus-alert) .alert-icon {
     font-size: 48px;
 }
 
-.alert-message h3 {
+:where(.virus-alert) .alert-message h3 {
     margin: 0 0 8px 0;
     color: #dc3545;
     font-size: 16px;
 }
 
-.alert-message p {
+:where(.virus-alert) .alert-message p {
     margin: 4px 0;
     font-size: 12px;
     color: #495057;
 }
 
-.severity {
+:where(.virus-alert) .severity {
     font-weight: bold;
     text-transform: uppercase;
 }
 
-.severity.high {
+:where(.virus-alert) .severity.high {
     color: #dc3545;
 }
 
-.severity.medium {
+:where(.virus-alert) .severity.medium {
     color: #ffc107;
 }
 
-.severity.low {
+:where(.virus-alert) .severity.low {
     color: #28a745;
 }
 
-.alert-actions {
+:where(.virus-alert) .alert-actions {
     display: flex;
     gap: 8px;
     justify-content: center;
     flex-wrap: wrap;
 }
 
-.quarantine-now-btn,
-.scan-now-btn,
-.dismiss-btn {
+:where(.virus-alert) .quarantine-now-btn,
+:where(.virus-alert) .scan-now-btn,
+:where(.virus-alert) .dismiss-btn {
     padding: 8px 12px;
     font-size: 11px;
     font-weight: bold;
@@ -1008,33 +1000,33 @@ input:checked + .toggle-slider:before {
     transition: all 0.2s ease;
 }
 
-.quarantine-now-btn {
+:where(.virus-alert) .quarantine-now-btn {
     background: linear-gradient(135deg, #fd7e14, #e8590c);
     border: 1px outset #fd7e14;
     color: white;
 }
 
-.scan-now-btn {
+:where(.virus-alert) .scan-now-btn {
     background: linear-gradient(135deg, #007bff, #0056b3);
     border: 1px outset #007bff;
     color: white;
 }
 
-.dismiss-btn {
+:where(.virus-alert) .dismiss-btn {
     background: linear-gradient(135deg, #6c757d, #495057);
     border: 1px outset #6c757d;
     color: white;
 }
 
-.quarantine-now-btn:hover {
+:where(.virus-alert) .quarantine-now-btn:hover {
     background: linear-gradient(135deg, #e8590c, #d54e09);
 }
 
-.scan-now-btn:hover {
+:where(.virus-alert) .scan-now-btn:hover {
     background: linear-gradient(135deg, #0056b3, #004085);
 }
 
-.dismiss-btn:hover {
+:where(.virus-alert) .dismiss-btn:hover {
     background: linear-gradient(135deg, #495057, #343a40);
 }
 
@@ -1193,16 +1185,16 @@ input:checked + .toggle-slider:before {
     75% { transform: translateX(5px); }
 }
 
-.warning-content {
+:where(.malicious-popup) .warning-content {
     text-align: center;
 }
 
-.warning-icon {
+:where(.malicious-popup) .warning-icon {
     font-size: 32px;
     margin-bottom: 12px;
 }
 
-.warning-message {
+:where(.malicious-popup) .warning-message {
     font-size: 12px;
     font-weight: bold;
     color: #dc3545;

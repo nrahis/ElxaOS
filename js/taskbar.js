@@ -271,7 +271,7 @@ class Taskbar {
         html += this._menuItemSite('elxamail.ex', 'mdi-email', 'ElxaMail');
         html += this._menuItemSite('fsb.ex', 'fsb', 'First Snakesian Bank');
         html += this._menuItemSite('snakesian-cards.ex', 'mdi-cards-outline', 'Card Exchange');
-        html += this._menuItemSite('snake-e.corp.ex/portal', 'mdi-badge-account', 'Employee Portal');
+        html += this._menuItem('employee-portal', 'mdi-badge-account', 'Employee Portal');
 
         html += '<div class="start-menu-separator"></div>';
 
@@ -386,7 +386,7 @@ class Taskbar {
         // Separator + Sssteam Store link at bottom
         items.push({ separator: true });
         items.push({
-            browserUrl: 'sssteam.ex',
+            program: 'sssteam',
             icon: 'mdi-store',
             label: 'Sssteam Store'
         });

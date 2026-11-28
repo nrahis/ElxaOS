@@ -18,7 +18,7 @@
             <button onclick="showPage('investors')" id="nav-investors" class="snakee-nav-button">Investors</button>
             <button onclick="showPage('contact')" id="nav-contact" class="snakee-nav-button">Contact</button>
             <button onclick="showPage('apply')" id="nav-apply" class="snakee-nav-button snakee-nav-special">Apply Now!</button>
-            <button onclick="showPage('portal')" id="nav-portal" class="snakee-nav-button snakee-nav-employee">Employee Portal</button>
+            <button onclick="elxaOS.launchProgram('employee-portal')" id="nav-portal" class="snakee-nav-button snakee-nav-employee">Employee Portal</button>
         </nav>
 
         <!-- HOME PAGE -->
@@ -594,31 +594,6 @@
             </div>
         </div>
 
-        <!-- EMPLOYEE PORTAL GATEWAY -->
-        <div id="page-portal" class="snakee-page">
-            <div class="snakee-content">
-                <div class="snakee-portal-header">
-                    <h2><span class="mdi mdi-office-building"></span> ElxaCorp Employee Portal</h2>
-                    <div class="snakee-portal-welcome">Secure Access | <span id="portal-date"></span> | Snakesia Time: <span id="portal-time"></span></div>
-                </div>
-
-                <div class="snakee-portal-card" style="max-width: 600px; margin: 30px auto; text-align: center; padding: 40px;">
-                    <h3 style="margin-bottom: 20px;"><span class="mdi mdi-shield-lock"></span> Employee Access Required</h3>
-                    <p>The Employee Portal has moved to a secure login page. Access your personalized dashboard, payroll, schedule, and company resources by logging in with your ElxaCorp credentials.</p>
-                    <p style="margin-top: 15px;"><strong>Portal URL:</strong> <a href="#" onclick="elxaOS.programs.browser.loadPage('snake-e.corp.ex/portal'); return false;" style="color: var(--ec-gold, #d4a017); font-family: monospace;">snake-e.corp.ex/portal</a></p>
-                    <p style="margin-top: 20px; font-size: 0.95em;">Don't have credentials? <a href="#" onclick="showPage('apply'); return false;" style="color: var(--ec-gold, #d4a017);">Apply for a position</a> first! Your login details will be sent to your ElxaMail after you're hired.</p>
-                </div>
-
-                <div class="snakee-portal-card" style="max-width: 600px; margin: 20px auto; padding: 25px;">
-                    <h3><span class="mdi mdi-information"></span> How It Works</h3>
-                    <p style="margin-bottom: 10px;"><strong>1.</strong> Apply for a position on our <a href="#" onclick="showPage('apply'); return false;" style="color: var(--ec-gold, #d4a017);">Apply Now!</a> page</p>
-                    <p style="margin-bottom: 10px;"><strong>2.</strong> Check your ElxaMail for your confirmation and hiring emails</p>
-                    <p style="margin-bottom: 10px;"><strong>3.</strong> Your hiring email contains your username and temporary password</p>
-                    <p><strong>4.</strong> Navigate to <a href="#" onclick="elxaOS.programs.browser.loadPage('snake-e.corp.ex/portal'); return false;" style="color: var(--ec-gold, #d4a017); font-family: monospace;">snake-e.corp.ex/portal</a> and log in!</p>
-                </div>
-            </div>
-        </div>
-
         <div class="snakee-stats">
             <div class="snakee-counter">Visitors: 2,042,025 ($)</div>
             <div class="snakee-counter">Visitors: 4,084,050 (🐍)</div>
@@ -652,11 +627,6 @@
                 navButtons[i].classList.remove('snakee-nav-active');
             }
             document.getElementById('nav-' + pageId).classList.add('snakee-nav-active');
-
-            // Update portal date/time when portal is opened
-            if (pageId === 'portal') {
-                updatePortalDateTime();
-            }
 
             // Gate the Apply page — show "already employed" if profile exists
             if (pageId === 'apply') {
@@ -713,7 +683,7 @@
                     '\uD83D\uDCBC Position: ' + empPosition + '<br>' +
                     '\uD83C\uDFE2 Department: ' + empDepartment + '<br>' +
                     '\uD83C\uDD94 Employee ID: ' + empId + '<br><br>' +
-                    'Access your dashboard at <a href="#" onclick="elxaOS.programs.browser.loadPage(\'snake-e.corp.ex/portal\'); return false;" style="color: var(--ec-gold, #d4a017); font-family: monospace;">snake-e.corp.ex/portal</a><br><br>' +
+                    'Access your dashboard in the <a href="#" onclick="elxaOS.launchProgram(\'employee-portal\'); return false;" style="color: var(--ec-gold, #d4a017);">Employee Portal</a><br><br>' +
                     '<em>Want to switch positions or resign? Visit the Employee Portal.</em><br><br>' +
                     '<a href="#" onclick="resendCredentials(); return false;" style="color: var(--ec-gold, #d4a017); font-size: 0.9em;">\uD83D\uDCE7 Didn\'t receive your login credentials? Click here to resend.</a>';
                 return;
@@ -756,7 +726,7 @@
                 status.className = 'snakee-status-message snakee-status-success';
                 status.innerHTML = '<strong>\uD83C\uDF89 Great news!</strong><br><br>' +
                     'Rita from HR just processed your application! Check your ElxaMail inbox \u2014 your hiring confirmation and login credentials should be there now.<br><br>' +
-                    'Welcome to ElxaCorp! Access the Employee Portal at <a href="#" onclick="elxaOS.programs.browser.loadPage(\'snake-e.corp.ex/portal\'); return false;" style="color: var(--ec-gold, #d4a017); font-family: monospace;">snake-e.corp.ex/portal</a>';
+                    'Welcome to ElxaCorp! Open the <a href="#" onclick="elxaOS.launchProgram(\'employee-portal\'); return false;" style="color: var(--ec-gold, #d4a017);">Employee Portal</a>';
             } else {
                 status.className = 'snakee-status-message snakee-status-warning';
                 status.innerHTML = '\u26A0\uFE0F Could not find your application. Please try applying again!';
@@ -775,16 +745,8 @@
             if (success) {
                 status.innerHTML = '<strong>\uD83C\uDFE2 You\'re already employed at ElxaCorp!</strong><br><br>' +
                     '\u2705 <strong>Credentials resent!</strong> Check your ElxaMail inbox for your login details.<br><br>' +
-                    'Access your dashboard at <a href="#" onclick="elxaOS.programs.browser.loadPage(\'snake-e.corp.ex/portal\'); return false;" style="color: var(--ec-gold, #d4a017); font-family: monospace;">snake-e.corp.ex/portal</a>';
+                    'Access your dashboard in the <a href="#" onclick="elxaOS.launchProgram(\'employee-portal\'); return false;" style="color: var(--ec-gold, #d4a017);">Employee Portal</a>';
             }
-        }
-
-        function updatePortalDateTime() {
-            var now = new Date();
-            var snakesiaTime = new Date(now.getTime() + (2 * 60 + 1) * 60000); // +2:01 ahead
-            
-            document.getElementById('portal-date').textContent = snakesiaTime.toDateString();
-            document.getElementById('portal-time').textContent = snakesiaTime.toLocaleTimeString();
         }
 
         function handleContactSubmit(event) {
@@ -861,11 +823,6 @@
             }
         }, 3000);
 
-        // Initialize portal time on load
-        document.addEventListener('DOMContentLoaded', function() {
-            updatePortalDateTime();
-            corpTimers.setInterval(updatePortalDateTime, 1000); // Update every second
-        });
     </script>
     <script src="./elxacorp-job-integration.js"></script>
 </body>

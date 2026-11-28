@@ -37,7 +37,6 @@ class ElxaMailSystem {
         this.corporateScheduling = {};
 
         // LLM Integration
-        this.llmService = null;
         this.conversationManager = null;
 
         // Timer tracking for cleanup
@@ -65,14 +64,16 @@ class ElxaMailSystem {
 
         console.log('🔄 Initializing ElxaMail system...');
 
+        // The desktop owns reply delivery. The standalone mail page loads it on demand.
+        if (!window.ElxaMailReplies) {
+            await import(new URL('../../../js/services/elxamail-replies.js', document.baseURI));
+        }
+
         // Load data from JSON files first
         await this.loadAllData();
 
         // Initialize conversation history manager
         this.initializeConversationHistory();
-
-        // Initialize LLM service after email system is ready
-        this.initializeLLMService();
 
         // Build dynamic UI elements
         this.buildContextMenu();
@@ -85,6 +86,7 @@ class ElxaMailSystem {
 
         // Show appropriate section
         if (this.isLoggedIn) {
+            ElxaMailReplies.schedule();
             this.showEmailInterface();
             this.processQueuedExternalEmails();
         } else if (ElxaMailStore.signInRequested) {
@@ -144,22 +146,6 @@ class ElxaMailSystem {
         } catch (error) {
             console.error('❌ Failed to initialize conversation history:', error);
             this.conversationManager = null;
-        }
-    }
-
-    initializeLLMService() {
-        try {
-            if (typeof EmailLLMService === 'undefined') {
-                console.log('⚠️ EmailLLMService class not available, using fallback responses');
-                this.llmService = null;
-                return;
-            }
-            this.llmService = new EmailLLMService(this);
-            const status = this.llmService.getStatus();
-            console.log('✅ LLM service initialized:', status);
-        } catch (error) {
-            console.error('❌ Failed to initialize LLM service:', error);
-            this.llmService = null;
         }
     }
 
@@ -739,6 +725,7 @@ class ElxaMailSystem {
 
         this.loadSettings();
         this.saveUserSession();
+        ElxaMailReplies.schedule();
         this.showEmailInterface();
         this.showSuccess(`Welcome back, ${userData.displayName}!`);
 
@@ -1238,23 +1225,34 @@ class ElxaMailSystem {
 
         this.emails.sent.unshift(email);
 
-        // Add to conversation history
         const contact = this.contacts.find(c => c.email.toLowerCase() === to.toLowerCase());
-        if (contact && this.conversationManager) {
-            this.conversationManager.addMessage(contact.id, {
-                type: 'email', sender: 'user', content: body,
-                subject: subject, timestamp: email.date, platform: 'email'
+        if (contact?.autoReply) {
+            this.currentUser.pendingReplies ??= [];
+            this.currentUser.pendingReplies.push({
+                id: email.id, owner: ElxaMailStore.sessionKey(),
+                due: Date.now() + 30000 + Math.random() * 270000,
+                contact: { id: contact.id, name: contact.name, email: contact.email },
+                subject: email.subject, body: email.body, fallback: this.getOfflineReply(contact, email)
             });
         }
 
-        this.saveCurrentUser();
+        // Commit the sent letter and its promised reply together.
+        if (!this.saveCurrentUser()) {
+            this.emails.sent.shift();
+            if (contact?.autoReply) this.currentUser.pendingReplies.pop();
+            this.showError('Your letter could not be saved. Please try again.');
+            return;
+        }
+        if (contact) {
+            this.conversationManager?.addMessage(contact.id, {
+                type: 'email', sender: 'user', content: body,
+                subject: email.subject, timestamp: email.date, platform: 'email'
+            });
+            if (typeof elxaOS !== 'undefined') elxaOS.bondService?.recordMessage(contact.id);
+        }
+        if (contact?.autoReply) ElxaMailReplies.schedule();
         this.cancelCompose();
         this.showSuccess('Message sent successfully!');
-
-        // Schedule auto-reply from character
-        if (contact && contact.autoReply) {
-            this.scheduleAutoReply(contact, email);
-        }
 
         if (this.currentFolder === 'sent') this.updateEmailList();
     }
@@ -1281,63 +1279,11 @@ class ElxaMailSystem {
 
     // ===== AUTO-REPLY SYSTEM =====
 
-    async scheduleAutoReply(contact, originalEmail) {
-        const recipient = this.currentUser;
-        const delay = Math.random() * (5 * 60 * 1000 - 30 * 1000) + 30 * 1000;
-
-        const timerId = setTimeout(async () => {
-            try {
-                const response = await this.generateCharacterResponse(contact, originalEmail);
-                if (!response || this.currentUser !== recipient) return;
-
-                const replyEmail = {
-                    id: Date.now() + Math.random(),
-                    from: contact.email,
-                    fromName: contact.name,
-                    to: this.currentUser.email,
-                    subject: `Re: ${originalEmail.subject}`,
-                    body: response,
-                    date: new Date().toISOString(),
-                    read: false,
-                    isAutoReply: true
-                };
-
-                this.emails.inbox.unshift(replyEmail);
-
-                if (this.conversationManager) {
-                    this.conversationManager.addMessage(contact.id, {
-                        type: 'email', sender: 'character', content: response,
-                        subject: `Re: ${originalEmail.subject}`,
-                        timestamp: replyEmail.date, platform: 'email'
-                    });
-                }
-
-                this.saveCurrentUser();
-                if (this.currentFolder === 'inbox') this.updateEmailList();
-                this.showSuccess(`New message from ${contact.name}!`);
-            } catch (error) {
-                console.error('❌ Failed to generate auto-reply:', error);
-            }
-        }, delay);
-
-        this._trackTimer(timerId);
-    }
-
-    async generateCharacterResponse(contact, originalEmail) {
-        // Try LLM first
-        if (this.llmService && this.llmService.isAvailable()) {
-            try {
-                const llmResponse = await this.llmService.generateCharacterResponse(contact, originalEmail);
-                if (llmResponse) return llmResponse;
-            } catch (error) {
-                console.error('❌ LLM response failed, falling back to templates:', error);
-            }
-        }
-
+    getOfflineReply(contact, originalEmail) {
         // Fallback to world context
         if (this.conversationManager && this.conversationManager.worldContext) {
             const character = this.conversationManager.worldContext.keyCharacters[contact.id];
-            if (character) return this.generateContextualFallback(character, originalEmail);
+            if (character) return this.generateContextualFallback(contact.id, character, originalEmail);
         }
 
         // Legacy template fallback
@@ -1351,7 +1297,7 @@ class ElxaMailSystem {
             .replace('{contactTitle}', contact.title || '');
     }
 
-    generateContextualFallback(character, originalEmail) {
+    generateContextualFallback(characterId, character, originalEmail) {
         const responses = {
             'mr_snake_e': `Thank you for your email regarding "${originalEmail.subject}". I'll review this matter and respond accordingly.\n\nBest regards,\n${character.fullName}\nCEO, ElxaCorp\n\n"Innovation drives everything we do."`,
             'mrs_snake_e': `Dear, what a lovely message! I'm so glad you wrote to me about "${originalEmail.subject}". I'll write back soon with a proper response.\n\nWith love and garden-fresh wishes,\n${character.fullName}`,
@@ -1360,7 +1306,7 @@ class ElxaMailSystem {
             'pushing_cat': `*suspicious cat noises*\n\nmeow meow i got your message about "${originalEmail.subject}" but im busy being sus in my lair right now\n\n-${character.fullName} (definitely not plotting anything)`
         };
 
-        return responses[character.id] || `Thank you for your message about "${originalEmail.subject}". I will respond soon.\n\nBest regards,\n${character.fullName}`;
+        return responses[characterId] || `Thank you for your message about "${originalEmail.subject}". I will respond soon.\n\nBest regards,\n${character.fullName}`;
     }
 
     // ===== SPAM SYSTEM =====
@@ -1654,15 +1600,7 @@ class ElxaMailSystem {
     // ===== STORAGE METHODS =====
 
     saveUser(userData) {
-        try {
-            const content = JSON.stringify(userData);
-            localStorage.setItem(`elxaOS-mail-user-${userData.username}`, content);
-            ElxaMailStore.notify('elxaOS-mail-user-' + userData.username);
-
-            ElxaMailStore.backupFile('mail-user-' + userData.username + '.json', content);
-        } catch (error) {
-            console.error('❌ Failed to save user data:', error);
-        }
+        return ElxaMailStore.saveUser(userData);
     }
 
     loadUser(username) {
@@ -1676,7 +1614,7 @@ class ElxaMailSystem {
     saveCurrentUser() {
         if (this.currentUser) {
             this.currentUser.folders = this.emails;
-            this.saveUser(this.currentUser);
+            return this.saveUser(this.currentUser);
         }
     }
 

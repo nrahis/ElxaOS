@@ -244,12 +244,20 @@ class BrowserProgram {
         }
     }
 
-    isElxaStoreUrl(url) {
-        return typeof url === 'string' && /^(?:https?:\/\/)?elxastore\.ex\/?$/i.test(url.trim());
+    openDesktopAppUrl(url) {
+        if (typeof url !== 'string') return false;
+        if (/^(?:https?:\/\/)?snake-e\.corp\.ex\/portal\/?(?:[?#].*)?$/i.test(url.trim())) {
+            elxaOS.launchProgram('employee-portal');
+            return true;
+        }
+        const match = /^(?:https?:\/\/)?(elxastore|sssteam)\.ex\/?(?:#product=([\w-]+))?$/i.exec(url.trim());
+        if (!match) return false;
+        elxaOS.launchProgram(match[1].toLowerCase(), match[2]);
+        return true;
     }
 
     async launch(startUrl) {
-        if (this.isElxaStoreUrl(startUrl)) return elxaOS.launchProgram('elxastore');
+        if (this.openDesktopAppUrl(startUrl)) return;
         await this.syncXeocities();
         if (this.windowId && this.windowManager.windows.has(this.windowId)) {
             this.windowManager.showWindow(this.windowId);
@@ -435,7 +443,7 @@ class BrowserProgram {
     }
 
     navigate(input) {
-        if (this.isElxaStoreUrl(input)) return elxaOS.launchProgram('elxastore');
+        if (this.openDesktopAppUrl(input)) return;
         if (!input.trim()) {
             this.loadPage('snoogle.ex');
             return;
@@ -458,7 +466,7 @@ class BrowserProgram {
     }
 
     async loadPage(url, options) {
-        if (this.isElxaStoreUrl(url)) return elxaOS.launchProgram('elxastore');
+        if (this.openDesktopAppUrl(url)) return;
         const page = this.getWindowElement()?.querySelector('#browserPage');
         if (!page) return;
         if (page.snoogleVisit?.historyItem) {

@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="portal-styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
     <title>ElxaCorp Employee Portal</title>
 </head>
 <body>
@@ -29,7 +32,7 @@
             </form>
             <div class="login-help">
                 <details id="employeeLoginHint" class="elxa-login-hint" hidden><summary>Give a hint</summary><div class="hint-answer"></div></details>
-                IT Support: <em><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="b0d9c4f0d5dcc8d1d3dfc2c09ed5c8">[email&#160;protected]</a></em> &bull; (555) SNAKE-IT
+                IT Support: <em>it@elxacorp.ex</em> &bull; (555) SNAKE-IT
             </div>
         </div>
     </div>
@@ -572,6 +575,14 @@
         </div>
     </div>
 
+    <script>
+        if (window.parent !== window) {
+            for (const name of ['elxaOS', 'ElxaLoginHints', 'elxaLLM', 'bankSystem']) {
+                Object.defineProperty(window, name, { get: () => parent[name] });
+            }
+            document.addEventListener('pointerdown', () => elxaOS.windowManager.focusWindow('employee-portal'), true);
+        }
+    </script>
     <script src="ticket-data.js"></script>
     <script src="workstations.js"></script>
     <script src="shift-security.js"></script>

@@ -15,14 +15,14 @@ class VirusLabProgram {
         this._matrixInterval = null;
         this._previewMessageInterval = null;
 
-        // EventBus handler ref for cleanup
-        this._onVirusCreate = (data) => this.createCustomVirus(data);
-        this.eventBus.on('viruslab.create', this._onVirusCreate);
-
         this.loadSavedViruses();
     }
 
     launch() {
+        if (this.currentWindowId) {
+            this.windowManager.focusWindow(this.currentWindowId);
+            return this.currentWindowId;
+        }
         const windowId = `viruslab-${Date.now()}`;
         this.currentWindowId = windowId;
 
@@ -41,11 +41,9 @@ class VirusLabProgram {
         };
         this.eventBus.on('window.closed', this._onWindowClosed);
 
-        setTimeout(() => {
-            this.setupWindowEventHandlers(windowId);
-            this.populateImageList(windowId);
-            this.populateSavedViruses(windowId);
-        }, 100);
+        this.setupWindowEventHandlers(windowId);
+        this.populateImageList(windowId);
+        this.populateSavedViruses(windowId);
 
         return windowId;
     }
@@ -65,7 +63,7 @@ class VirusLabProgram {
         }
 
         // Remove any test effects / attack sequences from document.body
-        document.querySelectorAll('.vlab-test-virus-effect').forEach(el => el.remove());
+        this.clearTest();
         document.querySelectorAll('.vlab-attack-sequence').forEach(el => el.remove());
 
         // Remove EventBus listeners
@@ -160,7 +158,7 @@ class VirusLabProgram {
                                             <div class="vlab-type-name">Image Bomber</div>
                                             <div class="vlab-type-desc">Shows funny pictures</div>
                                         </div>
-                                        <div class="vlab-type-option" data-type="popup">
+                                        <div class="vlab-type-option selected" data-type="popup">
                                             <div class="vlab-type-icon">${ElxaIcons.renderAction('alert-decagram')}</div>
                                             <div class="vlab-type-name">Popup Storm</div>
                                             <div class="vlab-type-desc">Lots of silly popups</div>
@@ -190,7 +188,7 @@ class VirusLabProgram {
                                 <div class="vlab-form-group">
                                     <label>${ElxaIcons.renderAction('personalize')} Virus Colors:</label>
                                     <div class="vlab-color-picker-grid">
-                                        <div class="vlab-color-option" data-color="#ff0000" style="background:#ff0000"></div>
+                                        <div class="vlab-color-option selected" data-color="#ff0000" style="background:#ff0000"></div>
                                         <div class="vlab-color-option" data-color="#00ff00" style="background:#00ff00"></div>
                                         <div class="vlab-color-option" data-color="#0000ff" style="background:#0000ff"></div>
                                         <div class="vlab-color-option" data-color="#ffff00" style="background:#ffff00"></div>
@@ -202,7 +200,7 @@ class VirusLabProgram {
                                 </div>
 
                                 <!-- Custom Messages (for popup/message types) -->
-                                <div class="vlab-custom-messages" id="custom-messages-${windowId}" style="display:none;">
+                                <div class="vlab-custom-messages" id="custom-messages-${windowId}">
                                     <label>${ElxaIcons.renderAction('message-flash')} Custom Messages:</label>
                                     <div class="vlab-message-inputs" id="message-inputs-${windowId}">
                                         <input type="text" placeholder="Message 1" maxlength="50">
@@ -243,7 +241,7 @@ class VirusLabProgram {
                             <div class="vlab-test-chamber">
                                 <div class="vlab-chamber-display" id="test-display-${windowId}">
                                     <div class="vlab-chamber-icon">${ElxaIcons.renderAction('test-tube')}</div>
-                                    <div class="vlab-chamber-text">Select a virus to test!</div>
+                                    <div class="vlab-chamber-text">Preview the effect here or send a copy to ElxaGuard.</div>
                                 </div>
                                 <div class="vlab-test-controls">
                                     <select id="test-virus-select-${windowId}">
@@ -251,6 +249,9 @@ class VirusLabProgram {
                                     </select>
                                     <button class="vlab-test-btn" id="test-virus-${windowId}">
                                         ${ElxaIcons.renderAction('rocket')} TEST VIRUS
+                                    </button>
+                                    <button class="vlab-test-btn" id="scan-sample-${windowId}">
+                                        ${ElxaIcons.renderAction('shield')} Scan in ElxaGuard
                                     </button>
                                     <button class="vlab-stop-test-btn" id="stop-test-${windowId}">
                                         ${ElxaIcons.renderAction('stop')} STOP TEST
@@ -315,7 +316,7 @@ class VirusLabProgram {
                 <div class="vlab-footer">
                     <div class="vlab-footer-text">
                         <span>${ElxaIcons.renderAction('fire')} Elite Hacker Status: ACTIVE</span>
-                        <span>${ElxaIcons.renderAction('skull')} Viruses Created: <span id="virus-count-${windowId}">0</span></span>
+                        <span>${ElxaIcons.renderAction('skull')} Viruses Created: <span id="virus-count-${windowId}">${this.savedViruses.size}</span></span>
                         <span>${ElxaIcons.renderAction('target')} Successful Attacks: <span id="attack-count-${windowId}">0</span></span>
                     </div>
                 </div>
@@ -385,8 +386,12 @@ class VirusLabProgram {
             const deleteCardBtn = e.target.closest('.vlab-delete-card-btn');
             if (deleteCardBtn) {
                 const virusId = deleteCardBtn.dataset.virusId;
+                const previous = this.savedViruses.get(virusId);
                 this.savedViruses.delete(virusId);
-                this.saveVirusesToStorage();
+                if (!this.saveVirusesToStorage()) {
+                    this.savedViruses.set(virusId, previous);
+                    return;
+                }
                 this.populateSavedViruses(windowId);
                 this.updateVirusCount(windowId);
                 this.eventBus.emit('viruslab.virus.deleted', { virusId });
@@ -405,6 +410,10 @@ class VirusLabProgram {
                 this.previewVirus(windowId);
             } else if (id === `test-virus-${windowId}`) {
                 this.testVirus(windowId);
+            } else if (id === `scan-sample-${windowId}`) {
+                const virusId = container.querySelector(`#test-virus-select-${windowId}`).value;
+                if (this.savedViruses.has(virusId)) this.eventBus.emit('viruslab.scan.sample', { virusId });
+                else ElxaUI.showMessage('Select a saved virus to scan.', 'info');
             } else if (id === `stop-test-${windowId}`) {
                 this.stopTest(windowId);
             } else if (id === `launch-attack-${windowId}`) {
@@ -468,6 +477,7 @@ class VirusLabProgram {
             this.updateTestVirusList(windowId);
         } else if (tabName === 'send') {
             this.updateAttackVirusList(windowId);
+            this.updateAttackPreview(windowId);
         } else if (tabName === 'gallery') {
             this.populateSavedViruses(windowId);
         }
@@ -591,12 +601,16 @@ class VirusLabProgram {
         virusData.created = new Date();
 
         this.savedViruses.set(virusId, virusData);
-        this.saveVirusesToStorage();
+        if (!this.saveVirusesToStorage()) {
+            this.savedViruses.delete(virusId);
+            return;
+        }
         this.updateVirusCount(windowId);
         this.eventBus.emit('viruslab.virus.saved', { virusId, virusData });
 
         ElxaUI.showMessage(`Virus "${virusData.name}" created successfully!`, 'success');
         this.switchTab('test', windowId);
+        container.querySelector(`#test-virus-select-${windowId}`).value = virusId;
     }
 
     collectVirusData(container, windowId) {
@@ -649,16 +663,16 @@ class VirusLabProgram {
             <div class="vlab-virus-card" style="border-color: ${virusData.color};">
                 <div class="vlab-virus-header" style="background: ${virusData.color};">
                     <div class="vlab-virus-icon">${this.getVirusIcon(virusData.type)}</div>
-                    <div class="vlab-virus-title">${virusData.name}</div>
+                    <div class="vlab-virus-title">${ElxaUI.escapeText(virusData.name)}</div>
                 </div>
                 <div class="vlab-virus-info">
                     <div class="vlab-info-row">
                         <span class="label">Author:</span>
-                        <span class="value">${virusData.author}</span>
+                        <span class="value">${ElxaUI.escapeText(virusData.author)}</span>
                     </div>
                     <div class="vlab-info-row">
                         <span class="label">Target:</span>
-                        <span class="value">${virusData.target || 'No target selected'}</span>
+                        <span class="value">${ElxaUI.escapeText(virusData.target || 'No target selected')}</span>
                     </div>
                     <div class="vlab-info-row">
                         <span class="label">Danger:</span>
@@ -678,7 +692,7 @@ class VirusLabProgram {
                         <span class="label">Messages:</span>
                         <span class="value">${virusData.customMessages.length} custom</span>
                     </div>` : ''}
-                    <div class="vlab-virus-description">${virusData.description}</div>
+                    <div class="vlab-virus-description">${ElxaUI.escapeText(virusData.description)}</div>
                 </div>
             </div>
         `;
@@ -704,11 +718,13 @@ class VirusLabProgram {
     }
 
     createTestEffect(virusData) {
-        document.querySelectorAll('.vlab-test-virus-effect').forEach(el => el.remove());
+        this.clearTest();
 
         const effect = document.createElement('div');
         effect.className = 'vlab-test-virus-effect';
 
+        this._testEffect = effect;
+        document.body.appendChild(effect);
         switch (virusData.type) {
             case 'image':  this.createImageEffect(effect, virusData); break;
             case 'popup':  this.createPopupEffect(effect, virusData); break;
@@ -716,37 +732,31 @@ class VirusLabProgram {
             case 'screen': this.createScreenEffect(effect, virusData); break;
         }
 
-        document.body.appendChild(effect);
-
-        setTimeout(() => {
-            if (effect.parentNode) effect.remove();
-        }, 15000);
+        this._testTimeout = setTimeout(() => this.clearTest(), 15000);
     }
 
     createImageEffect(effect, virusData) {
-        if (!virusData.images || virusData.images.length === 0) {
-            virusData.images = ['hack1.png'];
-        }
+        const images = virusData.images?.length ? virusData.images : ['hack1.png'];
 
         let imageCount = 0;
-        const maxImages = Math.min(virusData.images.length * 2, 6);
+        const maxImages = Math.min(images.length * 2, 6);
 
         const showRandomImage = () => {
-            if (imageCount >= maxImages) return;
+            if (!effect.isConnected || imageCount >= maxImages) return;
 
-            const randomImage = virusData.images[Math.floor(Math.random() * virusData.images.length)];
+            const randomImage = images[Math.floor(Math.random() * images.length)];
             const imageElement = document.createElement('div');
             imageElement.className = 'vlab-test-image-popup';
             imageElement.innerHTML = `
                 <div class="vlab-test-image-overlay" style="border-color: ${virusData.color};">
                     <div class="vlab-test-image-content">
-                        <img src="assets/hack/${randomImage}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <img src="assets/hack/${ElxaUI.escapeText(randomImage)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
                         <div class="vlab-image-fallback" style="display:none;">
                             <div class="vlab-fallback-icon">${this.getVirusIcon(virusData.type)}</div>
-                            <div class="vlab-fallback-text">${virusData.name}</div>
+                            <div class="vlab-fallback-text">${ElxaUI.escapeText(virusData.name)}</div>
                         </div>
                         <div class="vlab-test-label" style="background: ${virusData.color};">
-                            TEST: ${virusData.name} (${imageCount + 1}/${maxImages})
+                            TEST: ${ElxaUI.escapeText(virusData.name)} (${imageCount + 1}/${maxImages})
                         </div>
                         <button class="vlab-image-close-btn" style="background: ${virusData.color};">${ElxaIcons.renderAction('close')}</button>
                     </div>
@@ -790,19 +800,19 @@ class VirusLabProgram {
         const maxPopups = Math.min(messages.length * 2, 8);
 
         const showPopup = () => {
-            if (popupCount >= maxPopups) return;
+            if (!effect.isConnected || popupCount >= maxPopups) return;
 
             const popup = document.createElement('div');
             popup.className = 'vlab-test-popup';
             popup.innerHTML = `
                 <div class="vlab-popup-content" style="border-color: ${virusData.color};">
                     <div class="vlab-popup-header" style="background: ${virusData.color};">
-                        <span>${ElxaIcons.renderAction('skull')} ${virusData.name}</span>
+                        <span>${ElxaIcons.renderAction('skull')} ${ElxaUI.escapeText(virusData.name)}</span>
                         <button class="vlab-popup-close">${ElxaIcons.renderAction('close')}</button>
                     </div>
                     <div class="vlab-popup-body">
                         <div class="vlab-popup-icon">${this.getVirusIcon(virusData.type)}</div>
-                        <div class="vlab-popup-message">${messages[popupCount % messages.length]}</div>
+                        <div class="vlab-popup-message">${ElxaUI.escapeText(messages[popupCount % messages.length])}</div>
                         <div class="vlab-popup-test-label">${ElxaIcons.renderAction('test-tube')} TEST MODE (${popupCount + 1}/${maxPopups})</div>
                     </div>
                 </div>
@@ -854,13 +864,13 @@ class VirusLabProgram {
         };
         cycleMessages();
         // Store interval ref so it can be cleaned up
-        if (this._previewMessageInterval) clearInterval(this._previewMessageInterval);
-        this._previewMessageInterval = setInterval(() => {
+        if (this._testMessageInterval) clearInterval(this._testMessageInterval);
+        this._testMessageInterval = setInterval(() => {
             if (messageIndex < messages.length * 3) {
                 cycleMessages();
             } else {
-                clearInterval(this._previewMessageInterval);
-                this._previewMessageInterval = null;
+                clearInterval(this._testMessageInterval);
+                this._testMessageInterval = null;
             }
         }, 3000);
     }
@@ -870,10 +880,10 @@ class VirusLabProgram {
             <div class="vlab-test-screen-effect" style="background: linear-gradient(45deg, ${virusData.color}33, transparent);">
                 <div class="vlab-effect-content">
                     <div class="vlab-glitch-text" style="color: ${virusData.color};">
-                        ${virusData.name.toUpperCase()}
+                        ${ElxaUI.escapeText(virusData.name.toUpperCase())}
                     </div>
                     <div class="vlab-effect-subtitle">
-                        Created by ${virusData.author}
+                        Created by ${ElxaUI.escapeText(virusData.author)}
                     </div>
                     <div class="vlab-test-watermark">${ElxaIcons.renderAction('test-tube')} TEST MODE ${ElxaIcons.renderAction('test-tube')}</div>
                 </div>
@@ -885,12 +895,15 @@ class VirusLabProgram {
         }, 500);
     }
 
-    stopTest(windowId) {
-        document.querySelectorAll('.vlab-test-virus-effect').forEach(el => el.remove());
-        if (this._previewMessageInterval) {
-            clearInterval(this._previewMessageInterval);
-            this._previewMessageInterval = null;
-        }
+    clearTest() {
+        clearTimeout(this._testTimeout);
+        clearInterval(this._testMessageInterval);
+        this._testEffect?.remove();
+        this._testEffect = null;
+    }
+
+    stopTest() {
+        this.clearTest();
         ElxaUI.showMessage('Test stopped!', 'info');
     }
 
@@ -927,7 +940,7 @@ class VirusLabProgram {
                     <div class="vlab-terminal-content">
                         <div class="vlab-terminal-line">Initializing attack...</div>
                         <div class="vlab-terminal-line">Target: ${target}</div>
-                        <div class="vlab-terminal-line">Weapon: ${virusData.name}</div>
+                        <div class="vlab-terminal-line">Weapon: ${ElxaUI.escapeText(virusData.name)}</div>
                         <div class="vlab-terminal-line">Status: <span class="vlab-terminal-status">CONNECTING...</span></div>
                         <div class="vlab-progress-bar">
                             <div class="vlab-progress-fill"></div>
@@ -957,7 +970,7 @@ class VirusLabProgram {
 
         let step = 0;
         const progressAttack = () => {
-            if (step >= steps.length) return;
+            if (!attack.isConnected || step >= steps.length) return;
 
             statusText.textContent = steps[step];
             progressFill.style.width = ((step + 1) / steps.length * 100) + '%';
@@ -973,6 +986,7 @@ class VirusLabProgram {
                 setTimeout(progressAttack, 1500);
             } else {
                 setTimeout(() => {
+                    if (!attack.isConnected) return;
                     const successLine = document.createElement('div');
                     successLine.className = 'vlab-terminal-line success';
                     successLine.textContent = `${target} has been successfully pranked with ${virusData.name}!`;
@@ -1027,6 +1041,8 @@ class VirusLabProgram {
         const preview = container?.querySelector(`#attack-preview-${windowId}`);
 
         if (!preview) return;
+        clearInterval(this._previewMessageInterval);
+        this._previewMessageInterval = null;
 
         if (selectedTarget && virusSelect?.value) {
             const target = selectedTarget.dataset.target;
@@ -1059,7 +1075,7 @@ class VirusLabProgram {
                             </div>
                             <div class="vlab-detail-row">
                                 <span>Attack Vector:</span>
-                                <span>${virusData.name}</span>
+                                <span>${ElxaUI.escapeText(virusData.name)}</span>
                             </div>
                             <div class="vlab-detail-row">
                                 <span>Predicted Damage:</span>
@@ -1070,15 +1086,13 @@ class VirusLabProgram {
                                 <span class="vlab-success-rate">98.7%</span>
                             </div>
                             <div class="vlab-preview-message">
-                                ${ElxaIcons.renderAction('broadcast')} Ready to deploy "${virusData.description}"
+                                ${ElxaIcons.renderAction('broadcast')} Ready to deploy "${ElxaUI.escapeText(virusData.description)}"
                             </div>
                         </div>
                     </div>
                 `;
 
-                setTimeout(() => {
-                    this.startAttackPreviewEffect(virusData, windowId);
-                }, 500);
+                this.startAttackPreviewEffect(virusData, windowId);
             }
         } else {
             preview.innerHTML = '<div class="vlab-preview-placeholder">Select target and virus to preview attack!</div>';
@@ -1101,10 +1115,10 @@ class VirusLabProgram {
         const image = virusData.images[0] || 'hack1.png';
         container.innerHTML = `
             <div class="vlab-mini-image-popup" style="border-color: ${virusData.color};">
-                <img src="assets/hack/${image}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                <img src="assets/hack/${ElxaUI.escapeText(image)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
                 <div class="vlab-mini-fallback" style="display:none; color: ${virusData.color};">${ElxaIcons.renderAction('image-multiple')}</div>
                 <div class="vlab-mini-label" style="background: ${virusData.color};">
-                    ${virusData.name}
+                    ${ElxaUI.escapeText(virusData.name)}
                 </div>
             </div>
         `;
@@ -1123,7 +1137,7 @@ class VirusLabProgram {
                 </div>
                 <div class="vlab-mini-popup-body">
                     <div class="vlab-mini-popup-icon">${this.getVirusIcon(virusData.type)}</div>
-                    <div class="vlab-mini-popup-text">Popup Storm!</div>
+                    <div class="vlab-mini-popup-text">${ElxaUI.escapeText(virusData.customMessages[0] || 'Popup Storm!')}</div>
                 </div>
             </div>
         `;
@@ -1152,7 +1166,8 @@ class VirusLabProgram {
 
         const textEl = container.querySelector('.vlab-mini-cycling-text');
         let messageIndex = 0;
-        const messages = ['Spam Mode ON!', 'Message Flood!', 'Prank Activated!'];
+        const messages = virusData.customMessages.length ? virusData.customMessages : ['Spam Mode ON!', 'Message Flood!', 'Prank Activated!'];
+        textEl.textContent = messages[messageIndex++];
 
         // Store interval for cleanup
         if (this._previewMessageInterval) clearInterval(this._previewMessageInterval);
@@ -1167,7 +1182,7 @@ class VirusLabProgram {
     showPreviewScreenEffect(container, virusData) {
         container.innerHTML = `
             <div class="vlab-mini-screen-effect" style="color: ${virusData.color};">
-                <div class="vlab-mini-glitch-text">${virusData.name.toUpperCase()}</div>
+                <div class="vlab-mini-glitch-text">${ElxaUI.escapeText(virusData.name.toUpperCase())}</div>
                 <div class="vlab-mini-effect-lines">
                     <div class="vlab-effect-line"></div>
                     <div class="vlab-effect-line"></div>
@@ -1201,30 +1216,30 @@ class VirusLabProgram {
         }
 
         gallery.innerHTML = Array.from(this.savedViruses.entries()).map(([id, virus]) => `
-            <div class="vlab-virus-gallery-card" data-virus-id="${id}">
+            <div class="vlab-virus-gallery-card" data-virus-id="${ElxaUI.escapeText(id)}">
                 <div class="vlab-card-header" style="background: ${virus.color};">
                     <div class="vlab-card-icon">${this.getVirusIcon(virus.type)}</div>
-                    <div class="vlab-card-title">${virus.name}</div>
+                    <div class="vlab-card-title">${ElxaUI.escapeText(virus.name)}</div>
                 </div>
                 <div class="vlab-card-body">
                     <div class="vlab-card-info">
                         <div class="vlab-info-item">
                             <span class="label">Author:</span>
-                            <span class="value">${virus.author}</span>
+                            <span class="value">${ElxaUI.escapeText(virus.author)}</span>
                         </div>
                         <div class="vlab-info-item">
                             <span class="label">Target:</span>
-                            <span class="value">${virus.target || 'Anyone'}</span>
+                            <span class="value">${ElxaUI.escapeText(virus.target || 'Anyone')}</span>
                         </div>
                         <div class="vlab-info-item">
                             <span class="label">Type:</span>
                             <span class="value">${this.getTypeText(virus.type)}</span>
                         </div>
-                        <div class="vlab-card-description">${virus.description}</div>
+                        <div class="vlab-card-description">${ElxaUI.escapeText(virus.description)}</div>
                     </div>
                     <div class="vlab-card-actions">
-                        <button class="vlab-test-card-btn" data-virus-id="${id}">${ElxaIcons.renderAction('test-tube')} Test</button>
-                        <button class="vlab-delete-card-btn" data-virus-id="${id}">${ElxaIcons.renderAction('delete')} Delete</button>
+                        <button class="vlab-test-card-btn" data-virus-id="${ElxaUI.escapeText(id)}">${ElxaIcons.renderAction('test-tube')} Test</button>
+                        <button class="vlab-delete-card-btn" data-virus-id="${ElxaUI.escapeText(id)}">${ElxaIcons.renderAction('delete')} Delete</button>
                     </div>
                 </div>
             </div>
@@ -1242,9 +1257,12 @@ class VirusLabProgram {
         if (!matrix) return;
 
         const chars = '01ハッカー';
+        matrix.textContent = '0101ハッカー1010';
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
         if (this._matrixInterval) clearInterval(this._matrixInterval);
         this._matrixInterval = setInterval(() => {
+            if (document.hidden || this.windowManager.windows.get(windowId)?.minimized) return;
             let matrixText = '';
             for (let i = 0; i < 20; i++) {
                 matrixText += chars[Math.floor(Math.random() * chars.length)];
@@ -1319,17 +1337,16 @@ class VirusLabProgram {
         try {
             const virusArray = Array.from(this.savedViruses.entries());
             localStorage.setItem('viruslab-saved-viruses', JSON.stringify(virusArray));
+            return true;
         } catch (error) {
-            console.error('💾 Failed to save viruses:', error);
+            ElxaUI.showMessage('Virus Lab could not save the change to browser storage.', 'error');
+            return false;
         }
     }
 
     loadSavedViruses() {
         try {
-            const saved = localStorage.getItem('viruslab-saved-viruses');
-            if (saved) {
-                this.savedViruses = new Map(JSON.parse(saved));
-            }
+            this.savedViruses = VirusSystem.readLabLibrary();
         } catch (error) {
             console.error('💾 Failed to load saved viruses:', error);
         }

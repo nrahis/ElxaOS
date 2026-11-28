@@ -9,14 +9,25 @@ class AntivirusProgram {
         this.currentWindowId = null;
         this.isScanning = false;
         this.scanResults = null;
-        this.realTimeProtection = true;
 
         // Store EventBus handler refs for cleanup
-        this._onVirusDetected = (data) => this.showVirusAlert(data);
+        this._onVirusDetected = (data) => {
+            this.updateSystemStatus();
+            this.showVirusAlert(data);
+        };
         this._onScanProgress = (data) => this.updateScanProgress(data);
         this._onScanComplete = (data) => this.handleScanComplete(data);
         this._onVirusQuarantined = (data) => this.handleVirusQuarantined(data);
 
+        this.eventBus.on('viruslab.scan.sample', ({ virusId }) => {
+            const windowId = this.launch();
+            if (this.isScanning) {
+                this.switchTab('scan', windowId);
+                ElxaUI.showMessage('Finish or cancel the current scan first.', 'info');
+                return;
+            }
+            this.startScan(windowId, 'sample', 'custom-' + virusId);
+        });
         this.eventBus.on('virus.detected', this._onVirusDetected);
         this.eventBus.on('antivirus.scan.progress', this._onScanProgress);
         this.eventBus.on('antivirus.scan.complete', this._onScanComplete);
@@ -24,6 +35,10 @@ class AntivirusProgram {
     }
 
     launch() {
+        if (this.currentWindowId) {
+            this.windowManager.focusWindow(this.currentWindowId);
+            return this.currentWindowId;
+        }
         const windowId = `antivirus-${Date.now()}`;
         this.currentWindowId = windowId;
 
@@ -46,11 +61,9 @@ class AntivirusProgram {
         this._onDefinitionsChanged = () => this.populateVirusSelection(windowId);
         this.eventBus.on('virus.definitions.changed', this._onDefinitionsChanged);
 
-        setTimeout(() => {
-            this.setupWindowEventHandlers(windowId);
-            this.updateSystemStatus();
-            this.populateVirusSelection(windowId);
-        }, 100);
+        this.setupWindowEventHandlers(windowId);
+        this.updateSystemStatus();
+        this.populateVirusSelection(windowId);
 
         return windowId;
     }
@@ -59,6 +72,7 @@ class AntivirusProgram {
     // CLEANUP
     // =================================
     destroy(windowId) {
+        if (this.isScanning) this.cancelScan(windowId);
         // Remove body-appended alert/restart popups
         document.querySelectorAll('.virus-alert').forEach(el => el.remove());
         document.querySelectorAll('.restart-recommendation').forEach(el => el.remove());
@@ -183,7 +197,7 @@ class AntivirusProgram {
                                             <div class="scan-icon">${ElxaIcons.renderAction('flash')}</div>
                                             <div class="scan-info">
                                                 <div class="scan-title">Quick Scan</div>
-                                                <div class="scan-desc">Scan common threat locations (~2 min)</div>
+                                                <div class="scan-desc">Check running threats on the desktop</div>
                                             </div>
                                         </button>
                                     </div>
@@ -192,7 +206,7 @@ class AntivirusProgram {
                                             <div class="scan-icon">${ElxaIcons.renderAction('magnify')}</div>
                                             <div class="scan-info">
                                                 <div class="scan-title">Full System Scan</div>
-                                                <div class="scan-desc">Complete system analysis (~15 min)</div>
+                                                <div class="scan-desc">Check every known threat signature</div>
                                             </div>
                                         </button>
                                     </div>
@@ -200,8 +214,8 @@ class AntivirusProgram {
                                         <button class="scan-btn" id="custom-scan-${windowId}">
                                             <div class="scan-icon">${ElxaIcons.renderAction('settings')}</div>
                                             <div class="scan-info">
-                                                <div class="scan-title">Custom Scan</div>
-                                                <div class="scan-desc">Select specific locations</div>
+                                                <div class="scan-title">Virus Lab Scan</div>
+                                                <div class="scan-desc">Look for active Virus Lab creations</div>
                                             </div>
                                         </button>
                                     </div>
@@ -218,7 +232,7 @@ class AntivirusProgram {
                                         <div class="progress-text" id="progress-text-${windowId}">Initializing scan...</div>
                                         <div class="progress-stats">
                                             <span id="scanned-files-${windowId}">0</span> /
-                                            <span id="total-files-${windowId}">0</span> files scanned
+                                            <span id="total-files-${windowId}">0</span> signatures checked
                                         </div>
                                         <div class="current-file" id="current-file-${windowId}">Preparing...</div>
                                     </div>
@@ -243,7 +257,7 @@ class AntivirusProgram {
                                 <div class="empty-quarantine">
                                     <div class="empty-icon">${ElxaIcons.renderAction('check-circle')}</div>
                                     <div class="empty-message">No threats in quarantine</div>
-                                    <div class="empty-desc">Your system is clean!</div>
+                                    <div class="empty-desc">Quarantined threats and practice samples appear here.</div>
                                 </div>
                             </div>
                         </div>
@@ -269,19 +283,9 @@ class AntivirusProgram {
                                 </div>
 
                                 <div class="setting-group">
-                                    <h4>Scan Schedule</h4>
-                                    <div class="setting-item">
-                                        <select id="scan-schedule-${windowId}" class="scan-schedule-select">
-                                            <option value="daily">Daily</option>
-                                            <option value="weekly" selected>Weekly</option>
-                                            <option value="monthly">Monthly</option>
-                                            <option value="manual">Manual only</option>
-                                        </select>
-                                        <div class="setting-info">
-                                            <div class="setting-title">Automatic Scan Frequency</div>
-                                            <div class="setting-desc">How often to run full system scans</div>
-                                        </div>
-                                    </div>
+                                    <h4>Virus Lab</h4>
+                                    <p class="setting-desc">Design a sample and send a copy here for a practice scan.</p>
+                                    <button class="quick-scan-btn" id="open-lab-${windowId}">Open Virus Lab</button>
                                 </div>
 
                                 <div class="setting-group">
@@ -321,7 +325,6 @@ class AntivirusProgram {
                 <div class="antivirus-footer">
                     <div class="footer-info">
                         <span>ElxaGuard Pro - Advanced Threat Protection</span>
-                        <span>Last Update: ${new Date().toLocaleDateString()}</span>
                     </div>
                 </div>
             </div>
@@ -348,13 +351,29 @@ class AntivirusProgram {
 
             const id = button.id;
 
+            if (id === `open-lab-${windowId}`) {
+                this.eventBus.emit('program.launch', { program: 'viruslab' });
+                return;
+            }
+            if (button.classList.contains('av-quarantine-sample')) {
+                const sample = this.scanResults?.sample;
+                if (sample) {
+                    elxaOS.virusSystem.quarantineSample(sample);
+                    this.updateSystemStatus();
+                    this.switchTab('quarantine', windowId);
+                    button.disabled = true;
+                    button.textContent = 'Sample quarantined';
+                }
+                return;
+            }
+
             // Scan buttons
             if (id === `quick-scan-${windowId}` || id === `quick-scan-full-${windowId}`) {
                 this.startScan(windowId, 'quick');
             } else if (id === `full-scan-${windowId}`) {
                 this.startScan(windowId, 'full');
             } else if (id === `custom-scan-${windowId}`) {
-                this.startScan(windowId, 'custom');
+                this.startScan(windowId, 'lab');
             } else if (id === `cancel-scan-${windowId}`) {
                 this.cancelScan(windowId);
             }
@@ -378,8 +397,6 @@ class AntivirusProgram {
                 const virusId = button.dataset.virusId;
                 if (virusId) {
                     this.quarantineThreat(virusId);
-                    button.innerHTML = `${ElxaIcons.renderAction('check')} Quarantined`;
-                    button.disabled = true;
                 }
             }
             // Scan results — quarantine all
@@ -395,8 +412,9 @@ class AntivirusProgram {
             }
             // Quarantine — delete button
             else if (button.classList.contains('av-quarantine-delete-btn')) {
-                const item = button.closest('.quarantine-item');
-                if (item) item.remove();
+                elxaOS.virusSystem.quarantine.delete(button.dataset.virusId);
+                this.updateQuarantineList(windowId);
+                this.updateSystemStatus();
             }
         });
 
@@ -442,15 +460,15 @@ class AntivirusProgram {
     // =================================
     // SCANNING
     // =================================
-    startScan(windowId, scanType) {
+    startScan(windowId, scanType, sampleId) {
         if (this.isScanning) return;
 
-        this.isScanning = true;
         this.switchTab('scan', windowId);
 
         const container = document.querySelector(`.antivirus-container[data-window-id="${windowId}"]`);
         if (!container) return;
 
+        this.isScanning = true;
         const scanOptions = container.querySelector(`#scan-options-${windowId}`);
         const scanProgress = container.querySelector(`#scan-progress-${windowId}`);
         const scanResults = container.querySelector(`#scan-results-${windowId}`);
@@ -470,32 +488,16 @@ class AntivirusProgram {
         safeSet(`#total-files-${windowId}`, 'textContent', '0');
         safeSet(`#current-file-${windowId}`, 'textContent', 'Initializing...');
 
-        if (elxaOS.virusSystem) {
-            this.eventBus.emit('antivirus.scan');
-        } else {
-            this.isScanning = false;
-            setTimeout(() => {
-                this.handleScanComplete({
-                    totalFiles: 1234,
-                    scannedFiles: 1234,
-                    threatsFound: [],
-                    scanTime: 5
-                });
-            }, 2000);
-        }
+        this.eventBus.emit('antivirus.scan', { type: scanType, sampleId });
     }
 
     cancelScan(windowId) {
+        this.eventBus.emit('antivirus.scan.cancel');
         this.isScanning = false;
-
         const container = document.querySelector(`.antivirus-container[data-window-id="${windowId}"]`);
         if (!container) return;
-
-        const scanOptions = container.querySelector(`#scan-options-${windowId}`);
-        const scanProgress = container.querySelector(`#scan-progress-${windowId}`);
-
-        if (scanOptions) scanOptions.style.display = 'block';
-        if (scanProgress) scanProgress.style.display = 'none';
+        container.querySelector(`#scan-options-${windowId}`).style.display = 'block';
+        container.querySelector(`#scan-progress-${windowId}`).style.display = 'none';
     }
 
     updateScanProgress(data) {
@@ -512,9 +514,9 @@ class AntivirusProgram {
         const wid = this.currentWindowId;
         safeSet(`#scan-progress-fill-${wid}`, 'style', `width: ${data.progress}%`);
         safeSet(`#progress-text-${wid}`, 'textContent', `Scanning... ${Math.round(data.progress)}%`);
-        safeSet(`#scanned-files-${wid}`, 'textContent', data.scannedFiles.toLocaleString());
-        safeSet(`#total-files-${wid}`, 'textContent', data.totalFiles.toLocaleString());
-        safeSet(`#current-file-${wid}`, 'textContent', data.currentFile);
+        safeSet(`#scanned-files-${wid}`, 'textContent', data.checked.toLocaleString());
+        safeSet(`#total-files-${wid}`, 'textContent', data.total.toLocaleString());
+        safeSet(`#current-file-${wid}`, 'textContent', data.currentSignature);
     }
 
     handleScanComplete(data) {
@@ -541,6 +543,20 @@ class AntivirusProgram {
     }
 
     generateScanResultsHTML(data) {
+        if (data.type === 'sample') {
+            const sample = data.sample;
+            if (!sample) return '<p>This sample is no longer in the Lab.</p><button class="new-scan-btn">New Scan</button>';
+            return `<div class="scan-complete clean">
+                <div class="result-header"><div class="result-icon">${ElxaIcons.renderAction('flask')}</div><h3>Practice scan complete</h3></div>
+                <div class="scan-summary">
+                    <h4>${ElxaUI.escapeText(sample.name)}</h4>
+                    <p>${ElxaUI.escapeText(sample.description)}</p>
+                    <p>Severity · ${ElxaUI.escapeText(sample.severity)}<br>Expected effect · ${ElxaUI.escapeText(sample.symptoms.join(', '))}</p>
+                    <p>ElxaGuard examined a copy. You can quarantine it and keep the original in My Viruses.</p>
+                </div>
+                <div class="scan-actions"><button class="av-quarantine-sample quarantine-all-btn">Quarantine practice copy</button>
+                <button class="new-scan-btn">New Scan</button></div></div>`;
+        }
         const threats = data.threatsFound || [];
         const scanTime = `${data.scanTime || 'Unknown'} seconds`;
 
@@ -554,8 +570,8 @@ class AntivirusProgram {
                     <div class="scan-summary">
                         <div class="summary-stats">
                             <div class="stat">
-                                <span class="stat-number">${(data.totalFiles || 0).toLocaleString()}</span>
-                                <span class="stat-label">Files Scanned</span>
+                                <span class="stat-number">${(data.checked || 0).toLocaleString()}</span>
+                                <span class="stat-label">Signatures Checked</span>
                             </div>
                             <div class="stat">
                                 <span class="stat-number">${scanTime}</span>
@@ -567,7 +583,7 @@ class AntivirusProgram {
                             </div>
                         </div>
                         <div class="clean-message">
-                            <p>Your system is clean and secure!</p>
+                            <p>No active threats found in this scan.</p>
                         </div>
                     </div>
                     <button class="new-scan-btn">Start New Scan</button>
@@ -576,15 +592,15 @@ class AntivirusProgram {
         }
 
         const threatsList = threats.map(threat => `
-            <div class="threat-item ${threat.severity}">
-                <div class="threat-icon"><span class="av-threat-dot av-sev-${threat.severity}"></span></div>
+            <div class="threat-item ${ElxaUI.escapeText(threat.severity)}">
+                <div class="threat-icon"><span class="av-threat-dot av-sev-${ElxaUI.escapeText(threat.severity)}"></span></div>
                 <div class="threat-info">
-                    <div class="threat-name">${threat.name}</div>
-                    <div class="threat-location">${threat.location}</div>
-                    <div class="threat-description">${threat.description}</div>
+                    <div class="threat-name">${ElxaUI.escapeText(threat.name)}</div>
+                    <div class="threat-location">${threat.custom ? 'Virus Lab creation' : 'Built-in signature'}</div>
+                    <div class="threat-description">${ElxaUI.escapeText(threat.description)}</div>
                 </div>
                 <div class="threat-actions">
-                    <button class="quarantine-threat-btn" data-virus-id="${threat.id}">
+                    <button class="quarantine-threat-btn" data-virus-id="${ElxaUI.escapeText(threat.id)}">
                         ${ElxaIcons.renderAction('lock')} Quarantine
                     </button>
                 </div>
@@ -600,8 +616,8 @@ class AntivirusProgram {
                 <div class="scan-summary">
                     <div class="summary-stats">
                         <div class="stat">
-                            <span class="stat-number">${(data.totalFiles || 0).toLocaleString()}</span>
-                            <span class="stat-label">Files Scanned</span>
+                            <span class="stat-number">${(data.checked || 0).toLocaleString()}</span>
+                            <span class="stat-label">Signatures Checked</span>
                         </div>
                         <div class="stat">
                             <span class="stat-number">${scanTime}</span>
@@ -637,6 +653,11 @@ class AntivirusProgram {
     }
 
     handleVirusQuarantined(data) {
+        const button = document.querySelector(`.antivirus-container .quarantine-threat-btn[data-virus-id="${CSS.escape(data.virusId)}"]`);
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Quarantined';
+        }
         if (data.offline) return; // The booted USB displays its own scan result.
         ElxaUI.showMessage(`Threat quarantined: ${data.virusName}`, 'success');
         this.updateSystemStatus();
@@ -665,7 +686,7 @@ class AntivirusProgram {
                 <div class="empty-quarantine">
                     <div class="empty-icon">${ElxaIcons.renderAction('check-circle')}</div>
                     <div class="empty-message">No threats in quarantine</div>
-                    <div class="empty-desc">Your system is clean!</div>
+                    <div class="empty-desc">Quarantined threats and practice samples appear here.</div>
                 </div>
             `;
             return;
@@ -677,14 +698,14 @@ class AntivirusProgram {
             </div>
             ${quarantinedThreats.map(threat => `
                 <div class="quarantine-item">
-                    <div class="quarantine-icon"><span class="av-threat-dot av-sev-${threat.definition.severity}"></span></div>
+                    <div class="quarantine-icon"><span class="av-threat-dot av-sev-${ElxaUI.escapeText(threat.definition.severity)}"></span></div>
                     <div class="quarantine-info">
-                        <div class="quarantine-name">${threat.definition.name}</div>
-                        <div class="quarantine-description">${threat.definition.description}</div>
-                        <div class="quarantine-date">Quarantined: ${new Date(threat.quarantinedAt).toLocaleString()}</div>
+                        <div class="quarantine-name">${ElxaUI.escapeText(threat.definition.name)}</div>
+                        <div class="quarantine-description">${ElxaUI.escapeText(threat.definition.description)}</div>
+                        <div class="quarantine-date">${threat.sample ? 'Practice sample · ' : ''}Quarantined: ${new Date(threat.quarantinedAt).toLocaleString()}</div>
                     </div>
                     <div class="quarantine-actions">
-                        <button class="av-quarantine-delete-btn">
+                        <button class="av-quarantine-delete-btn" data-virus-id="${ElxaUI.escapeText(threat.id)}">
                             ${ElxaIcons.renderAction('delete')} Delete
                         </button>
                     </div>
@@ -711,12 +732,12 @@ class AntivirusProgram {
                         <div class="alert-icon">${ElxaIcons.renderAction('alert')}</div>
                         <div class="alert-message">
                             <h3>Threat Detected!</h3>
-                            <p><strong>${data.virusName}</strong> has been detected on your system.</p>
-                            <p>Severity: <span class="severity ${data.severity}">${data.severity.toUpperCase()}</span></p>
+                            <p><strong>${ElxaUI.escapeText(data.virusName)}</strong> has been detected on your system.</p>
+                            <p>Severity: <span class="severity ${ElxaUI.escapeText(data.severity)}">${ElxaUI.escapeText(data.severity.toUpperCase())}</span></p>
                         </div>
                     </div>
                     <div class="alert-actions">
-                        <button class="quarantine-now-btn" data-virus-id="${data.virusId}">
+                        <button class="quarantine-now-btn" data-virus-id="${ElxaUI.escapeText(data.virusId)}">
                             ${ElxaIcons.renderAction('lock')} Quarantine Now
                         </button>
                         <button class="scan-now-btn">
@@ -750,10 +771,9 @@ class AntivirusProgram {
                 alert.remove();
             } else if (btn.classList.contains('scan-now-btn')) {
                 alert.remove();
-                this.launch();
-                setTimeout(() => {
-                    this.startScan(this.currentWindowId, 'full');
-                }, 500);
+                const windowId = this.launch();
+                this.switchTab('scan', windowId);
+                this.startScan(windowId, 'full');
             }
         });
 
@@ -780,7 +800,7 @@ class AntivirusProgram {
                         <div class="restart-icon">${ElxaIcons.renderAction('shield')}</div>
                         <div class="restart-message">
                             <h3>Threat Successfully Quarantined!</h3>
-                            <p><strong>${virusName}</strong> has been removed from your system.</p>
+                            <p><strong>${ElxaUI.escapeText(virusName)}</strong> has been removed from your system.</p>
                             <p>Due to text modifications made by this virus, a system restart is recommended to fully restore normal operation.</p>
                         </div>
                     </div>
@@ -879,7 +899,7 @@ class AntivirusProgram {
         if (status.activeInfections > 0) {
             statusClass = 'av-status-danger';
             statusText = 'Threats Detected!';
-        } else if (!this.realTimeProtection) {
+        } else if (!elxaOS.virusSystem.realTimeProtectionEnabled) {
             statusClass = 'av-status-warning';
             statusText = 'Protection Disabled';
         }
@@ -909,7 +929,13 @@ class AntivirusProgram {
             el.textContent = status.quarantinedThreats;
         });
 
-        this.updateRealTimeProtectionUI(this.realTimeProtection);
+        safeUpdate(`#total-scans-${this.currentWindowId}`, el => { el.textContent = status.totalScans; });
+        safeUpdate('.scan-status', el => {
+            el.textContent = status.lastScanTime ? status.lastScanTime.toLocaleString() : 'Never scanned';
+        });
+        const enabled = elxaOS.virusSystem.realTimeProtectionEnabled;
+        safeUpdate(`#realtime-toggle-${this.currentWindowId}`, el => { el.checked = enabled; });
+        this.updateRealTimeProtectionUI(enabled);
     }
 
     getHealthClass(health) {
@@ -919,7 +945,6 @@ class AntivirusProgram {
     }
 
     toggleRealTimeProtection(enabled) {
-        this.realTimeProtection = enabled;
         this.eventBus.emit('antivirus.realtime.toggle', { enabled });
         this.updateSystemStatus();
 
@@ -982,15 +1007,15 @@ class AntivirusProgram {
     }
 
     renderVirusCheckbox(virusId, def, checked, windowId) {
-        const severityDot = `<span class="av-threat-dot av-sev-${def.severity}"></span>`;
+        const severityDot = `<span class="av-threat-dot av-sev-${ElxaUI.escapeText(def.severity)}"></span>`;
         const customBadge = def.custom ? '<span class="av-custom-badge">CUSTOM</span>' : '';
         return `
             <label class="av-virus-checkbox">
-                <input type="checkbox" data-virus-id="${virusId}" ${checked}>
+                <input type="checkbox" data-virus-id="${ElxaUI.escapeText(virusId)}" ${checked}>
                 <span class="av-virus-checkbox-info">
-                    <span class="av-virus-checkbox-name">${severityDot} ${def.name} ${customBadge}</span>
-                    <span class="av-virus-checkbox-desc">${def.description}</span>
-                    <span class="av-virus-checkbox-author">by ${def.author}</span>
+                    <span class="av-virus-checkbox-name">${severityDot} ${ElxaUI.escapeText(def.name)} ${customBadge}</span>
+                    <span class="av-virus-checkbox-desc">${ElxaUI.escapeText(def.description)}</span>
+                    <span class="av-virus-checkbox-author">by ${ElxaUI.escapeText(def.author)}</span>
                 </span>
             </label>
         `;

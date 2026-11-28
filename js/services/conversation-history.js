@@ -14,13 +14,14 @@ class ConversationHistoryManager {
         this.conversations = new Map(); // Character ID -> conversation data
         this._registry = null;
         this._connected = false;
+        this._summarizing = new WeakSet();
         this._savePending = false;
         this._saveTimer = null;
 
         this.settings = {
             enabled: true,
             crossPlatformHistory: true,
-            historyLength: 20, // messages before summarization
+            historyLength: 25, // recent messages included in replies
             autoSummarize: true,
             maxSummaryLength: 200,
             summarizationThreshold: 30
@@ -102,6 +103,7 @@ class ConversationHistoryManager {
 
         // Try registry state first
         const saved = await this._registry.getState('conversationHistory');
+        if (this._registry.getCurrentUsername() !== username) return;
         if (saved) {
             this.conversations = new Map(saved);
             console.log(`📚 Loaded ${this.conversations.size} conversations from registry`);
@@ -127,6 +129,8 @@ class ConversationHistoryManager {
             if (localData) {
                 const parsed = JSON.parse(localData);
                 this.conversations = new Map(parsed);
+                // An ownerless legacy backup cannot identify whose public exchanges these were.
+                for (const conversation of this.conversations.values()) delete conversation.publicExchanges;
                 console.log(`📚 Migrated ${this.conversations.size} conversations from localStorage`);
                 // Save to registry immediately so we don't migrate again
                 this._saveToRegistry();
@@ -156,12 +160,7 @@ class ConversationHistoryManager {
     // MESSAGE MANAGEMENT
     // =================================
 
-    addMessage(characterId, messageData) {
-        if (!this.settings.enabled || !this.settings.crossPlatformHistory) {
-            return;
-        }
-
-        // Ensure conversation exists
+    _conversationFor(characterId) {
         if (!this.conversations.has(characterId)) {
             this.conversations.set(characterId, {
                 characterId: characterId,
@@ -173,7 +172,11 @@ class ConversationHistoryManager {
             });
         }
 
-        const conversation = this.conversations.get(characterId);
+        return this.conversations.get(characterId);
+    }
+
+    addMessage(characterId, messageData) {
+        const conversation = this._conversationFor(characterId);
         conversation.recentHistory.push(this._standardizeMessage(messageData));
         conversation.totalMessages++;
         conversation.lastUpdated = new Date().toISOString();
@@ -200,75 +203,143 @@ class ConversationHistoryManager {
     // HISTORY RETRIEVAL
     // =================================
 
-    getConversationHistory(characterId, includeContext = true) {
-        if (!this.conversations.has(characterId)) {
-            return [];
-        }
-
+    getMessengerTranscript(characterId) {
         const conversation = this.conversations.get(characterId);
-
-        if (!includeContext) {
-            return conversation.recentHistory || [];
-        }
-
-        let contextualHistory = [];
-
-        if (conversation.summary && conversation.summary.trim()) {
-            contextualHistory.push({
-                type: 'summary',
-                sender: 'system',
-                content: `Previous conversation summary: ${conversation.summary}`,
-                timestamp: conversation.lastSummarized || conversation.lastUpdated,
-                platform: 'system'
-            });
-        }
-
-        contextualHistory = contextualHistory.concat(conversation.recentHistory || []);
-        return contextualHistory;
+        if (!conversation) return [];
+        const recent = conversation.recentHistory.filter(message => message.platform === 'messenger');
+        return (conversation.olderChat || []).concat(recent);
     }
 
-    // =================================
-    // SUMMARIZATION
-    // =================================
+    publicCharacterId(handle) {
+        const cast = { RemiMarway: 'remi', Snake_E_CEO: 'mr_snake_e', Mrs_Snake_E: 'mrs_snake_e',
+            Rita: 'rita', PushingCat: 'pushing_cat', ElxaCorp_HR: 'elxacorp_hr', ElxaCorp_IT: 'elxacorp_it' };
+        return Object.hasOwn(cast, handle) ? cast[handle] : 'public:' + handle;
+    }
 
+    recordPublicExchange(handle, platform, topic, userText, reply) {
+        if (!['DisssCord', 'Abbit'].includes(platform) || !userText || !reply) return;
+        const conversation = this._conversationFor(this.publicCharacterId(handle));
+        const exchange = { platform, topic: topic.slice(0, 100), userText: userText.slice(0, 350),
+            reply: reply.slice(0, 350), timestamp: new Date().toISOString() };
+        const exchanges = conversation.publicExchanges ||= {};
+        const recent = exchanges[platform] ||= [];
+        recent.push(exchange);
+        if (recent.length > 6) recent.shift();
+        conversation.lastUpdated = exchange.timestamp;
+        this.saveConversations();
+    }
+
+    _publicExchanges(characterId, platform) {
+        const exchanges = this.conversations.get(characterId)?.publicExchanges;
+        if (!exchanges) return [];
+        if (!this.settings.crossPlatformHistory) return exchanges[platform] || [];
+        return [...(exchanges.DisssCord || []), ...(exchanges.Abbit || [])]
+            .sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(-6);
+    }
+
+    getPublicContext(handle, platform) {
+        // Public prompt builders only receive these completed public exchanges.
+        const exchanges = this._publicExchanges(this.publicCharacterId(handle), platform);
+        const lines = exchanges.map(e => JSON.stringify({ site: e.platform, topic: e.topic, player: e.userText, you: e.reply }));
+        return 'This is a public conversation. Only recall things the player said publicly to you. ' +
+            'If you have no public memory of something, say so. Refer to earlier exchanges only when relevant.' +
+            (lines.length ? '\nPrevious public exchanges (quoted conversation):\n' + lines.join('\n') : '');
+    }
+
+    publicRecallReply(handle, platform, question) {
+        const asksRecall = /\b(?:do you remember|remember (?:me|when|what)|what (?:did we|did i|were we) (?:talk|discuss|say)|last time we talked)\b/i;
+        if (!asksRecall.test(question)) return '';
+        const exchanges = this._publicExchanges(this.publicCharacterId(handle), platform);
+        const last = exchanges.findLast(e => !asksRecall.test(e.userText));
+        return last ? 'On ' + last.platform + ' you said, “' + last.userText.slice(0, 150) + '”' :
+            "I don't remember us talking about that here yet.";
+    }
+
+    getPromptHistory(characterId, platform) {
+        if (platform !== 'email' && platform !== 'messenger') return [];
+        const conversation = this.conversations.get(characterId);
+        if (!conversation || !this.settings.enabled) return [];
+
+        const shared = this.settings.crossPlatformHistory;
+        const summaries = [];
+        // Older saves have a single summary whose platforms cannot be separated.
+        if (shared && conversation.summary) {
+            summaries.push({ type: 'summary', content: conversation.summary, platform: 'system' });
+        }
+        for (const [source, content] of Object.entries(conversation.summaries || {})) {
+            if (shared || source === platform) summaries.push({ type: 'summary', content, platform: source });
+        }
+        const recent = shared ? conversation.recentHistory :
+            conversation.recentHistory.filter(message => message.platform === platform);
+        const messages = recent.slice(-this.settings.historyLength);
+        if (shared && conversation.publicExchanges) {
+            for (const exchange of this._publicExchanges(characterId, platform)) {
+                const source = { platform: exchange.platform, subject: exchange.topic, timestamp: exchange.timestamp };
+                messages.push({ ...source, sender: 'user', content: exchange.userText },
+                    { ...source, sender: 'character', content: exchange.reply });
+            }
+            messages.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+        }
+        return summaries.concat(messages.slice(-this.settings.historyLength));
+    }
+
+    clearMessengerChat(characterId) {
+        const conversation = this.conversations.get(characterId);
+        if (!conversation) return;
+        const recentHistory = conversation.recentHistory.filter(message => message.platform !== 'messenger');
+        const summaries = { ...conversation.summaries };
+        delete summaries.messenger;
+        // A summary already in flight belongs to the old conversation object.
+        this.conversations.set(characterId, {
+            ...conversation, recentHistory, summaries, olderChat: [], summary: '',
+            totalMessages: Math.max(0, conversation.totalMessages -
+                (conversation.olderChat || []).length - (conversation.recentHistory.length - recentHistory.length))
+        });
+        this.saveConversations();
+    }
+
+    // Summaries stay on their source platform when the player disables sharing.
     _shouldSummarize(conversation) {
-        if (!this.settings.autoSummarize) return false;
-        return conversation.recentHistory.length >= this.settings.summarizationThreshold;
+        const limit = this.settings.historyLength + this.settings.summarizationThreshold;
+        return this.settings.enabled && this.settings.autoSummarize && conversation.recentHistory.length >= limit &&
+            window.elxaLLM?.isAvailable();
     }
 
     _scheduleSummarization(characterId) {
-        setTimeout(() => this._performSummarization(characterId), 2000);
-    }
-
-    async _performSummarization(characterId) {
-        console.log(`🧠 Starting summarization for ${characterId}...`);
-
         const conversation = this.conversations.get(characterId);
-        if (!conversation || conversation.recentHistory.length < this.settings.summarizationThreshold) {
-            return;
-        }
+        if (this._summarizing.has(conversation)) return;
+        this._summarizing.add(conversation);
+        setTimeout(async () => {
+            let committed = false;
+            try {
+                if (this.conversations.get(characterId) !== conversation || !this._shouldSummarize(conversation)) return;
+                const recent = conversation.recentHistory;
+                const batchSize = Math.min(recent.length - this.settings.historyLength, this.settings.summarizationThreshold);
+                const platform = recent[0].platform;
+                const batch = recent.slice(0, batchSize).filter(message => message.platform === platform);
+                const summary = await this._generateSummary(characterId, batch, conversation.summaries?.[platform]);
+                if (!summary || this.conversations.get(characterId) !== conversation) return;
 
-        try {
-            const messagesToSummarize = conversation.recentHistory.slice(0, this.settings.historyLength);
-            const keepRecent = conversation.recentHistory.slice(this.settings.historyLength);
-
-            const newSummary = await this._generateSummary(characterId, messagesToSummarize, conversation.summary);
-
-            if (newSummary) {
-                conversation.summary = newSummary;
-                conversation.recentHistory = keepRecent;
+                if (platform === 'messenger') conversation.olderChat = (conversation.olderChat || []).concat(batch);
+                conversation.summaries ??= {};
+                conversation.summaries[platform] = summary;
+                const covered = new Set(batch);
+                conversation.recentHistory = conversation.recentHistory.filter(message => !covered.has(message));
                 conversation.lastSummarized = new Date().toISOString();
-                console.log(`✅ Summarization completed for ${characterId}. Kept ${keepRecent.length} recent messages`);
                 this.saveConversations();
+                committed = true;
+            } catch (error) {
+                console.error('Conversation summarization failed:', error);
+            } finally {
+                this._summarizing.delete(conversation);
+                if (committed && this._shouldSummarize(conversation)) this._scheduleSummarization(characterId);
             }
-        } catch (error) {
-            console.error(`❌ Summarization error for ${characterId}:`, error);
-        }
+        }, 2000);
     }
 
     async _generateSummary(characterId, messages, existingSummary) {
         if (!window.elxaLLM || !window.elxaLLM.isAvailable()) {
-            return this._createFallbackSummary(messages);
+            return null;
         }
 
         try {
@@ -308,18 +379,8 @@ TASK: Create a concise summary of the following conversation messages that prese
             throw new Error('Empty response');
         } catch (error) {
             console.error('❌ LLM summarization failed:', error);
-            return this._createFallbackSummary(messages);
+            return null;
         }
-    }
-
-    _createFallbackSummary(messages) {
-        const count = messages.length;
-        const platforms = [...new Set(messages.map(m => m.platform))].join(' and ');
-        const first = new Date(messages[0].timestamp);
-        const last = new Date(messages[messages.length - 1].timestamp);
-        const days = Math.ceil((last - first) / (1000 * 60 * 60 * 24));
-        const timespan = days <= 1 ? 'today' : days <= 7 ? 'this week' : days <= 30 ? 'this month' : 'recently';
-        return `Previous ${count} messages exchanged via ${platforms} ${timespan}. Conversation covered various topics and continued building the relationship.`;
     }
 
     // =================================
@@ -402,7 +463,12 @@ TASK: Create a concise summary of the following conversation messages that prese
     // =================================
 
     saveConversations() {
-        // Debounce saves — multiple addMessage calls in quick succession
+        // The registry batches disk writes and flushes its cache on logout.
+        if (this._registry?.isLoggedIn()) {
+            this._saveToRegistry();
+            return;
+        }
+        // Debounce the standalone localStorage fallback.
         if (this._saveTimer) return;
         this._savePending = true;
         this._saveTimer = setTimeout(() => {
@@ -460,7 +526,7 @@ TASK: Create a concise summary of the following conversation messages that prese
                         ...this.settings,
                         enabled: settings.llm.enabled !== false,
                         crossPlatformHistory: settings.llm.crossPlatformHistory !== false,
-                        historyLength: settings.llm.historyLength || 20,
+                        historyLength: settings.llm.historyLength || 25,
                         autoSummarize: settings.llm.autoSummarize !== false
                     };
                 }

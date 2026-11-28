@@ -13,6 +13,9 @@ class DissscordApp {
         
         this.currentServer = 'remi';
         this.currentChannel = 'general';
+        this.memorySession = window.conversationHistoryManager?.conversations;
+        this.active = true;
+        (window.browserPageCleanup ??= []).push(() => { this.active = false; });
         this.messages = []; // Current channel messages
         this.channelMessages = {}; // Persistent messages per server/channel
         this.maxMessages = 50; // Increased from 30 to keep more chat history
@@ -706,6 +709,7 @@ class DissscordApp {
     }
 
     formatMessageText(text) {
+        text = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
         // Format mentions
         text = text.replace(/@(\w+)/g, '<span class="ds-mention">@$1</span>');
         
@@ -741,7 +745,12 @@ class DissscordApp {
         }
     }
 
+    isCurrentSession() {
+        return this.active && this.memorySession === window.conversationHistoryManager?.conversations;
+    }
+
     sendUserMessage() {
+        if (!this.isCurrentSession()) return;
         const input = document.getElementById('messageInput');
         const text = input.value.trim();
         
@@ -786,6 +795,9 @@ class DissscordApp {
         const mentionedCharacter = this.findMentionedCharacter(messageText);
         console.log('🎮 Mentioned character:', mentionedCharacter);
 
+        const server = this.currentServer;
+        const channel = this.currentChannel;
+        const stillHere = () => this.isCurrentSession() && server === this.currentServer && channel === this.currentChannel;
         let firstResponder = null;
 
         if (mentionedCharacter) {
@@ -804,11 +816,12 @@ class DissscordApp {
         }
 
         // 30% chance a second character also chimes in (after a longer delay)
-        if (firstResponder && Math.random() < 0.3) {
+        if (firstResponder && stillHere() && Math.random() < 0.3) {
             const secondCharacter = this.getRandomActiveCharacter(firstResponder);
             if (secondCharacter) {
                 console.log('🎮 Second responder:', secondCharacter);
                 dissscordTimers.setTimeout(() => {
+                    if (!stillHere()) return;
                     this.showTypingIndicator(secondCharacter);
                     this.generateLLMResponse(messageText, secondCharacter);
                 }, 4000 + Math.random() * 5000);
@@ -838,6 +851,10 @@ class DissscordApp {
             'CommunityHelper': ['helper'],
             'MischievousCat': ['mischievous']
         };
+
+        const mention = text.match(/@(\w+)/g)?.map(name => name.slice(1)) || [];
+        const named = allMembers.find(member => mention.includes(member.name.toLowerCase()));
+        if (named) return named.name;
 
         for (const member of allMembers) {
             const username = member.name.toLowerCase();
@@ -886,32 +903,27 @@ class DissscordApp {
     }
 
     async generateLLMResponse(userMessage, characterName) {
-        console.log('🎮 Generating LLM response for:', characterName, 'Message:', userMessage);
-        
-        try {
-            // Try to use LLM service (similar to messenger/email)
-            const response = await this.callLLMService(userMessage, characterName);
-            
-            if (response) {
-                console.log('✅ LLM response received:', response);
-                // Add delay to simulate typing
-                dissscordTimers.setTimeout(() => {
-                    this.addCharacterResponse(characterName, response);
-                }, 2000 + Math.random() * 3000);
+        const server = this.currentServer;
+        const channel = this.currentChannel;
+        const topic = this.servers[server].name + ' / #' + this.servers[server].channels[channel].name;
+        const authorInfo = this.getAuthorInfo(characterName);
+        const response = await this.callLLMService(userMessage, characterName);
+        if (!this.isCurrentSession()) return;
+        dissscordTimers.setTimeout(() => {
+            if (!this.isCurrentSession()) return;
+            const memory = window.conversationHistoryManager;
+            const text = response || memory?.publicRecallReply(characterName, 'DisssCord', userMessage) ||
+                this.getTemplateResponse(characterName);
+            const message = { id: Date.now() + Math.random(), author: characterName, authorInfo,
+                text, timestamp: new Date(), type: 'llm_response' };
+            if (server === this.currentServer && channel === this.currentChannel) {
+                this.addMessage(message);
             } else {
-                console.log('⚠️ No LLM response, using template fallback');
-                // Fallback to template response
-                dissscordTimers.setTimeout(() => {
-                    this.addTemplateResponse(characterName, userMessage);
-                }, 2000 + Math.random() * 3000);
+                const key = server + ':' + channel;
+                this.channelMessages[key] = [...(this.channelMessages[key] || []), message].slice(-this.maxMessages);
             }
-        } catch (error) {
-            console.error('❌ LLM response failed:', error);
-            // Fallback to template response
-            dissscordTimers.setTimeout(() => {
-                this.addTemplateResponse(characterName, userMessage);
-            }, 2000 + Math.random() * 3000);
-        }
+            memory?.recordPublicExchange(characterName, 'DisssCord', topic, userMessage, text);
+        }, 2000 + Math.random() * 3000);
     }
 
     async callLLMService(userMessage, characterName) {
@@ -947,7 +959,7 @@ class DissscordApp {
     buildLLMPrompt(userMessage, characterName) {
         // Build prompt similar to messenger/email but for Discord-style chat
         const character = this.getCharacterInfo(characterName);
-        const context = this.getCurrentContext();
+        const memory = window.conversationHistoryManager?.getPublicContext(characterName, 'DisssCord') || '';
         
         // Get some recent messages for context (last 3)
         const recentMessages = this.messages.slice(-3).map(msg => 
@@ -963,6 +975,8 @@ CONTEXT:
 - Server: ${this.servers[this.currentServer].name}
 - Channel: #${this.servers[this.currentServer].channels[this.currentChannel].name}
 - Topic: ${this.servers[this.currentServer].channels[this.currentChannel].topic}
+
+${memory}
 
 RECENT CHAT:
 ${recentMessages}
@@ -985,15 +999,7 @@ Response as ${characterName}:`;
         // Try world context first (shared with messenger/email)
         const wcm = window.conversationHistoryManager;
         if (wcm && wcm.worldContext && wcm.worldContext.keyCharacters) {
-            // Map dissscord usernames to world context IDs
-            const usernameToId = {
-                'RemiMarway': 'remi',
-                'Snake_E_CEO': 'mr_snake_e',
-                'Mrs_Snake_E': 'mrs_snake_e',
-                'Rita': 'rita',
-                'PushingCat': 'pushing_cat'
-            };
-            const charId = usernameToId[characterName];
+            const charId = wcm.publicCharacterId(characterName);
             if (charId) {
                 const char = wcm.worldContext.keyCharacters[charId];
                 if (char) {
@@ -1031,35 +1037,7 @@ Response as ${characterName}:`;
         return window.elxaLLM ? window.elxaLLM.getSnakesiaTime() : new Date().toLocaleString();
     }
 
-    getCurrentContext() {
-        return {
-            server: this.currentServer,
-            channel: this.currentChannel,
-            recentMessages: this.messages.slice(-5)
-        };
-    }
-
-    addCharacterResponse(characterName, responseText) {
-        console.log('🎮 Adding character response:', characterName, '→', responseText);
-        
-        const authorInfo = this.getAuthorInfo(characterName);
-        
-        const response = {
-            id: Date.now() + Math.random(),
-            author: characterName,
-            authorInfo: authorInfo,
-            text: responseText,
-            timestamp: new Date(),
-            type: 'llm_response'
-        };
-        
-        this.addMessage(response);
-        console.log('✅ Character response added to chat');
-    }
-
-    addTemplateResponse(characterName, userMessage) {
-        console.log('🎮 Adding template response for:', characterName);
-        
+    getTemplateResponse(characterName) {
         // Personality-appropriate fallback lines for each character
         const responses = {
             'RemiMarway': [
@@ -1180,7 +1158,7 @@ Response as ${characterName}:`;
         const randomResponse = characterResponses[Math.floor(Math.random() * characterResponses.length)];
         
         console.log('✅ Template response selected:', randomResponse);
-        this.addCharacterResponse(characterName, randomResponse);
+        return randomResponse;
     }
 }
 

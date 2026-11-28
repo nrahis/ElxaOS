@@ -24,7 +24,12 @@ window.SssteamLibrary = {
             ['program.uninstalled', update]
         ];
         events.forEach(([name, fn]) => bus.on(name, fn));
-        (window.browserPageCleanup ??= []).push(() => events.forEach(([name, fn]) => bus.off(name, fn)));
+        const onClose = ({ id }) => {
+            if (id !== 'sssteam') return;
+            events.forEach(([name, fn]) => bus.off(name, fn));
+            bus.off('window.closed', onClose);
+        };
+        bus.on('window.closed', onClose);
     },
 
     playtime(ms) {

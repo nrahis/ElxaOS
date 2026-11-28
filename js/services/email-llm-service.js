@@ -6,8 +6,8 @@
 // =================================
 
 window.EmailLLMService = class EmailLLMService {
-    constructor(emailSystem) {
-        this.emailSystem = emailSystem;
+    constructor(mailbox) {
+        this.mailbox = mailbox;
 
         // Use conversation history manager for cross-platform memory
         this.conversationManager = null;
@@ -82,9 +82,9 @@ window.EmailLLMService = class EmailLLMService {
             console.error('❌ Failed to load user profile from localStorage:', error);
         }
 
-        if (this.emailSystem.currentUser) {
+        if (this.mailbox) {
             return {
-                username: this.emailSystem.currentUser.displayName,
+                username: this.mailbox.displayName,
                 about: 'an ElxaMail user'
             };
         }
@@ -97,14 +97,14 @@ window.EmailLLMService = class EmailLLMService {
     async generateCharacterResponse(contact, incomingEmail) {
         if (!window.elxaLLM || !window.elxaLLM.isAvailable()) {
             console.log('⚠️ LLM not available for email response');
-            return this.getFallbackResponse(contact);
+            return null;
         }
 
         try {
             console.log(`🤖 Generating LLM response for ${contact.name}`);
 
             var conversationHistory = this.conversationManager ?
-                this.conversationManager.getConversationHistory(contact.id, true) : [];
+                this.conversationManager.getPromptHistory(contact.id, 'email') : [];
 
             var userProfile = this.getUserProfile();
             var prompt = this.buildPrompt(contact, incomingEmail, conversationHistory, userProfile);
@@ -125,7 +125,7 @@ window.EmailLLMService = class EmailLLMService {
             }
         } catch (error) {
             console.error('❌ LLM generation failed:', error);
-            return this.getFallbackResponse(contact);
+            return null;
         }
     }
 
@@ -297,20 +297,6 @@ window.EmailLLMService = class EmailLLMService {
                 return '[' + domain + ']';
             }
         });
-    }
-
-    getFallbackResponse(contact) {
-        var responses = this.emailSystem.characterResponses[contact.id];
-        if (responses && responses.length > 0) {
-            var templateResponse = responses[Math.floor(Math.random() * responses.length)];
-            console.log('📝 Using template response from character-responses.json');
-            return templateResponse;
-        }
-
-        console.log('📝 Using default fallback response from character-responses.json');
-        return this.emailSystem.defaultResponse
-            .replace('{contactName}', contact.name)
-            .replace('{contactTitle}', contact.title || '');
     }
 
     // ===== PUBLIC API =====

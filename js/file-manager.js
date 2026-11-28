@@ -536,11 +536,7 @@ class FileManagerProgram {
             case '.jpg':
             case '.jpeg':
             case '.gif':
-                if (elxaOS.programs.paint) {
-                    elxaOS.programs.paint.openFile(filename, state.currentPath);
-                } else {
-                    this.showMessage('Paint program not available', 'error');
-                }
+                elxaOS.launchProgram('paint', [...state.currentPath, filename]);
                 break;
             default:
                 this.showMessage(`Don't know how to open ${extension} files`, 'warning');

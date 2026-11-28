@@ -7,13 +7,12 @@ window.SssteamStore = {
     currentView: 'store',
     featuredGameId: 'sussy_cat',
     _currentDetailId: null,
-    // Snoogle runs this script inline at the ElxaOS root. A standalone page uses its own script URL.
-    libraryUrl: new URL('sssteam-library.js', document.currentScript?.src ||
-        new URL('./assets/interwebs/sssteam/', document.baseURI)).href,
+    libraryUrl: new URL('sssteam-library.js', document.currentScript.src).href,
     libraryReady: false,
 
-    init: function() {
-        const productId = document.currentScript?.snoogleProduct;
+    init: function(productId) {
+        this.libraryReady = false;
+        this.showStore();
         this.renderStore();
         if (productId && this.getGame(productId)) this.showDetail(productId);
         this.renderWallet();
@@ -479,5 +478,4 @@ window.SssteamStore = {
     }
 };
 
-// Initialize on load
-window.SssteamStore.init();
+

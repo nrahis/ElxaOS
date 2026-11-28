@@ -8,7 +8,9 @@ class VirusSystem {
         this.quarantine = new Map();
         this.virusDefinitions = new Map();
         this.activeVirusInstances = new Map(); // Track active virus class instances
-        this.isScanning = false;
+        this.scanTimer = null;
+        this.infectionTimer = null;
+        this.totalScans = 0;
         this.systemHealth = 100;
         this.lastScanTime = null;
         this.realTimeProtectionEnabled = true;
@@ -20,21 +22,20 @@ class VirusSystem {
         this.setupEventHandlers();
         this.restoreAfterReboot();
         window.addEventListener('pagehide', () => this.saveForReboot());
-        
-        // Start the virus system after a delay
-        setTimeout(() => {
-            this.startRandomInfections();
-        }, 30000); // Start infections after 30 seconds
     }
 
     // Preserve this tab's simulated disk state across a reboot. Desktop effects
     // only resume after login, so the service USB stays clean during a scan.
     saveForReboot() {
-        const records = map => Array.from(map.values(), ({ id, infectedAt, quarantinedAt, dismissed, active }) =>
-            ({ id, infectedAt, quarantinedAt, dismissed, active }));
+        const records = map => Array.from(map.values(), record => ({
+            id: record.id, infectedAt: record.infectedAt, quarantinedAt: record.quarantinedAt,
+            dismissed: record.dismissed, active: record.active, sample: record.sample,
+            // A saved creation can be deleted while a copy is still on the drive.
+            definition: record.definition.custom ? record.definition : undefined
+        }));
         const key = 'elxaOS-reboot-threats';
-        if (this.infections.size || this.quarantine.size) {
-            sessionStorage.setItem(key, JSON.stringify({ infections: records(this.infections), quarantine: records(this.quarantine), health: this.systemHealth }));
+        if (this.infections.size || this.quarantine.size || this.totalScans) {
+            sessionStorage.setItem(key, JSON.stringify({ infections: records(this.infections), quarantine: records(this.quarantine), totalScans: this.totalScans, lastScanTime: this.lastScanTime }));
         } else sessionStorage.removeItem(key);
     }
 
@@ -44,11 +45,13 @@ class VirusSystem {
             if (!saved) return;
             for (const name of ['infections', 'quarantine']) {
                 for (const record of saved[name] || []) {
-                    const definition = this.virusDefinitions.get(record.id);
+                    const definition = this.virusDefinitions.get(record.id) || record.definition;
                     if (definition) this[name].set(record.id, { ...record, definition });
                 }
             }
-            this.systemHealth = saved.health ?? 100;
+            this.systemHealth = Math.max(0, 100 - this.infections.size * 15);
+            this.totalScans = saved.totalScans || 0;
+            this.lastScanTime = saved.lastScanTime ? new Date(saved.lastScanTime) : null;
             const resume = () => {
                 this.eventBus.off('desktop.ready', resume);
                 for (const infection of this.infections.values()) {
@@ -156,7 +159,7 @@ class VirusSystem {
             symptoms: ['Random horror jumpscares', 'Fake death screens', 'OOF sound effects', 'Spooky popups'],
             reinfectionTime: 25000, // 25 seconds (Buggy loves to scare!)
             images: [
-                'jumpscare1.png', 'jumpscare2.png', 'jumpscare3.png', 'youdied.png'
+                'jumpscare1.png', 'jumpscare2.png', 'jumpscare3.png', 'youdied.png.png'
             ],
             behavior: {
                 showJumpscares: true,
@@ -169,27 +172,20 @@ class VirusSystem {
     }
 
     setupEventHandlers() {
-        this.eventBus.on('antivirus.scan', () => {
-            this.performFullScan();
+        this.eventBus.on('antivirus.scan', ({ type = 'full', sampleId } = {}) => {
+            this.startScan(type, sampleId);
         });
+        this.eventBus.on('antivirus.scan.cancel', () => this.cancelScan());
 
         this.eventBus.on('antivirus.quarantine', (data) => {
             this.quarantineVirus(data.virusId);
-        });
-
-        this.eventBus.on('virus.dismiss', (data) => {
-            this.handleVirusDismiss(data.virusId);
         });
 
         this.eventBus.on('antivirus.realtime.toggle', (data) => {
             this.realTimeProtectionEnabled = data.enabled;
             console.log(`🛡️ Real-time protection ${data.enabled ? 'enabled' : 'disabled'}`);
             
-            // If protection was just disabled, start the infection cycle
-            if (!data.enabled) {
-                console.log('🦠 Starting infection cycle since protection was disabled');
-                this.startRandomInfections();
-            }
+            this.startRandomInfections();
         });
 
         // Refresh custom virus definitions when Virus Lab saves
@@ -213,6 +209,7 @@ class VirusSystem {
 
     startRandomInfections() {
         // Don't start infections if real-time protection is enabled
+        clearTimeout(this.infectionTimer);
         if (this.realTimeProtectionEnabled) {
             console.log('🛡️ Real-time protection enabled - no new infections will start');
             return;
@@ -230,8 +227,8 @@ class VirusSystem {
         
         const randomVirus = candidates[Math.floor(Math.random() * candidates.length)];
         
-        setTimeout(() => {
-            this.infectSystem(randomVirus);
+        this.infectionTimer = setTimeout(() => {
+            if (this.isVirusEnabled(randomVirus)) this.infectSystem(randomVirus);
         }, Math.random() * 20000 + 10000); // 10-30 seconds
     }
 
@@ -446,7 +443,7 @@ class VirusSystem {
         const maxPopups = 8;
 
         const showMaliciousPopup = () => {
-            if (popupCount >= maxPopups) return;
+            if (!effect.isConnected || popupCount >= maxPopups) return;
             if (!this.infections.has('veryfungame') || !this.infections.get('veryfungame').active) return;
 
             const messages = virusDef.behavior.maliciousMessages;
@@ -529,58 +526,54 @@ class VirusSystem {
         }
     }
 
-    performFullScan() {
-        if (this.isScanning) return;
-        
-        this.isScanning = true;
-        this.lastScanTime = new Date();
-        
-        return new Promise((resolve) => {
-            const results = {
-                totalFiles: Math.floor(Math.random() * 50000) + 10000,
-                scannedFiles: 0,
-                threatsFound: [],
-                cleanFiles: 0,
-                scanTime: 0,
-                virusesDetected: Array.from(this.infections.values()).filter(i => i.active)
-            };
+    startScan(type, sampleId) {
+        if (this.scanTimer !== null) return;
 
-            // Add current infections to threats
-            this.infections.forEach((infection, id) => {
-                if (infection.active) {
-                    results.threatsFound.push({
-                        id: id,
-                        name: infection.definition.name,
-                        type: infection.definition.type,
-                        severity: infection.definition.severity,
-                        location: this.generateFakeLocation(),
-                        description: infection.definition.description
-                    });
-                }
+        // The scanner inspects the game's records. It never reads the host filesystem.
+        let entries;
+        if (type === 'sample') {
+            const definition = this.virusDefinitions.get(sampleId);
+            entries = definition?.custom ? [definition] : [];
+        } else if (type === 'quick') {
+            entries = Array.from(this.infections.values(), record => record.definition);
+        } else {
+            const definitions = new Map(this.virusDefinitions);
+            for (const [id, infection] of this.infections) definitions.set(id, infection.definition);
+            entries = [...definitions.values()];
+            if (type === 'lab') entries = entries.filter(def => def.custom);
+        }
+
+        const started = Date.now();
+        let checked = 0;
+        // Keep large libraries responsive without scheduling one timer per signature.
+        const batch = Math.max(1, Math.ceil(entries.length / 12));
+        this.scanTimer = setInterval(() => {
+            checked = Math.min(entries.length, checked + batch);
+            this.eventBus.emit('antivirus.scan.progress', {
+                progress: entries.length ? checked / entries.length * 100 : 100,
+                currentSignature: entries[checked - 1]?.name || 'No signatures in scope',
+                checked, total: entries.length
             });
+            if (checked < entries.length) return;
+            this.cancelScan();
+            this.lastScanTime = new Date();
+            this.totalScans++;
+            const threatsFound = entries.filter(def => this.infections.get(def.id)?.active);
+            this.eventBus.emit('antivirus.scan.complete', {
+                type, checked, threatsFound, sample: type === 'sample' ? entries[0] : null,
+                scanTime: ((Date.now() - started) / 1000).toFixed(1)
+            });
+        }, 220);
+    }
 
-            // Simulate scan progress
-            const scanInterval = setInterval(() => {
-                results.scannedFiles += Math.floor(Math.random() * 1000) + 100;
-                
-                this.eventBus.emit('antivirus.scan.progress', {
-                    progress: Math.min(100, (results.scannedFiles / results.totalFiles) * 100),
-                    currentFile: this.generateRandomFileName(),
-                    scannedFiles: results.scannedFiles,
-                    totalFiles: results.totalFiles
-                });
+    cancelScan() {
+        clearInterval(this.scanTimer);
+        this.scanTimer = null;
+    }
 
-                if (results.scannedFiles >= results.totalFiles) {
-                    clearInterval(scanInterval);
-                    results.cleanFiles = results.totalFiles - results.threatsFound.length;
-                    results.scanTime = Math.floor(Math.random() * 30) + 10; // 10-40 seconds
-                    this.isScanning = false;
-                    
-                    this.eventBus.emit('antivirus.scan.complete', results);
-                    resolve(results);
-                }
-            }, 50);
-        });
+    quarantineSample(definition) {
+        const id = 'sample-' + definition.id;
+        this.quarantine.set(id, { id, definition, sample: true, quarantinedAt: Date.now(), active: false });
     }
 
     quarantineVirus(virusId, { offline = false } = {}) {
@@ -627,7 +620,7 @@ class VirusSystem {
         }
 
         // Clean up custom virus effects
-        document.querySelectorAll(`.custom-virus-effect[data-virus-id="${virusId}"]`).forEach(el => el.remove());
+        document.querySelectorAll(`.custom-virus-effect[data-virus-id="${CSS.escape(virusId)}"]`).forEach(el => el.remove());
 
         // Clean up custom virus message interval if running
         const intervalKey = virusId + '-interval';
@@ -637,7 +630,7 @@ class VirusSystem {
         }
 
         // Improve system health
-        this.systemHealth = Math.min(100, this.systemHealth + 20);
+        this.systemHealth = Math.max(0, 100 - this.infections.size * 15);
 
         this.eventBus.emit('virus.quarantined', {
             offline,
@@ -648,41 +641,14 @@ class VirusSystem {
         return true;
     }
 
-    generateFakeLocation() {
-        const locations = [
-            'C:\\Windows\\System32\\drivers\\etc\\hosts',
-            'C:\\Program Files\\Common Files\\microsoft shared\\ink\\evil.exe',
-            'C:\\Users\\Public\\Documents\\temp\\suspicious.dll',
-            'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\badfile.exe',
-            'C:\\Windows\\Temp\\downloaded_fun_game.exe',
-            'C:\\Users\\Default\\AppData\\Local\\Temp\\virus.tmp',
-            'C:\\System32\\lebron_james_infiltrator.exe',
-            'C:\\Users\\Kit\\Documents\\sus_among_us.dll',
-            'C:\\Games\\RobloxPlayerBeta.exe',
-            'C:\\Users\\Kit\\Desktop\\ScaryGame.rbxl',
-            'C:\\Temp\\jumpscare_loader.dll',
-            'C:\\System32\\oof_sound_hijacker.exe'
-        ];
-        return locations[Math.floor(Math.random() * locations.length)];
-    }
-
-    generateRandomFileName() {
-        const names = [
-            'kernel32.dll', 'user32.dll', 'ntdll.dll', 'system.exe', 'explorer.exe',
-            'notepad.exe', 'calc.exe', 'mspaint.exe', 'cmd.exe', 'powershell.exe',
-            'chrome.exe', 'firefox.exe', 'steam.exe', 'discord.exe', 'game.exe',
-            'lebron_james.exe', 'basketball.dll', 'sus_imposter.exe'
-        ];
-        return names[Math.floor(Math.random() * names.length)];
-    }
-
     getSystemStatus() {
         return {
             health: this.systemHealth,
             activeInfections: this.infections.size,
             quarantinedThreats: this.quarantine.size,
             lastScanTime: this.lastScanTime,
-            isScanning: this.isScanning
+            totalScans: this.totalScans,
+            isScanning: this.scanTimer !== null
         };
     }
 
@@ -750,6 +716,7 @@ class VirusSystem {
             this.enabledViruses.delete(virusId);
         }
         this.saveVirusSelection();
+        this.startRandomInfections();
     }
 
     isVirusEnabled(virusId) {
@@ -759,12 +726,27 @@ class VirusSystem {
     // =================================
     // CUSTOM VIRUS INTEGRATION (Virus Lab bridge)
     // =================================
+    static readLabLibrary() {
+        const saved = JSON.parse(localStorage.getItem('viruslab-saved-viruses') || '[]');
+        const library = new Map();
+        for (const entry of Array.isArray(saved) ? saved : []) {
+            if (!Array.isArray(entry)) continue;
+            const [id, data] = entry;
+            if (typeof id !== 'string' || !data || typeof data !== 'object') continue;
+            library.set(id, {
+                ...data,
+                name: String(data.name || 'Unnamed Virus'),
+                color: /^#[0-9a-f]{6}$/i.test(data.color) ? data.color : '#ff0000',
+                images: Array.isArray(data.images) ? data.images.filter(image => /^[\w-]+\.png$/i.test(image)) : [],
+                customMessages: Array.isArray(data.customMessages) ? data.customMessages.map(String) : []
+            });
+        }
+        return library;
+    }
+
     loadCustomViruses() {
         try {
-            const saved = localStorage.getItem('viruslab-saved-viruses');
-            if (!saved) return;
-
-            const virusEntries = JSON.parse(saved);
+            const virusEntries = VirusSystem.readLabLibrary();
 
             // Track which custom IDs we see so we can clean up stale ones
             const currentCustomIds = new Set();
@@ -792,12 +774,10 @@ class VirusSystem {
             }
 
             // Remove definitions for custom viruses that were deleted in Virus Lab
-            // (only if not currently infecting or quarantined)
             for (const [defId, def] of this.virusDefinitions) {
-                if (def.custom && !currentCustomIds.has(defId)
-                    && !this.infections.has(defId) && !this.quarantine.has(defId)) {
+                if (def.custom && !currentCustomIds.has(defId)) {
                     this.virusDefinitions.delete(defId);
-                    this.enabledViruses.delete(defId);
+                    if (this.enabledViruses.delete(defId)) this.saveVirusSelection();
                 }
             }
 
@@ -839,6 +819,7 @@ class VirusSystem {
         effect.className = 'custom-virus-effect';
         effect.dataset.virusId = virusId;
 
+        document.body.appendChild(effect);
         switch (labData.type) {
             case 'image':
                 this.showCustomImageVirus(effect, virusId, labData);
@@ -853,8 +834,6 @@ class VirusSystem {
                 this.showCustomScreenVirus(effect, virusId, labData);
                 break;
         }
-
-        document.body.appendChild(effect);
     }
 
     // Image Bomber — cascading image popups (mirrors Virus Lab's createImageEffect)
@@ -865,10 +844,10 @@ class VirusSystem {
 
         let imageCount = 0;
         const maxImages = Math.min(images.length * 2, 6);
-        const color = labData.color || '#ff0000';
+        const color = labData.color;
 
         const showRandomImage = () => {
-            if (imageCount >= maxImages) return;
+            if (!effect.isConnected || imageCount >= maxImages) return;
             if (!this.infections.has(virusId) || !this.infections.get(virusId).active) return;
 
             const randomImage = images[Math.floor(Math.random() * images.length)];
@@ -877,13 +856,13 @@ class VirusSystem {
             imageElement.innerHTML = `
                 <div class="vlab-test-image-overlay" style="border-color: ${color};">
                     <div class="vlab-test-image-content">
-                        <img src="assets/hack/${randomImage}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <img src="assets/hack/${ElxaUI.escapeText(randomImage)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
                         <div class="vlab-image-fallback" style="display:none;">
                             <div class="vlab-fallback-icon">${this.getCustomVirusIcon(labData.type)}</div>
-                            <div class="vlab-fallback-text">${labData.name}</div>
+                            <div class="vlab-fallback-text">${ElxaUI.escapeText(labData.name)}</div>
                         </div>
                         <div class="vlab-test-label" style="background: ${color};">
-                            ${labData.name}
+                            ${ElxaUI.escapeText(labData.name)}
                         </div>
                         <button class="vlab-image-close-btn" style="background: ${color};">${ElxaIcons.renderAction('close')}</button>
                     </div>
@@ -914,7 +893,7 @@ class VirusSystem {
             } else {
                 // All images done — schedule reinfection
                 setTimeout(() => {
-                    this.scheduleCustomVirusReinfection(virusId, labData);
+                    this.scheduleCustomVirusReinfection(virusId, effect);
                 }, 10000);
             }
         };
@@ -931,13 +910,13 @@ class VirusSystem {
                 `The ${labData.name} virus is taking over!`,
                 'Your computer belongs to me now!'
             ];
-        const color = labData.color || '#ff0000';
+        const color = labData.color;
 
         let popupCount = 0;
         const maxPopups = Math.min(messages.length * 2, 8);
 
         const showPopup = () => {
-            if (popupCount >= maxPopups) return;
+            if (!effect.isConnected || popupCount >= maxPopups) return;
             if (!this.infections.has(virusId) || !this.infections.get(virusId).active) return;
 
             const popup = document.createElement('div');
@@ -945,12 +924,12 @@ class VirusSystem {
             popup.innerHTML = `
                 <div class="vlab-popup-content" style="border-color: ${color};">
                     <div class="vlab-popup-header" style="background: ${color};">
-                        <span>${ElxaIcons.renderAction('skull')} ${labData.name}</span>
+                        <span>${ElxaIcons.renderAction('skull')} ${ElxaUI.escapeText(labData.name)}</span>
                         <button class="vlab-popup-close">${ElxaIcons.renderAction('close')}</button>
                     </div>
                     <div class="vlab-popup-body">
                         <div class="vlab-popup-icon">${this.getCustomVirusIcon(labData.type)}</div>
-                        <div class="vlab-popup-message">${messages[popupCount % messages.length]}</div>
+                        <div class="vlab-popup-message">${ElxaUI.escapeText(messages[popupCount % messages.length])}</div>
                     </div>
                 </div>
             `;
@@ -974,7 +953,7 @@ class VirusSystem {
                 setTimeout(() => {
                     // Clean up remaining popups
                     effect.querySelectorAll('.vlab-test-popup').forEach(p => p.remove());
-                    this.scheduleCustomVirusReinfection(virusId, labData);
+                    this.scheduleCustomVirusReinfection(virusId, effect);
                 }, 8000);
             }
         };
@@ -991,7 +970,7 @@ class VirusSystem {
                 `${labData.name} says: ${labData.description}`,
                 'This message will self-destruct in 5 seconds...'
             ];
-        const color = labData.color || '#ff0000';
+        const color = labData.color;
 
         effect.innerHTML = `
             <div class="vlab-test-message-banner" style="background: ${color};">
@@ -1022,7 +1001,7 @@ class VirusSystem {
                 // Remove banner and schedule reinfection
                 const banner = effect.querySelector('.vlab-test-message-banner');
                 if (banner) banner.remove();
-                this.scheduleCustomVirusReinfection(virusId, labData);
+                this.scheduleCustomVirusReinfection(virusId, effect);
             }
         }, 3000);
 
@@ -1032,16 +1011,16 @@ class VirusSystem {
 
     // Screen Effect — fullscreen overlay with glitch text (mirrors Virus Lab's createScreenEffect)
     showCustomScreenVirus(effect, virusId, labData) {
-        const color = labData.color || '#ff0000';
+        const color = labData.color;
 
         effect.innerHTML = `
             <div class="vlab-test-screen-effect" style="background: linear-gradient(45deg, ${color}33, transparent); pointer-events: auto; cursor: pointer;">
                 <div class="vlab-effect-content">
                     <div class="vlab-glitch-text" style="color: ${color};">
-                        ${(labData.name || 'VIRUS').toUpperCase()}
+                        ${ElxaUI.escapeText((labData.name || 'VIRUS').toUpperCase())}
                     </div>
                     <div class="vlab-effect-subtitle">
-                        Created by ${labData.author || 'Anonymous Hacker'}
+                        Created by ${ElxaUI.escapeText(labData.author || 'Anonymous Hacker')}
                     </div>
                     <div style="color: #888; font-size: 12px; margin-top: 12px;">Click anywhere to dismiss</div>
                 </div>
@@ -1056,18 +1035,20 @@ class VirusSystem {
         // Click anywhere to dismiss
         effect.querySelector('.vlab-test-screen-effect').addEventListener('click', () => {
             effect.innerHTML = '';
-            this.scheduleCustomVirusReinfection(virusId, labData);
+            this.scheduleCustomVirusReinfection(virusId, effect);
         });
     }
 
-    scheduleCustomVirusReinfection(virusId, labData) {
+    scheduleCustomVirusReinfection(virusId, effect) {
+        if (!effect.isConnected) return;
+        effect.remove();
         const infection = this.infections.get(virusId);
         if (infection && infection.active) {
             infection.dismissed = true;
             const reinfectionTime = 30000; // 30 seconds for custom viruses
             setTimeout(() => {
-                if (this.infections.has(virusId) && this.infections.get(virusId).active) {
-                    this.activateCustomVirus(virusId, this.virusDefinitions.get(virusId));
+                if (this.infections.get(virusId) === infection && infection.active) {
+                    this.activateCustomVirus(virusId, infection.definition);
                 }
             }, reinfectionTime);
         }
