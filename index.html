@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="application-version" content="6.0.0-beta.1">
-    <meta name="application-build" content="500">
+    <meta name="application-build" content="500F0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ElxaOS</title>
     <style>
@@ -28,7 +28,11 @@
         <div class="desktop-wallpaper" id="wallpaper"></div>
         <script>
             function addDevelopmentBuildLabel(container, corner) {
-                if (location.protocol !== 'file:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
+                const host = location.hostname;
+                const localName = !host.includes('.') && !host.includes(':') || host.endsWith('.local');
+                const localIPv4 = /^(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host) && /^[\d.]+$/.test(host);
+                const localIPv6 = host === '[::1]' || /^\[(?:f[cd]|fe[89ab])/.test(host);
+                if (location.protocol !== 'file:' && !localName && !localIPv4 && !localIPv6) return;
                 const build = document.querySelector('meta[name="application-build"]').content;
                 const label = document.createElement('div');
                 label.className = 'desktop-build-label ' + corner;
