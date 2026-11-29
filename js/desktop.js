@@ -6,21 +6,8 @@ class Desktop {
         this.selectedIcon = null;
         this.dragData = null;
         this.iconPositions = new Map(); // Store custom icon positions
-        this.showDevelopmentBuild();
         this.setupEvents();
         this.loadIconPositions();
-    }
-
-    showDevelopmentBuild() {
-        const isLocal = location.protocol === 'file:' ||
-            ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-        const build = document.querySelector('meta[name="application-build"]')?.content;
-        if (!isLocal || !build) return;
-
-        const label = document.createElement('div');
-        label.className = 'desktop-build-label';
-        label.textContent = `ElxaOS Development Build\nBuild ${build}`;
-        document.getElementById('wallpaper').append(label);
     }
 
     setupEvents() {

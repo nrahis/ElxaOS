@@ -97,6 +97,7 @@ body {
 
 .desktop-build-label {
     position: absolute;
+    z-index: 1;
     right: 12px;
     bottom: 40px;
     color: white;
