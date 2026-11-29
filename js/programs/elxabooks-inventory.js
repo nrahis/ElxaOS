@@ -459,6 +459,7 @@ const ELXABOOKS_CATALOG_ART = {
         "elxapods": "images/thumbnails/earpods.jpg"
     },
     "games": {
+        "quackers": "assets/interwebs/sssteam/images/quackers/cover.webp",
         "snake_game": "assets/interwebs/sssteam/images/classic-snake/card.webp",
         "target_game": "assets/interwebs/sssteam/images/target-practice/card.webp",
         "mail_room_mayhem": "assets/interwebs/sssteam/images/mrm/card.webp",

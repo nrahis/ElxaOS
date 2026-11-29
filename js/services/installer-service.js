@@ -444,6 +444,25 @@ class InstallerService {
         }
     }
 
+    renameQuackformerShortcut(programId) {
+        const desktop = ['root', 'Desktop'];
+        const oldName = 'QUACKERS.lnk';
+        const file = this.fileSystem.getFile(desktop, oldName);
+        if (!file) return;
+        let link;
+        try {
+            link = JSON.parse(file.content);
+        } catch {
+            return;
+        }
+        if (link?.type !== 'program_shortcut' || link.programId !== programId) return;
+        if (link.programInfo?.name === 'QUACKERS') {
+            link.programInfo.name = 'Quackformer';
+            this.fileSystem.updateFileContent(desktop, oldName, JSON.stringify(link));
+        }
+        this.fileSystem.renameItem(desktop, oldName, 'Quackformer.lnk');
+    }
+
     async _loadFromRegistry() {
         if (!this.registry || !this.registry.isLoggedIn()) return;
 
@@ -472,13 +491,23 @@ class InstallerService {
             this.installedPrograms.clear();
 
             if (data) {
+                let renamed = false;
                 Object.entries(data).forEach(([key, value]) => {
                     // Restore date objects
                     if (value.installDate && typeof value.installDate === 'string') {
                         value.installDate = new Date(value.installDate);
                     }
+                    if (value.gameData?.type === 'quackers') {
+                        if (value.name === 'QUACKERS') {
+                            value.name = 'Quackformer';
+                            renamed = true;
+                        }
+                        this.renameQuackformerShortcut(key);
+                    }
                     this.installedPrograms.set(key, value);
                 });
+
+                if (renamed) await this.saveInstalledPrograms();
 
                 // Register programs so they can be launched
                 // (desktop icons are handled by .lnk files via syncDesktopFiles)
@@ -566,6 +595,18 @@ class SimpleGame {
                 'js/libs/chess.min.js',
                 'js/games/chess-opponent.js',
                 'js/games/chess-game.js'
+            ]
+        }],
+        ['quackers', {
+            gameClass: () => QuackersGame,
+            assets: [
+                'css/games/quackers.css?v=fern-curtain',
+                'js/games/quackers-downs.js?v=windmill',
+                'js/games/quackers-downs-art.js?v=windmill',
+                'js/games/quackers-encounters.js?v=windmill',
+                'js/games/quackers-levels.js?v=windmill',
+                'js/games/quackers-scene.js?v=windmill',
+                'js/games/quackers.js?v=windmill'
             ]
         }],
         ['quacker_pond', {

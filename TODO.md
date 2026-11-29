@@ -1,5 +1,9 @@
 # ElxaOS — Improvement TODO
 
+## Quackformer
+
+- Family playtest for Quackformer: check the timing of the windsocks, boarding the occupied sail, and the Royal Regatta finish in Whistlewind Downs. The course guide and reserve-power ideas are in `plans/quackers-game-guide.md` in the ElxaOS project context folder.
+
 ## 🐛 Known Bugs (unfixed)
 
 _None currently._

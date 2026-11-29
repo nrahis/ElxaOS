@@ -525,3 +525,35 @@ window.SSSTEAM_CATALOG.push({
         }
     }
 });
+
+window.SSSTEAM_CATALOG.push({
+    id: 'quackers', name: 'Quackformer',
+    description: 'Lead Mama Duck across Puddlewick Pond, then cross Princess Fern’s drawbridge into Whistlewind Downs. Catch a gust, ride a windmill sail and race Prince Gustave’s land yacht. Three little quackers are hiding in each course.',
+    shortDesc: 'A little pixel platformer starring Mama Duck and her missing quackers.',
+    price: 0, priceDisplay: 'Free to Play', author: 'ElxaOS Games Studio', version: '0.3',
+    icon: '<img src="./assets/games/quackers-platformer/icon.png" style="width:1em;height:1em;object-fit:contain" alt="">',
+    rating: 0, reviewCount: 0, tags: ['Platformer', 'Family', 'Free'],
+    heroColor: '#447d70', heroImage: './assets/interwebs/sssteam/images/quackers/cover.webp',
+    cardImage: './assets/interwebs/sssteam/images/quackers/cover.webp',
+    screenshots: [
+        {src: './assets/interwebs/sssteam/images/quackers/gameplay.webp', caption: 'Crossing Puddlewick Pond'},
+        {src: './assets/interwebs/sssteam/images/quackers/willow.webp', caption: 'Flapping between the branches of Willow Steps'},
+        {src: './assets/interwebs/sssteam/images/quackers/towpath.webp', caption: 'A trellis rescue on the Towpath'},
+        {src: './assets/interwebs/sssteam/images/quackers/tollbridge.webp', caption: 'Princess Fern guards the drawbridge'},
+        {src: './assets/interwebs/sssteam/images/quackers/laundry.webp', caption: 'A striped sock kicks above Clothesline Climb'},
+        {src: './assets/interwebs/sssteam/images/quackers/hayfield.webp', caption: 'Bales roll down Haywire Hill'},
+        {src: './assets/interwebs/sssteam/images/quackers/millhouse.webp', caption: 'A flour-dusted passenger on the Crooked Windmill'},
+        {src: './assets/interwebs/sssteam/images/quackers/regatta.webp', caption: 'Racing Prince Gustave in the Royal Regatta'}
+    ],
+    features: ['Eight courses across two lands and twenty-four little quackers', 'Halfway flags and family photos',
+        'Double jumps, tomato stomps and cable lifts', 'Open Fern’s drawbridge and beat Gustave in the Royal Regatta',
+        'Pellet scores and fastest clears saved separately for each course'],
+    sysReqs: {os: 'ElxaOS 1.0+', ram: '8 MB', disk: '1 MB', display: 'VGA (640x480)'},
+    reviews: [],
+    installerData: {
+        id: 'quackers', name: 'Quackformer', source: 'sssteam', version: '0.3', author: 'ElxaOS Games Studio',
+        description: 'Help Mama Duck rescue her little quackers across Puddlewick Pond and Whistlewind Downs.',
+        icon: '<img src="./assets/games/quackers-platformer/icon.png" style="width:1em;height:1em;object-fit:contain" alt="">',
+        gameData: {type: 'quackers'}
+    }
+});
