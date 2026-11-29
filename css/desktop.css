@@ -95,6 +95,19 @@ body {
     z-index: 0;
 }
 
+.desktop-build-label {
+    position: absolute;
+    right: 12px;
+    bottom: 40px;
+    color: white;
+    font: 12px/1.4 "Segoe UI", sans-serif;
+    text-align: right;
+    white-space: pre-line;
+    text-shadow: 0 1px 3px black, 0 0 2px black;
+    pointer-events: none;
+    user-select: none;
+}
+
 /* =================================
     TASKBAR STYLES
 ================================= */
