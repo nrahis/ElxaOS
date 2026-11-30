@@ -85,7 +85,9 @@ class QuackersEncounters {
             r.y = a.ground;
             r.grounded = r.flapReady = true;
             r.facing = 1;
+            r.checkpointPickups={babies:new Set(r.babies),pellets:new Set(r.pellets)};
             this.fernState('challenge');
+            r.beginChallenge(a, () => this.fernState('signal'));
             return;
         }
         if (f.state === 'defeated') {

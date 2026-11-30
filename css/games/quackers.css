@@ -23,9 +23,17 @@
 .qk-game footer .qk-sound { font-size: 12px; padding: 4px 7px; }
 .qk-challenge, .qk-results { position: absolute; color: #27473e; border: 3px solid #375847; background: #fff2d2; box-shadow: 3px 3px #466e5d; }
 .qk-challenge { top: 5%; left: 4%; right: 4%; padding: 2% 3%; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 12px; }
-.qk-fern-portrait { grid-row: span 2; width: 64px; height: 64px; image-rendering: pixelated; background: #cad7aa url('../../assets/games/quackers-platformer/cast.png') 0 -40px / 256px 128px no-repeat; border-bottom: 2px solid #718b6a; }
+.qk-boss-portrait { grid-row: span 2; width: 64px; height: 64px; image-rendering: pixelated; background: #cad7aa url('../../assets/games/quackers-platformer/cast.png') 0 -40px / 256px 128px no-repeat; border-bottom: 2px solid #718b6a; }
+.qk-challenge[data-portrait="gustave"] .qk-boss-portrait { background: #e7cbae url('../../assets/games/quackers-platformer/downs-cast.png') -92px -40px / 224px 128px no-repeat; }
+.qk-challenge[data-portrait="rill"] .qk-boss-portrait { background: #bbb29d url('../../assets/games/quackers-platformer/rill.png') center / contain no-repeat; }
+.qk-challenge[data-portrait="vesper"] .qk-boss-portrait { background: #deb386 url('../../assets/games/quackers-platformer/vesper.png') center / contain no-repeat; }
+.qk-challenge[data-portrait="tatter"] .qk-boss-portrait { background: #dbc4a6 url('../../assets/games/quackers-platformer/tatter.png') center / contain no-repeat; }
+.qk-challenge[data-portrait="wick"] .qk-boss-portrait { background: #cfbea5 url('../../assets/games/quackers-platformer/wick.png') center / contain no-repeat; }
+.qk-challenge[data-portrait="bristlebrush"] .qk-boss-portrait { background: #e5c99b url('../../assets/games/quackers-platformer/bristlebrush.png') center / contain no-repeat; }
+.qk-challenge[data-portrait="clapper"] .qk-boss-portrait { background: #d9cfba url('../../assets/games/quackers-platformer/cavern-cast.png') -96px 0 / 224px 128px no-repeat; }
 .qk-challenge strong, .qk-results h3 { font: bold clamp(15px,3.6cqw,24px)/1.1 Georgia,serif; }
 .qk-challenge p { font-size: clamp(12px,2.5cqw,17px); line-height: 1.23; }
+.qk-dialog-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .qk-challenge button { justify-self: end; padding: 3px 8px; font-size: clamp(11px,2.1cqw,14px); }
 .qk-results { left: 51%; right: 3%; top: 50%; transform: translateY(-50%); padding: 2.5% 3%; }
 .qk-results h3 { margin: 0; }

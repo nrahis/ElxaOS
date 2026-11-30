@@ -169,7 +169,11 @@ class QuackersDownsArt {
         if (downs.race) {
             const b=downs.race;
             if (b.x>camera-36 && b.x<camera+290) {
-                g.drawImage(atlas,46+(b.folded && b.timer>0 ? 32:0),20,32,32,Math.round(b.x)-13,82,32,32);
+                // Gustave rolls up beside Mama and hoists his oversized sail for the challenge.
+                const intro=b.phase==='challenge' ? run.challenge.time : null;
+                const entrance=intro===null ? 0 : 21+Math.round(30*Math.max(0,1-intro/.75));
+                const mastDown=intro===null ? b.folded && b.timer>0 : intro<.65;
+                g.drawImage(atlas,mastDown ? 78 : 46,20,32,32,Math.round(b.x)+entrance-13,82,32,32);
             }
         }
     }

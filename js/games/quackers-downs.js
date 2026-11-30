@@ -24,7 +24,7 @@ const QuackersDownsLevels = [{
     pellets: [[64,83],[128,74],[225,52],[308,88],[369,89],[395,60],[427,34],[481,15],
         [574,84],[650,59],[784,94],[872,76],[928,59],[980,62],[1042,51],[1144,86],[1253,37],[1377,73],[1500,62],[1592,28]],
     hints: [[0,'Bounce off a round bale, then flap to the hayloft. A fresh bale rolls back if you miss.'],
-        [718,'The long cutting is ahead. Watch the windsock before you leave the bank.']]
+        [718,'Wait for the windsock to stretch out, then jump across the gap.']]
 },{
     id: 'the-crooked-windmill', name: 'The Crooked Windmill', art: 'millhouse', map: [157,75],
     width: 1390, spawn: [25,112], checkpoint: [730,108],
@@ -39,7 +39,7 @@ const QuackersDownsLevels = [{
     pellets: [[58,96],[112,66],[206,90],[243,52],[270,23],[311,54],[411,42],[477,75],
         [594,57],[714,93],[777,55],[842,60],[884,15],[926,50],[994,75],[1044,42],[1146,30],[1203,59],[1301,28]],
     hints: [[0,'Step onto a wooden sail tip. Ride it up, then jump toward the next roof.'],
-        [715,'One duckling is riding the big wheel. Land on its sail to pick it up.']]
+        [715,'A duckling is riding the big wheel. Jump up and touch it as it goes by.']]
 },{
     id: 'the-royal-regatta', name: 'The Royal Regatta', art: 'regatta', map: [218,51],
     width: 1920, spawn: [22,113], checkpoint: [727,111],
@@ -47,13 +47,16 @@ const QuackersDownsLevels = [{
     logs: [[81,79,47],[230,64,54],[404,69,55],[558,62,65],[994,82,64],[1070,65,86],
         [1282,80,51],[1394,65,70],[1480,74,57],[1642,82,45],[1752,65,59],[1811,65,109]],
     gusts: [[128,113,172,74,0],[943,111,192,89,1],[1351,111,196,98,0],[1620,111,235,104,1.5]],
-    race: {start: 766, bridge: 1440, finish: 1843, ribbonY: 65, sand: [[1060,1205],[1370,1560]]},
+    race: {start: 766, bridge: 1440, finish: 1843, ribbonY: 65, sand: [[1060,1205],[1370,1560]],
+        keeper: 'Prince Gustave', portrait: 'gustave',
+        cues: [[0,'Gustave pulls a rope. The sail goes up. And up.'],[1.6,'“Made it myself. Took the whole bedsheet.”'],[3.2]],
+        challenge: '“See the red ribbon up there? First one through wins.”' },
     babies: [[105,72],[437,62],[589,55]],
     pellets: [[54,99],[111,65],[248,51],[332,91],[415,54],[517,88],[573,47],[675,86],[819,95],
         [953,78],[1011,66],[1088,51],[1139,52],[1242,91],[1301,65],[1409,50],[1501,58],
         [1610,91],[1657,63],[1722,45],[1775,49],[1830,51]],
-    hints: [[0,'Gather the three quackers before the starting line. Prince Gustave has brought a land yacht.'],
-        [660,'Gustave: “My enormous sail is a tactical advantage!” Step up to the pennants to race.']]
+    hints: [[0,'Gustave has put wheels on his boat. Find the three ducklings before the race.'],
+        [660,'Bring the ducklings to Gustave at the starting line.']]
 }].map(level => ({land: 'Whistlewind Downs', flap: true, water: 180, pads: [], reeds: [], ...level}));
 
 class QuackersDowns {
@@ -121,7 +124,11 @@ class QuackersDowns {
             if (r.x < course.start) return;
             r.x=course.start;
             if (r.babies.size===r.level.babies.length) {
-                boat.phase='countdown'; boat.timer=2.1;
+                boat.phase='challenge';
+                r.beginChallenge(course, () => {
+                    boat.phase='countdown';
+                    boat.timer=2.1;
+                });
                 r.checkpointPickups={babies:new Set(r.babies), pellets:new Set(r.pellets)};
                 r.y=111; r.vx=r.vy=r.jumpBuffer=0; r.grounded=r.flapReady=true;
             }
@@ -134,7 +141,8 @@ class QuackersDowns {
                 boat.x+=126*dt;
                 if (!boat.folded && boat.x>=course.bridge) { boat.folded=true; boat.timer=2.8; }
             }
-            if (r.x>=course.finish && r.y<=course.ribbonY+1 && r.grounded) boat.phase='won';
+            const touchedRibbon=Math.abs(r.x-course.finish)<=26 && r.y>=course.ribbonY-30 && r.y-22<=course.ribbonY-16;
+            if (touchedRibbon || r.x>=course.finish && r.grounded && r.y<=course.ribbonY+1) boat.phase='won';
             else if (boat.x>=course.finish) r.hit='Gustave took the ribbon!';
         }
     }
@@ -144,8 +152,8 @@ class QuackersDowns {
         if (!b) return '';
         if (b.phase==='waiting') return r.x>=r.level.race.start-12 && r.babies.size<3 ? 'Bring all three quackers to the starting line.' : '';
         if (b.phase==='countdown') return 'On your marks… '+Math.ceil(b.timer/0.7);
-        if (r.x>r.level.race.finish-250) return 'Flap onto the high finish ribbon!';
-        if (b.folded && b.timer>0) return 'Mast stuck! Take the high road while Gustave folds his sail.';
-        return (r.x>=b.x ? 'Mama leads!' : 'Gustave leads!')+' Take the high planks over the soft sand.';
+        if (r.x>r.level.race.finish-250) return 'Jump through the red ribbon on the high platform.';
+        if (b.folded && b.timer>0) return 'His sail is stuck under the bridge! Keep going.';
+        return (r.x>=b.x ? 'Mama leads!' : 'Gustave leads!')+' Use the planks to stay out of the sand.';
     }
 }

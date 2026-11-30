@@ -6,6 +6,7 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- Added Bellwater Caverns to Quackformer. Four courses introduce bell-operated pools, floating corks, glowcap trails and Princess Clapper’s pump-hall challenge. Cleared map markers show each course’s own rescued ducklings.
 - Added Whistlewind Downs to Quackformer. Cross Fern’s bridge to ride gusts, bounce on hay bales, rescue a duckling from a turning sail and race Prince Gustave’s land yacht.
 - Quackformer now blips on duck-food pickups and peeps when Mama rescues a baby. Both effects follow the game sound toggle.
 - Added Quackformer to Sssteam. Mama Duck can rescue three ducklings in Puddlewick Pond, collect duck-food pellets, earn a family photo and replay for separate time and score records.

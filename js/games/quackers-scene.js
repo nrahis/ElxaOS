@@ -7,7 +7,12 @@ class QuackersScene {
 
     async load() {
         const assets = ['pond', 'sprites', 'map', 'wordmark', 'cast', 'willow', 'towpath', 'tollbridge',
-            'laundry', 'hayfield', 'millhouse', 'regatta', 'downs-map', 'downs-cast'];
+            'laundry', 'hayfield', 'millhouse', 'regatta', 'downs-map', 'downs-cast',
+            'dripstone','corkworks','glowcap','bellows','cavern-map','cavern-cast','kipper','fishmarket','breakwater','paddle-ferry','harbor-map','harbor-cast','bristlebrush',
+            'willow-ferry','sweeper','moongate','shortcut','hill-map','hill-cast','wick','grandmother','grandfather',
+            'mending-post','swallowtail','cloud-loom','ninth-line','pass-map','pass-cast','tatter',
+            'playhouse','paper-screen','wardrobe','red-matinee','theater-map','theater-cast','vesper','vesper-shadow',
+            'low-bridge','storehouse','claimants','last-weighing','court-dawn','court-map','court-cast','court-mama','court-baby','rill'];
         await Promise.all(assets.map(async name => {
             const image = new Image();
             image.src = 'assets/games/quackers-platformer/' + name + '.png';
@@ -93,8 +98,32 @@ class QuackersScene {
     }
 
     brood(level, i, x, y, size = 12) {
-        if (level.land) {
-            const row=QuackersDownsArt.broods[level.art];
+        if (level.scales) {
+            this.ctx.drawImage(this['court-cast'],i*16,level.courtRow*16,16,16,Math.round(x)-2,Math.round(y)-3,size+4,size+4);
+            return;
+        }
+        if (level.props) {
+            this.ctx.drawImage(this['theater-cast'],i*16,level.theaterRow*16,16,16,Math.round(x)-2,Math.round(y)-3,size+4,size+4);
+            return;
+        }
+        if (level.kites) {
+            this.ctx.drawImage(this['pass-cast'],i*16,level.kiteRow*16,16,16,Math.round(x)-2,Math.round(y)-3,size+4,size+4);
+            return;
+        }
+        if (level.paths) {
+            this.ctx.drawImage(this['hill-cast'],i*16,level.hillRow*16,16,16,Math.round(x)-2,Math.round(y)-3,size+4,size+4);
+            return;
+        }
+        if (level.boats) {
+            this.ctx.drawImage(this['harbor-cast'],i*16,level.harborRow*16,16,16,Math.round(x)-2,Math.round(y)-3,size+4,size+4);
+            return;
+        }
+        if (level.bells) {
+            this.ctx.drawImage(this['cavern-cast'],i*16,level.cavernRow*16,16,16,Math.round(x)-2,Math.round(y)-3,size+4,size+4);
+            return;
+        }
+        const row=QuackersDownsArt.broods[level.art];
+        if (row!==undefined) {
             this.ctx.drawImage(this['downs-cast'],i*14,row*14,14,14,Math.round(x)-1,Math.round(y)-1,size+2,size+2);
             return;
         }
@@ -159,10 +188,56 @@ class QuackersScene {
     }
 
     terrain(level) {
+        this.backdrop ??= document.createElement('canvas');
+        this.backdrop.width = 256;
+        this.backdrop.height = 144;
+        const sky = this.backdrop.getContext('2d');
+        sky.drawImage(this[level.art || 'pond'],0,0);
+        sky.fillStyle = 'rgba(115, 120, 134, 0.20)';
+        sky.fillRect(0,0,256,144);
         const layer = document.createElement('canvas');
         layer.width = level.width;
         layer.height = 144;
         const g = layer.getContext('2d');
+        for (const [left,right] of level.roughWater || []) {
+            const y = level.water;
+            g.fillStyle='#486c76';g.fillRect(left,y,right-left,144-y);
+            for (let x=left+4;x<right-8;x+=15) {
+                const top=y+2+(x%3);
+                g.fillStyle='#d0dbca';g.fillRect(x,top,3,1);g.fillRect(x+3,top-1,3,1);
+                g.fillStyle='#83a6a6';g.fillRect(x+1,top+4,7,1);
+            }
+        }
+        if (level.scales) {
+            QuackersCourtArt.terrain(g,level);
+            this.land=layer;
+            return;
+        }
+        if (level.props) {
+            QuackersTheaterArt.terrain(g,level);
+            this.land=layer;
+            return;
+        }
+        if (level.kites) {
+            QuackersKiteArt.terrain(g,level);
+            this.land=layer;
+            return;
+        }
+        if (level.paths) {
+            QuackersWillowbankArt.terrain(g,level);
+            this.land=layer;
+            return;
+        }
+        if (level.boats) {
+            QuackersHarborArt.terrain(g,level);
+            this.land=layer;
+            return;
+        }
+        if (level.bells) {
+            QuackersCavernArt.terrain(g,level);
+            this.land=layer;
+            return;
+        }
         for (const gap of level.ravines || []) this.drawPitBackdrop(g, ...gap);
         this.landmarks(g,level);
         level.reeds.forEach(([x,y]) => g.drawImage(this.sprites,76,24,24,24,x,y-24,24,24));
@@ -255,7 +330,7 @@ class QuackersScene {
         const horizontal=f.state==='signal' || f.state==='charge' || snag || f.state==='turn';
         if (f.state==='challenge') {
             // Fern raises her pennant for inspection, then tips it toward Mama.
-            g.translate(10,-12); g.rotate(Math.min(1,f.time/0.75)*0.65); g.translate(-10,12);
+            g.translate(10,-12); g.rotate(Math.min(1,(run.challenge?.time || 0)/0.75)*0.65); g.translate(-10,12);
         }
         g.fillStyle='#745939'; g.fillRect(9,horizontal ? -12 : -33,horizontal ? 19 : 2,horizontal ? 2 : 23);
         g.fillStyle=snag ? '#dfa24b' : '#478763';
@@ -294,22 +369,54 @@ class QuackersScene {
 
     world(run, showHud = true) {
         const g = this.ctx, level = run.level;
+        if (run.court?.phase==='ending') { QuackersCourtArt.ending(this,run); return; }
+        if (run.harbor?.phase==='departing') {
+            QuackersHarborArt.farewell(this,run);
+            return;
+        }
         const fern = run.encounters.fern;
         const fighting = fern && !['waiting','opening','open'].includes(fern.state);
-        const camera = fighting ? level.arena.left-18 : Math.round(Math.max(0, Math.min(level.width-256, run.x-92)));
-        g.drawImage(this[level.art || 'pond'],0,0);
+        const conducting=run.cavern?.boss && run.cavern.boss.phase!=='waiting';
+        const performing=level.vesper && run.theater.phase!=='waiting';
+        const hearing=level.rill && run.court.phase!=='waiting';
+        const camera = conducting || performing || hearing ? level.width-256 : fighting ? level.arena.left-18 : Math.round(Math.max(0, Math.min(level.width-256, run.x-92)));
+        g.drawImage(this.backdrop,0,0);
         g.save();
         g.translate(-camera,0);
         const visibleStart = Math.min(camera, this.land.width-1);
         const visibleWidth = Math.min(256,this.land.width-visibleStart);
+        if (level.vesper) QuackersTheaterArt.wall(g,run,camera);
+        if (run.cavern) QuackersCavernArt.water(g,run,camera);
         g.drawImage(this.land,visibleStart,0,visibleWidth,144,visibleStart,0,visibleWidth,144);
+        if (run.court) QuackersCourtArt.moving(this,run,camera);
+        if (run.theater) QuackersTheaterArt.moving(this,run,camera);
+        if (run.pass) QuackersKiteArt.moving(this,run,camera);
+        if (run.hill) QuackersWillowbankArt.moving(this,run,camera);
+        if (run.harbor) QuackersHarborArt.moving(this,run,camera);
+        if (run.cavern) QuackersCavernArt.waterworks(g,run,camera,this['cavern-cast']);
         if (level.checkpoint) this.flag(...level.checkpoint, !!run.checkpointPickups);
         level.pellets.forEach(([x,y],i) => {
-            if (!run.pellets.has(i) && x >= camera-4 && x <= camera+260) this.sprite(64,24,6,6,x-3,y-3);
+            if (!run.pellets.has(i) && x >= camera-4 && x <= camera+260) {
+                if (level.art==='fishmarket') {
+                    g.fillStyle='#b7d4c8';g.fillRect(x-4,y-1,6,3);g.fillRect(x+2,y-2,2,5);
+                    g.fillStyle='#455965';g.fillRect(x-3,y,1,1);
+                } else this.sprite(64,24,6,6,x-3,y-3);
+            }
         });
         if (run.downs) QuackersDownsArt.moving(g,run,camera,this['downs-cast']);
-        (run.downs?.babies || level.babies).forEach(([x,y],i) => {
-            if (run.babies.has(i)) return;
+        (run.court?.babies || run.theater?.babies || run.pass?.babies || run.harbor?.babies || run.cavern?.babies || run.downs?.babies || level.babies).forEach(([x,y],i) => {
+            if (run.babies.has(i) || (run.cavern && !run.cavern.canRescue(i))) return;
+            if (run.court && !run.court.canRescue(i)) return;
+            if (run.cavern && y>run.waterY+14) {
+                g.save();
+                g.globalAlpha=0.55;
+                this.brood(level,i,x-6,y-6);
+                g.restore();
+                g.fillStyle='#d5eee0';
+                const bubble=Math.floor(run.time*9+i*3)%10;
+                g.fillRect(x+3,y-8-bubble,2,2);g.fillRect(x+5,y-13-bubble,1,1);
+                return;
+            }
             if (level.sockBaby===i) QuackersDownsArt.sock(g,x,y,run);
             else this.brood(level,i,x-6,y-6-Math.floor(run.time*3+i)%2);
         });
@@ -325,8 +432,8 @@ class QuackersScene {
         }
         g.restore();
         if (run.swimming) {
-            g.fillStyle='#c8ecdb'; g.fillRect(Math.round(run.x)-12,level.water-1,9,1);
-            g.fillRect(Math.round(run.x)+5,level.water-1,8,1);
+            g.fillStyle='#c8ecdb'; g.fillRect(Math.round(run.x)-12,Math.round(run.y)-1,9,1);
+            g.fillRect(Math.round(run.x)+5,Math.round(run.y)-1,8,1);
         }
         g.fillStyle = '#fff4b7';
         for (const {x,y,life} of run.sparks) {
@@ -351,7 +458,7 @@ class QuackersScene {
     drawMap(levels, index, records, bridgeOpen) {
         const g = this.ctx;
         const downs=!!levels[index].land;
-        g.drawImage(downs ? this['downs-map'] : this.map,0,0);
+        g.drawImage(levels[index].scales ? this['court-map'] : levels[index].props ? this['theater-map'] : levels[index].kites ? this['pass-map'] : levels[index].paths ? this['hill-map'] : levels[index].boats ? this['harbor-map'] : levels[index].bells ? this['cavern-map'] : downs ? this['downs-map'] : this.map,0,0);
         g.drawImage(this.wordmark,5,5);
         for (let i=1;i<levels.length;i++) {
             const [x,y]=levels[i-1].map, [endX,endY]=levels[i].map;
@@ -365,20 +472,30 @@ class QuackersScene {
             g.fillStyle='#6f624c'; g.fillRect(x-3,y,10,4);
             g.fillStyle='#d9ba7b'; g.fillRect(x-3,y,9,2);
         }
-        if (!downs && records['the-tollbridge']) QuackersDownsArt.sign(g,239,36,'→');
+        const last=levels[levels.length-1];
+        if (records[last.id] && last!==QuackersLevels[QuackersLevels.length-1]) {
+            if (last.race) {
+                g.fillStyle='#967652'; g.fillRect(240,29,16,7); g.fillRect(237,32,9,10);
+                g.fillStyle='#e4bc7b'; g.fillRect(239,40,9,3); g.fillRect(246,29,2,7);
+            }
+            QuackersDownsArt.sign(g,239,36,'→');
+        }
         levels.forEach((level,i) => {
             const [x,y] = level.map;
             g.fillStyle='#31534b'; g.fillRect(x-5,y-2,11,5);
             g.fillStyle=i===index?'#ffda7e':(i===0 || records[levels[i-1].id] ? '#e9cb8c' : '#7d8370');
             g.fillRect(x-3,y-2,7,3);
             if (i===index) this.sprite(0,0,24,22,x-12,y-24);
-            if (records[level.id]) this.sprite(96,0,12,12,x+8,y-11);
+            if (records[level.id]) {
+                const start=x-6-(level.babies.length-1)*6;
+                level.babies.forEach((_,baby) => this.brood(level,baby,start+baby*12,y+3));
+            }
         });
     }
 
     photo(level) {
         const g=this.ctx;
-        const backdrop=this[level.art || 'pond'];
+        const backdrop=level.rill ? this['court-dawn'] : this[level.art || 'pond'];
         g.drawImage(backdrop,0,0);
         // A paper-bordered, enlarged family portrait from the same sprite sheet.
         g.save();
@@ -387,7 +504,17 @@ class QuackersScene {
         g.fillStyle='#526f60'; g.fillRect(57,13,146,120);
         g.fillStyle='#fff2d0'; g.fillRect(54,10,146,120);
         g.drawImage(backdrop,35,43,136,95,59,15,136,95);
-        g.fillStyle='#9bbc6d'; g.fillRect(59,86,136,24);
+        g.fillStyle=level.paths ? '#829487' : level.bells ? '#718885' : '#9bbc6d'; g.fillRect(59,86,136,24);
+        if (level.vesper) g.drawImage(this.vesper,123,34,32,32);
+        if (level.tatter) {
+            g.drawImage(this.tatter,123,39,27,27);
+            QuackersKiteArt.carp(g,160,32,1,true);
+        }
+        if (level.wick) {
+            g.drawImage(this.grandmother,122,35,28,28);
+            g.drawImage(this.wick,150,35,28,28);
+            QuackersWillowbankArt.lantern(g,184,37);
+        }
         g.drawImage(this.sprites,0,0,24,22,72,43,48,44);
         level.babies.forEach((_,i) => {
             const cols = Math.min(3,level.babies.length);

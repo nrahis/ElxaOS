@@ -2,7 +2,7 @@
 
 ## Quackformer
 
-- Family playtest for Quackformer: check the timing of the windsocks, boarding the occupied sail, and the Royal Regatta finish in Whistlewind Downs. The course guide and reserve-power ideas are in `plans/quackers-game-guide.md` in the ElxaOS project context folder.
+- Family playtest for Bellwater Caverns: check the low-water arch clearance, painted gauges and the timing of Clapper’s answering bell. The course guide and reserve-power ideas are in `plans/quackers-game-guide.md` in the ElxaOS project context folder.
 
 ## 🐛 Known Bugs (unfixed)
 

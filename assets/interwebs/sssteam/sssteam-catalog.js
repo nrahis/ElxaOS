@@ -528,9 +528,9 @@ window.SSSTEAM_CATALOG.push({
 
 window.SSSTEAM_CATALOG.push({
     id: 'quackers', name: 'Quackformer',
-    description: 'Lead Mama Duck across Puddlewick Pond, then cross Princess Fern’s drawbridge into Whistlewind Downs. Catch a gust, ride a windmill sail and race Prince Gustave’s land yacht. Three little quackers are hiding in each course.',
+    description: 'Lead Mama Duck across Puddlewick Pond, then cross Princess Fern’s drawbridge into Whistlewind Downs. Race Prince Gustave’s land yacht, then follow a peep into Bellwater Caverns. Ring the sluice bells, ride floating corks and answer Princess Clapper’s downbeat. Follow the water to Brindlewick Harbor and send Admiral Bristlebrush’s ferry on its maiden voyage. Cross to Willowbank Hill, follow the lantern bearers and light Princess Wick’s family pavilion. Ride the lantern kites of Nine-Kite Pass and discover what’s tugging on Prince Tatter’s reel. Follow the eyes into the House of Borrowed Shadows for Prince Vesper’s Red Matinee. Below Willowbank Bridge, weigh the missing shadows in Duchess Rill’s court. Three little quackers are hiding in each course.',
     shortDesc: 'A little pixel platformer starring Mama Duck and her missing quackers.',
-    price: 0, priceDisplay: 'Free to Play', author: 'ElxaOS Games Studio', version: '0.3',
+    price: 0, priceDisplay: 'Free to Play', author: 'ElxaOS Games Studio', version: '0.9',
     icon: '<img src="./assets/games/quackers-platformer/icon.png" style="width:1em;height:1em;object-fit:contain" alt="">',
     rating: 0, reviewCount: 0, tags: ['Platformer', 'Family', 'Free'],
     heroColor: '#447d70', heroImage: './assets/interwebs/sssteam/images/quackers/cover.webp',
@@ -543,16 +543,24 @@ window.SSSTEAM_CATALOG.push({
         {src: './assets/interwebs/sssteam/images/quackers/laundry.webp', caption: 'A striped sock kicks above Clothesline Climb'},
         {src: './assets/interwebs/sssteam/images/quackers/hayfield.webp', caption: 'Bales roll down Haywire Hill'},
         {src: './assets/interwebs/sssteam/images/quackers/millhouse.webp', caption: 'A flour-dusted passenger on the Crooked Windmill'},
-        {src: './assets/interwebs/sssteam/images/quackers/regatta.webp', caption: 'Racing Prince Gustave in the Royal Regatta'}
+        {src: './assets/interwebs/sssteam/images/quackers/regatta.webp', caption: 'Racing Prince Gustave in the Royal Regatta'},
+        {src: './assets/interwebs/sssteam/images/quackers/dripstone.webp', caption: 'Ringing the bell to lift a duckling’s bucket'},
+        {src: './assets/interwebs/sssteam/images/quackers/corkworks.webp', caption: 'A high-water stop at the corkworks'},
+        {src: './assets/interwebs/sssteam/images/quackers/glowcap.webp', caption: 'Following the low trail through Glowcap Grotto'},
+        {src: './assets/interwebs/sssteam/images/quackers/bellows.webp', caption: 'Clapper’s podium catches on its peg'},
+        {src: './assets/interwebs/sssteam/images/quackers/red-matinee.webp', caption: 'The eyes follow Vesper’s shadow into the next puppet'},
+        {src: './assets/interwebs/sssteam/images/quackers/last-weighing.webp', caption: 'Holding the left tray with a bronze weight in Duchess Rill’s court'}
     ],
-    features: ['Eight courses across two lands and twenty-four little quackers', 'Halfway flags and family photos',
+    features: ['Thirty-two courses across eight lands and ninety-six little quackers', 'Halfway flags and family photos',
         'Double jumps, tomato stomps and cable lifts', 'Open Fern’s drawbridge and beat Gustave in the Royal Regatta',
+        'Raise and drain the caverns to reach hidden ducklings and stop Clapper’s pumps',
+        'Ride the rocking boats of Brindlewick Harbor and launch the royal paddle ferry',
         'Pellet scores and fastest clears saved separately for each course'],
     sysReqs: {os: 'ElxaOS 1.0+', ram: '8 MB', disk: '1 MB', display: 'VGA (640x480)'},
     reviews: [],
     installerData: {
-        id: 'quackers', name: 'Quackformer', source: 'sssteam', version: '0.3', author: 'ElxaOS Games Studio',
-        description: 'Help Mama Duck rescue her little quackers across Puddlewick Pond and Whistlewind Downs.',
+        id: 'quackers', name: 'Quackformer', source: 'sssteam', version: '0.9', author: 'ElxaOS Games Studio',
+        description: 'Help Mama Duck rescue her little quackers across Puddlewick Pond, Whistlewind Downs, Bellwater Caverns, Brindlewick Harbor, Willowbank Hill, Nine-Kite Pass and beyond the House of Borrowed Shadows to the Court of Missing Things.',
         icon: '<img src="./assets/games/quackers-platformer/icon.png" style="width:1em;height:1em;object-fit:contain" alt="">',
         gameData: {type: 'quackers'}
     }

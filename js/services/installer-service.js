@@ -600,13 +600,25 @@ class SimpleGame {
         ['quackers', {
             gameClass: () => QuackersGame,
             assets: [
-                'css/games/quackers.css?v=fern-curtain',
-                'js/games/quackers-downs.js?v=windmill',
-                'js/games/quackers-downs-art.js?v=windmill',
-                'js/games/quackers-encounters.js?v=windmill',
-                'js/games/quackers-levels.js?v=windmill',
-                'js/games/quackers-scene.js?v=windmill',
-                'js/games/quackers.js?v=windmill'
+                'css/games/quackers.css?v=court',
+                'js/games/quackers-downs.js?v=royal-challenge',
+                'js/games/quackers-downs-art.js?v=royal-challenge',
+                'js/games/quackers-caverns.js?v=bellwater',
+                'js/games/quackers-cavern-art.js?v=bellwater',
+                'js/games/quackers-harbor.js?v=brindlewick',
+                'js/games/quackers-harbor-art.js?v=willowbank',
+                'js/games/quackers-willowbank.js?v=ninekites',
+                'js/games/quackers-willowbank-art.js?v=willowbank',
+                'js/games/quackers-kites.js?v=ninekites',
+                'js/games/quackers-kites-art.js?v=ninekites',
+                'js/games/quackers-theater.js?v=shadows',
+                'js/games/quackers-theater-art.js?v=shadows',
+                'js/games/quackers-court.js?v=court',
+                'js/games/quackers-court-art.js?v=court',
+                'js/games/quackers-encounters.js?v=royal-challenge',
+                'js/games/quackers-levels.js?v=court',
+                'js/games/quackers-scene.js?v=court',
+                'js/games/quackers.js?v=court'
             ]
         }],
         ['quacker_pond', {
