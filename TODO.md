@@ -1,5 +1,9 @@
 # ElxaOS — Improvement TODO
 
+## Quackformer
+
+- Family playtest for Bellwater Caverns: check the low-water arch clearance, painted gauges and the timing of Clapper’s answering bell. The course guide and reserve-power ideas are in `plans/quackers-game-guide.md` in the ElxaOS project context folder.
+
 ## 🐛 Known Bugs (unfixed)
 
 _None currently._

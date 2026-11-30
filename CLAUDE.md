@@ -6,6 +6,7 @@ ElxaOS is a web-based operating system simulator built with vanilla HTML, CSS, a
 **Author:** nrahis  
 **License:** MIT  
 **Software release:** v6.0.0-beta.1 (Blueberry Beta). The `application-version` meta tag in `index.html` supplies the release number for the boot release reader and Task Manager. The editable login-screen version, build, and codename belong to the player.
+**Development build:** Update the application-build meta tag in index.html with each update. Start at 500. Fixes to that build use 500F0, 500F1, and so on. The next new build is 501, with the fix suffix removed.
 **Repo:** Git-tracked (origin remote exists)
 
 ## How to Run

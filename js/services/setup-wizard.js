@@ -153,6 +153,7 @@ class ElxaOSSetupWizard {
             </div>
         `;
 
+        addDevelopmentBuildLabel(setupContainer, 'top-left');
         document.body.appendChild(setupContainer);
         
         // Setup event listeners

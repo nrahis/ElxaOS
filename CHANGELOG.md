@@ -6,6 +6,16 @@
 
 ## v6.0.0-beta.1 — Blueberry Beta
 
+- Added Bellwater Caverns to Quackformer. Four courses introduce bell-operated pools, floating corks, glowcap trails and Princess Clapper’s pump-hall challenge. Cleared map markers show each course’s own rescued ducklings.
+- Added Whistlewind Downs to Quackformer. Cross Fern’s bridge to ride gusts, bounce on hay bales, rescue a duckling from a turning sail and race Prince Gustave’s land yacht.
+- Quackformer now blips on duck-food pickups and peeps when Mama rescues a baby. Both effects follow the game sound toggle.
+- Added Quackformer to Sssteam. Mama Duck can rescue three ducklings in Puddlewick Pond, collect duck-food pellets, earn a family photo and replay for separate time and score records.
+- Expanded Quackformer to four linked courses. Willow Steps teaches a two-tap flap, the Towpath adds tomato stomps and cable lifts, and Princess Fern guards a working drawbridge. Previous pond clears unlock Willow Steps. Each course has its own ducklings, scenery, checkpoint, photo and records.
+- Princess Fern takes two scoring stomps. Her 3.3-second snag has a text-only STOMP! cue. Smaller body-contact areas give Mama room to graze past Fern and the tomatoes while preserving broad stomp targets. Both cable lifts travel more slowly.
+- Fern now formally challenges Mama before the clock resumes, then topples over dazed when beaten. Successful stomps have a soft impact sound. Each course ends with the family photograph and a results card for rescues, pellets, time and score. Boss music and victory-jingle playback points are ready for the future tracks.
+- Puddlewick Pond now has a halfway flag and a signed dry ravine before the last baby. Checkpoint retries restore the babies and pellets collected at the flag and carry forward elapsed play time. Earlier falls restart the level. Pond water remains swimmable.
+- A low ridge screens the pond horizon behind the final jump. Shaded earth makes the drop visible below both grassy lips.
+
 - Three Card Arena opponents now field ducks from Unnatural Habitats. Remi has Keyboard Regular, Pushing Cat pairs Soup of the Day with Chef Sussy, and Rita calls in Dispatch Duck.
 
 - The Snakesian Card Exchange now sells DUK Series 2 — Unnatural Habitats. Its 13 school and workplace ducks have their own boosters and collection filter, and every card can fight in the arena.
